@@ -185,7 +185,7 @@ function IntegrationsContent() {
             <AlertCircle className="h-4 w-4 text-yellow-600 shrink-0 mt-0.5" />
             <div className="text-sm text-yellow-800">
               <p className="font-medium">LinkedIn API Note</p>
-              <p className="mt-0.5 text-xs">LinkedIn restricts automated messaging to Marketing Developer Platform partners. The LinkedIn connection enables OAuth and profile data. For outreach, Meraki tracks your activity manually — log it from the LinkedIn page after taking action.</p>
+              <p className="mt-0.5 text-xs">LinkedIn restricts automated messaging to Marketing Developer Platform partners. The LinkedIn connection enables OAuth and profile data. For outreach, GrowZen AI tracks your activity manually — log it from the LinkedIn page after taking action.</p>
             </div>
           </CardContent>
         </Card>

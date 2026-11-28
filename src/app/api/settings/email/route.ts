@@ -129,8 +129,8 @@ export async function POST() {
     const { error } = await mailer.client.emails.send({
       from: mailer.from,
       to: user.email,
-      subject: 'Meraki email sending test',
-      html: '<p>Your Meraki email sending settings are working.</p>',
+      subject: 'GrowZen AI email sending test',
+      html: '<p>Your GrowZen AI email sending settings are working.</p>',
     })
 
     if (error) {

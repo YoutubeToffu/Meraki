@@ -1,0 +1,112 @@
+/* Light theme for the public marketing pages. Scoped to .mk so the dashboard is unaffected.
+   Palette follows the GrowZen AI landing page: ink #11143c, purple #6234f5, line #e7e3ff, pale #f5f2ff. */
+
+html[data-mk-theme='light'] .mk { background-color: #fff; color: #11143c; }
+
+/* Surfaces */
+html[data-mk-theme='light'] .mk [class~='bg-[#070c18]'] { background-color: #fff; }
+html[data-mk-theme='light'] .mk [class~='bg-[#0c1424]'],
+html[data-mk-theme='light'] .mk [class~='bg-[#0a1323]'] { background-color: #f5f2ff; }
+html[data-mk-theme='light'] .mk [class~='bg-[#101a2d]'],
+html[data-mk-theme='light'] .mk [class~='bg-[#101b2e]'],
+html[data-mk-theme='light'] .mk [class~='bg-[#111a2e]'] { background-color: #fff; box-shadow: 0 20px 60px rgba(66, 42, 156, 0.12); }
+html[data-mk-theme='light'] .mk [class~='bg-[#0a1323]'] { background-color: #fbfaff; box-shadow: none; }
+html[data-mk-theme='light'] .mk [class~='bg-[#1d3155]'] { background-color: #ece6ff; }
+html[data-mk-theme='light'] .mk [class~='bg-white/[0.02]'],
+html[data-mk-theme='light'] .mk [class~='bg-white/[0.03]'],
+html[data-mk-theme='light'] .mk [class~='bg-white/[0.035]'] { background-color: #fff; }
+html[data-mk-theme='light'] .mk [class~='bg-white/[0.06]'] { background-color: #f5f2ff; }
+html[data-mk-theme='light'] .mk [class~='from-white/[0.05]'],
+html[data-mk-theme='light'] .mk [class~='from-white/[0.055]'] { background-image: none; background-color: #fff; box-shadow: 0 10px 40px rgba(66, 42, 156, 0.07); }
+html[data-mk-theme='light'] .mk [class~='from-[#16233d]'] { background-image: none; background-color: #fff; }
+html[data-mk-theme='light'] .mk [class~='bg-blue-500/[0.04]'] { background-color: #f5f2ff; }
+html[data-mk-theme='light'] .mk [class~='hover:bg-white/5']:hover { background-color: #f5f2ff; }
+html[data-mk-theme='light'] .mk [class~='bg-indigo-600/20'],
+html[data-mk-theme='light'] .mk [class~='bg-indigo-500/25'] { opacity: 0.35; }
+
+/* Accent tints and chips */
+html[data-mk-theme='light'] .mk [class~='bg-blue-500/10'],
+html[data-mk-theme='light'] .mk [class~='bg-blue-500/15'],
+html[data-mk-theme='light'] .mk [class~='bg-blue-500/20'],
+html[data-mk-theme='light'] .mk [class~='bg-blue-400/10'],
+html[data-mk-theme='light'] .mk [class~='bg-blue-400/[0.07]'] { background-color: rgba(98, 52, 245, 0.09); }
+html[data-mk-theme='light'] .mk [class~='bg-blue-400'] { background-color: #6234f5; }
+html[data-mk-theme='light'] .mk [class~='bg-blue-500'] { background-color: #6234f5; }
+html[data-mk-theme='light'] .mk [class~='hover:bg-blue-400']:hover { background-color: #7a4dff; }
+html[data-mk-theme='light'] .mk [class~='shadow-[0_8px_35px_rgba(59,130,246,0.25)]'] { box-shadow: 0 10px 30px rgba(98, 52, 245, 0.3); }
+html[data-mk-theme='light'] .mk [class~='shadow-[0_0_60px_rgba(80,90,230,0.12)]'] { box-shadow: 0 20px 60px rgba(66, 42, 156, 0.25); }
+
+/* Buttons that are white in dark mode become ink in light mode */
+html[data-mk-theme='light'] .mk [class~='bg-white'] { background-color: #11143c; }
+html[data-mk-theme='light'] .mk [class~='hover:bg-blue-100']:hover { background-color: #2a2f6b; }
+html[data-mk-theme='light'] .mk [class~='text-slate-950'] { color: #fff; }
+
+/* Borders */
+html[data-mk-theme='light'] .mk [class~='border-white/10'],
+html[data-mk-theme='light'] .mk [class~='border-white/[0.07]'],
+html[data-mk-theme='light'] .mk [class~='border-white/[0.08]'] { border-color: #e7e3ff; }
+html[data-mk-theme='light'] .mk [class~='border-white/15'],
+html[data-mk-theme='light'] .mk [class~='border-white/20'] { border-color: #cfc6ff; }
+html[data-mk-theme='light'] .mk [class~='hover:border-white/40']:hover { border-color: #6234f5; }
+html[data-mk-theme='light'] .mk [class~='hover:border-blue-400/30']:hover { border-color: rgba(98, 52, 245, 0.4); }
+html[data-mk-theme='light'] .mk [class~='border-blue-400/20'],
+html[data-mk-theme='light'] .mk [class~='border-blue-400/40'] { border-color: rgba(98, 52, 245, 0.22); }
+html[data-mk-theme='light'] .mk [class~='focus:border-blue-400']:focus { border-color: #6234f5; }
+html[data-mk-theme='light'] .mk [class~='focus:ring-blue-400']:focus { --tw-ring-color: #6234f5; }
+
+/* Text */
+html[data-mk-theme='light'] .mk [class~='text-white'] { color: #11143c; }
+html[data-mk-theme='light'] .mk [class~='hover:text-white']:hover { color: #6234f5; }
+html[data-mk-theme='light'] .mk [class~='text-slate-200'],
+html[data-mk-theme='light'] .mk [class~='text-slate-300'] { color: #2d3163; }
+html[data-mk-theme='light'] .mk [class~='text-slate-400'] { color: #565b7d; }
+html[data-mk-theme='light'] .mk [class~='text-slate-500'] { color: #6b7096; }
+html[data-mk-theme='light'] .mk [class~='text-slate-600'] { color: #9a9ec0; }
+html[data-mk-theme='light'] .mk [class~='placeholder:text-slate-500']::placeholder { color: #8a8fb0; }
+html[data-mk-theme='light'] .mk [class~='text-blue-300'],
+html[data-mk-theme='light'] .mk [class~='text-blue-400'],
+html[data-mk-theme='light'] .mk [class~='text-blue-200'],
+html[data-mk-theme='light'] .mk [class~='text-blue-100'] { color: #6234f5; }
+html[data-mk-theme='light'] .mk [class~='text-red-200'] { color: #b42318; }
+html[data-mk-theme='light'] .mk [class~='bg-red-400/10'] { background-color: #fef3f2; }
+html[data-mk-theme='light'] .mk [class~='border-red-400/30'] { border-color: #fecdca; }
+html[data-mk-theme='light'] .mk [class~='via-blue-400'] { --tw-gradient-stops: #6234f5, #7a4dff, #8c65ff; }
+html[data-mk-theme='light'] .mk [class~='bg-blue-500'][class~='text-white'],
+html[data-mk-theme='light'] .mk .mk-white { color: #fff; }
+
+/* Panels stay deep purple in both themes, so restore the dark-theme colors inside them */
+html[data-mk-theme='light'] .mk .mk-panel { color: #fff; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='text-white'] { color: #fff; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='text-slate-200'] { color: #e2e8f0; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='text-slate-300'] { color: #cbd5e1; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='text-slate-400'] { color: #aeb6ff; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='text-slate-500'] { color: #9aa3e8; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='text-blue-200'],
+html[data-mk-theme='light'] .mk .mk-panel [class~='text-blue-300'],
+html[data-mk-theme='light'] .mk .mk-panel [class~='text-blue-400'] { color: #b9c4ff; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='border-white/10'] { border-color: rgba(255, 255, 255, 0.12); }
+html[data-mk-theme='light'] .mk .mk-panel [class~='bg-white/[0.06]'] { background-color: rgba(255, 255, 255, 0.08); }
+html[data-mk-theme='light'] .mk .mk-panel [class~='bg-blue-500/10'],
+html[data-mk-theme='light'] .mk .mk-panel [class~='bg-blue-500/20'] { background-color: rgba(255, 255, 255, 0.1); }
+html[data-mk-theme='light'] .mk .mk-panel [class~='bg-blue-500'] { background-color: #7a4dff; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='hover:bg-blue-400']:hover { background-color: #8c65ff; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='bg-white'] { background-color: #fff; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='hover:bg-blue-100']:hover { background-color: #ece6ff; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='text-slate-950'] { color: #11143c; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='bg-indigo-500/25'] { opacity: 1; }
+
+/* Sprint block: soft lavender card in light mode */
+html[data-mk-theme='light'] .mk [class~='from-[#1a2147]'] { background-image: linear-gradient(135deg, #f5f2ff, #fff); box-shadow: 0 20px 60px rgba(66, 42, 156, 0.12); }
+
+/* Featured panels use the landing page's purple gradient in light mode */
+html[data-mk-theme='light'] .mk .mk-panel { background-image: linear-gradient(135deg, #4a21d8 0%, #6234f5 55%, #8c65ff 100%); border-color: rgba(255, 255, 255, 0.2); box-shadow: 0 24px 60px rgba(98, 52, 245, 0.28); }
+html[data-mk-theme='light'] .mk .mk-panel [class~='text-slate-400'],
+html[data-mk-theme='light'] .mk .mk-panel [class~='text-slate-500'] { color: #e3dcff; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='text-blue-200'],
+html[data-mk-theme='light'] .mk .mk-panel [class~='text-blue-300'],
+html[data-mk-theme='light'] .mk .mk-panel [class~='text-blue-400'] { color: #fff; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='bg-blue-500'] { background-color: #fff; color: #4a21d8; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='bg-blue-500']:hover { background-color: #ece6ff; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='hover:bg-blue-400']:hover { background-color: #ece6ff; }
+html[data-mk-theme='light'] .mk .mk-panel [class~='bg-blue-500/20'] { background-color: rgba(255, 255, 255, 0.2); }
+html[data-mk-theme='light'] .mk .mk-panel [class~='bg-indigo-500/25'] { background-color: rgba(255, 255, 255, 0.18); }

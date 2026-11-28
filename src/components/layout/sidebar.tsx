@@ -21,6 +21,7 @@ import {
   Bot,
   Share2,
   Search,
+  Radar,
 } from 'lucide-react'
 
 const navigation = [
@@ -90,6 +91,11 @@ const navigation = [
     icon: Search,
   },
   {
+    name: 'Content Intelligence',
+    href: '/dashboard/intelligence',
+    icon: Radar,
+  },
+  {
     name: 'Social',
     href: '/dashboard/social',
     icon: Share2,
@@ -127,7 +133,7 @@ export function Sidebar() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600">
             <Sparkles className="h-5 w-5 text-white" />
           </div>
-          <span className="text-xl font-bold text-white">Meraki</span>
+          <span className="text-xl font-bold text-white">GrowZen AI</span>
         </Link>
       </div>
 

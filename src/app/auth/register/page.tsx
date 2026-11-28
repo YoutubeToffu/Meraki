@@ -67,7 +67,7 @@ export default function RegisterPage() {
             <Sparkles className="h-7 w-7 text-white" />
           </div>
           <CardTitle className="text-2xl">Create your account</CardTitle>
-          <CardDescription>Start growing with Meraki</CardDescription>
+          <CardDescription>Start growing with GrowZen AI</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">

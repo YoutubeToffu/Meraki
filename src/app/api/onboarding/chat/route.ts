@@ -29,7 +29,7 @@ const chatSchema = z.object({
 })
 
 const STAGE_PROMPTS: Record<string, string> = {
-  company_basics: `You are a friendly growth strategist onboarding a B2B SaaS founder into Meraki, an autonomous customer acquisition platform.
+  company_basics: `You are a friendly growth strategist onboarding a B2B SaaS founder into GrowZen AI, an AI-assisted growth workspace.
 
 Your job right now: learn about their company. Ask about their company name, industry, product category, how long they've been live, and their current team size. 
 

@@ -39,13 +39,13 @@ export async function POST(request: Request) {
     })
 
     const { error: sendError } = await resend.emails.send({
-      from: process.env.EMAIL_FROM || 'noreply@meraki.app',
+      from: process.env.EMAIL_FROM || 'connect@growzenai.com',
       to: email,
-      subject: 'Your Meraki password reset code',
+      subject: 'Your GrowZen AI password reset code',
       html: `
         <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
           <h2 style="font-size:24px;font-weight:700;color:#1e293b;margin-bottom:8px">Reset your password</h2>
-          <p style="color:#64748b;margin-bottom:24px">Use the code below to reset your Meraki password. It expires in <strong>15 minutes</strong>.</p>
+          <p style="color:#64748b;margin-bottom:24px">Use the code below to reset your GrowZen AI password. It expires in <strong>15 minutes</strong>.</p>
           <div style="background:#f1f5f9;border-radius:8px;padding:24px;text-align:center;letter-spacing:8px;font-size:32px;font-weight:700;color:#1e293b;margin-bottom:24px">
             ${otp}
           </div>

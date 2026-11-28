@@ -112,7 +112,7 @@ function buildSystemPrompt(type: string, context: any): string {
   }
   const toneInstruction = toneMap[context.tone] || toneMap.professional
 
-  const base = `You are an expert B2B outreach copywriter inside Meraki, an AI outreach platform. ${toneInstruction}
+  const base = `You are an expert B2B outreach copywriter inside GrowZen AI, an AI-assisted growth workspace. ${toneInstruction}
 Never use filler phrases like "I hope this email finds you well" or "I came across your profile." Be specific, relevant, and human.
 Never use emojis in emails unless the tone is casual. Keep paragraphs short (2-3 sentences max).`
 
@@ -168,7 +168,7 @@ Return them numbered 1-3.`,
 }
 Return ONLY valid JSON. No markdown, no explanation outside the JSON.`,
 
-    CAMPAIGN_COACH: `You are an expert outreach strategist and campaign coach inside Meraki. Analyze the campaign metrics provided and give specific, actionable advice. Structure your response as:
+    CAMPAIGN_COACH: `You are an expert outreach strategist and campaign coach inside GrowZen AI. Analyze the campaign metrics provided and give specific, actionable advice. Structure your response as:
 
 **Overall Assessment**: 1-2 sentences on campaign health (good/needs work/underperforming)
 **What's Working**: bullet points on strengths

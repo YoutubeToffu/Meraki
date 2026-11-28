@@ -37,6 +37,9 @@ model Organization {
   emailConfig EmailConfig?
   socialAccounts SocialAccount[]
   socialPosts    SocialPost[]
+  contentSources ContentSource[]
+  trendItems     TrendItem[]
+  contentIdeas   ContentIdea[]
 }
 
 model EmailConfig {
@@ -666,6 +669,76 @@ model SocialPostEvent {
   user   User?      @relation(fields: [userId], references: [id])
 
   @@index([postId, createdAt])
+}
+
+// ============================================
+// CONTENT INTELLIGENCE (trend monitoring + strategy)
+// ============================================
+
+enum ContentIdeaStatus {
+  NEW
+  DRAFTED
+  DISMISSED
+}
+
+model ContentSource {
+  id            String    @id @default(cuid())
+  name          String
+  url           String    // RSS / Atom feed URL
+  category      String    // e.g. "Recruitment news", "Competitors", "HR trends", "AI"
+  topics        String[]  // optional keywords; when set, only matching items are kept
+  maxAgeDays    Int       @default(3)
+  active        Boolean   @default(true)
+  lastFetchedAt DateTime?
+  nextFetchAt   DateTime?
+  lastError     String?
+  createdAt     DateTime  @default(now())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  items TrendItem[]
+
+  @@unique([organizationId, url])
+  @@index([organizationId, active])
+}
+
+model TrendItem {
+  id          String   @id @default(cuid())
+  guid        String
+  title       String
+  link        String
+  summary     String?  @db.Text
+  publishedAt DateTime?
+  createdAt   DateTime @default(now())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sourceId       String
+  source         ContentSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  ideas ContentIdea[]
+
+  @@unique([sourceId, guid])
+  @@index([organizationId, publishedAt])
+}
+
+model ContentIdea {
+  id        String            @id @default(cuid())
+  title     String
+  angle     String            @db.Text
+  opinion   String?           @db.Text
+  platforms String[]          // SocialPlatform values
+  status    ContentIdeaStatus @default(NEW)
+  postId    String?           // draft created from this idea
+  createdAt DateTime          @default(now())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  trendItemId    String?
+  trendItem      TrendItem?   @relation(fields: [trendItemId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status])
 }
 
 // ============================================

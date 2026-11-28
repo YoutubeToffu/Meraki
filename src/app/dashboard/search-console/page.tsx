@@ -196,7 +196,7 @@ function SearchConsole() {
               <Search className="mx-auto h-10 w-10 text-primary-600" />
               <h2 className="text-lg font-semibold">Connect Google Search Console</h2>
               <p className="text-sm text-gray-600">
-                Meraki gets read-only access to see what is working (top queries, growing pages) and what is not
+                GrowZen AI gets read-only access to see what is working (top queries, growing pages) and what is not
                 (low CTR, declining pages, indexing and canonical issues).
               </p>
               {status.data?.expired && (

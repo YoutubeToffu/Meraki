@@ -1,56 +1,43 @@
-# Meraki - Growth Engine Platform
+# GrowZen AI - Growth Workspace
 
 <div align="center">
-  <h3>AI-Powered Customer Acquisition for Startups</h3>
-  <p>Automate lead generation, nurturing, and sales with intelligent sequences</p>
+  <h3>AI-Assisted Growth for Startups</h3>
+  <p>Bring growth planning, content, outreach, and insights together</p>
 </div>
 
 ---
 
 ## Overview
 
-Meraki is a comprehensive growth engine platform designed to help startups like TalentMeta.ai acquire customers through automated lead generation, AI-powered outreach, and intelligent sales automation.
+GrowZen AI is an AI growth partner for SaaS and AI-native startups. Its website presents a 30-Day Growth Sprint and an ongoing Growth Engine alongside the existing growth workspace.
+
+### Consultation requests
+
+The public consultation form emails requests to `connect@growzenai.com` using
+`RESEND_API_KEY` and `EMAIL_FROM` (default: `connect@growzenai.com`). Verify the
+sending address/domain in Resend and configure the environment before accepting
+requests. Submissions are emailed, not automatically booked on a calendar or
+stored as workspace leads. If delivery fails, the visitor sees an error and can
+email directly.
 
 ## Features
 
-### 🎯 Lead Generation
-- **Multi-channel capture**: LinkedIn scraping, website forms, email campaigns, API integration
-- **Lead enrichment**: Automatically enrich lead data from multiple sources
-- **Smart scoring**: AI-powered lead scoring based on engagement and fit
-- **Tagging & segmentation**: Organize leads with custom tags and segments
+### Growth planning
+- Build a growth plan using your business, audience, goals, and channel preferences.
 
-### 🔄 Automated Sequences
-- **Multi-step workflows**: Create email + LinkedIn sequences that run on autopilot
-- **Smart delays**: Configure delays between steps in days/hours
-- **AI personalization**: Generate personalized content for each lead
-- **Trigger-based enrollment**: Auto-enroll leads based on actions or criteria
+### Content and social
+- Follow RSS/Atom sources and develop content ideas from trends.
+- Draft, approve, schedule, and publish social posts to connected accounts.
 
-### 🤖 AI Assistant
-- **Email generation**: Create compelling outreach emails with AI
-- **LinkedIn messages**: Generate personalized connection requests
-- **Follow-up content**: Smart follow-ups for non-responsive leads
-- **Objection handling**: Get AI suggestions for common objections
-- **Meeting prep**: Generate prep notes before sales calls
+### Outreach and contacts
+- Organize contacts, capture inquiries through forms, and manage email campaigns and sequences.
+- Use AI assistance to draft outreach and social content.
 
-### 📊 Analytics Dashboard
-- **Lead metrics**: Track leads by source, status, and conversion
-- **Campaign performance**: Monitor email open rates, clicks, and replies
-- **Sequence analytics**: See which sequences perform best
-- **Revenue attribution**: Track pipeline and won deals
+### Insights and integrations
+- Review contact and campaign activity in dashboards.
+- Connect LinkedIn for profile information and manually tracked outreach. Other integration availability varies.
 
-### 📧 Email Campaigns
-- **Template library**: Reusable email templates with variables
-- **A/B testing**: Test subject lines and content variations
-- **Tracking**: Open, click, and reply tracking
-- **Scheduling**: Schedule emails for optimal send times
-
-### 🔗 Integrations
-- **CRM**: HubSpot, Salesforce sync
-- **Email**: Gmail, Outlook integration
-- **Calendar**: Google Calendar, Calendly
-- **Social**: LinkedIn automation
-- **Communication**: Slack notifications
-- **Developer**: Webhooks and API access
+AI, email, scheduled processing, and social publishing require the relevant configuration and external services. Results depend on how the tools are used and are not guaranteed.
 
 ## Tech Stack
 
@@ -109,6 +96,51 @@ npm run dev
 ```
 
 Visit `http://localhost:3000` to see the application.
+
+### Updating an existing database
+
+After pulling Prisma schema changes, run `npm run db:push` against the intended
+database before using the updated features. Generating the Prisma client alone
+does not create database tables.
+
+Content Intelligence requires the `ContentSource`, `TrendItem`, and `ContentIdea`
+tables. If its API reports Prisma error `P2021`, the database schema has not been
+updated. If client generation fails with a Windows `EPERM` error on the query
+engine DLL, stop the development server, run `npm run db:generate`, then restart
+the server.
+
+### Content Intelligence feeds
+
+In Content Intelligence > Sources, add an RSS/Atom URL, a category, and optional
+comma-separated topics. By default, adding a source also creates a US-English
+Google News companion using the topics (OR matching), or the category when topics
+are blank. Identical Google News URLs are reused without changing their settings.
+Uncheck the Google News option to add only the original feed. Existing sources
+are not automatically backfilled with companions.
+
+Each source has a **Latest days** limit (1–365, default 3). Change it on the source
+card and save, then refresh feeds to fetch articles in a wider window. The limit
+uses the article publication time, not fetch time, and applies during ingestion,
+in Trends, and before generating new ideas. Undated and future-dated articles are
+excluded. Previously generated ideas/drafts and stored articles are not deleted.
+The Google News request also includes the configured `when:Nd` search filter.
+Companion sources have independent settings after creation.
+
+Feed refreshes have a persisted 15-minute cooldown, including across restarts and
+overlapping refresh requests for the same source. HTTP 429 means the upstream
+feed provider is rate limiting the server; GrowZen AI does not immediately retry.
+It honors `Retry-After` (seconds or an HTTP date), with a minimum 15-minute wait.
+A Google News 429 also pauses other existing Google News searches in the same
+organization until that time. The Sources tab shows the error and the next
+refresh time, and refresh notifications report skipped/failed sources.
+This does not guarantee Google will accept the next request; use direct publisher
+feeds while it is rate limiting. Refreshes are sequential to avoid feed bursts.
+
+Suggested recruitment/HR sources:
+- HR Dive: https://www.hrdive.com/feeds/news/
+- RecruitingDaily: https://recruitingdaily.com/feed/
+- Google News (AI recruiting, US English):
+  https://news.google.com/rss/search?q=AI%20recruiting%20when%3A3d&hl=en-US&gl=US&ceid=US%3Aen
 
 ## Project Structure
 
@@ -202,8 +234,10 @@ All `/api/leads` and `/api/templates` routes require authentication and are org-
 Set up your email provider (Resend recommended):
 ```env
 RESEND_API_KEY="re_your-api-key"
-EMAIL_FROM="noreply@yourdomain.com"
+EMAIL_FROM="connect@growzenai.com"
 ```
+Password resets use `EMAIL_FROM` when set, otherwise they use `connect@growzenai.com`.
+Verify the sender domain with Resend before sending email.
 
 ### AI Integration
 
@@ -318,7 +352,6 @@ docker run -p 3000:3000 meraki
 ## License
 
 MIT License - see [LICENSE](LICENSE) for details.
-- Discord: [Join our community](https://discord.gg/meraki)
 
 ---
 

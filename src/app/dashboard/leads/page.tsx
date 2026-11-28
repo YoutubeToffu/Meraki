@@ -1119,7 +1119,7 @@ export default function LeadsPage() {
               Import Leads from Apollo
             </DialogTitle>
             <DialogDescription>
-              Search Apollo&apos;s database of 270M+ contacts and import directly into Meraki.
+              Search Apollo&apos;s database of 270M+ contacts and import directly into GrowZen AI.
             </DialogDescription>
           </DialogHeader>
 

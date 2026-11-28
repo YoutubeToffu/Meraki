@@ -802,7 +802,7 @@ export default function SettingsPage() {
                         <div className="space-y-2">
                           <label className="text-sm font-medium">Sender Name</label>
                           <Input
-                            placeholder="Meraki Sales"
+                            placeholder="GrowZen AI Sales"
                             value={profileForm.senderName}
                             onChange={(event: ChangeEvent<HTMLInputElement>) =>
                               setProfileForm((current) => ({
@@ -869,7 +869,7 @@ export default function SettingsPage() {
                     <CardHeader>
                       <CardTitle>Notification Preferences</CardTitle>
                       <CardDescription>
-                        Control how often Meraki sends operational updates and alerts.
+                        Control how often GrowZen AI sends operational updates and alerts.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">

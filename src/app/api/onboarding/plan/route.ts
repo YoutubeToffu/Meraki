@@ -60,7 +60,7 @@ One sharp offer statement (problem + solution + proof point + CTA). Under 50 wor
 3-4 specific channels ranked by expected ROI for this business. For each: channel name, why it fits, and the first concrete action to take.
 
 ## ðŸ¤– Recommended Agents to Activate
-Which Meraki agents to launch first and why. Choose from: Demand Sourcing Agent, Messaging Agent, Deliverability Agent, Qualification Agent, Demo Acceleration Agent, Deal Recovery Agent.
+Which GrowZen AI agents to launch first and why. Choose from: Demand Sourcing Agent, Messaging Agent, Deliverability Agent, Qualification Agent, Demo Acceleration Agent, Deal Recovery Agent.
 
 ## ðŸ“‹ First 30-Day Execution Steps
 Exactly 10 numbered steps. Each step must be concrete, assigned to a time window (Day 1-3, Day 4-7, Week 2, Week 3-4), and actionable without ambiguity.
