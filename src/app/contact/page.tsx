@@ -4,8 +4,9 @@ import { SiteFooter, SiteHeader } from '@/components/marketing/site-shell'
 import { ConsultationForm } from './consultation-form'
 
 export const metadata: Metadata = {
-  title: 'Start Your Growth Sprint | GrowZen AI',
+  title: 'Start Your Growth Sprint',
   description: 'Tell GrowZen AI about your product and growth goals, and explore a 30-Day Growth Sprint or ongoing Growth Engine.',
+  alternates: { canonical: '/contact' },
 }
 
 export default function ContactPage({ searchParams }: { searchParams: { plan?: string } }) {

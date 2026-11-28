@@ -66,9 +66,16 @@ const faqs = [
   { q: 'How is pricing determined?', a: 'The Growth Sprint and Growth Engine are priced as ranges. After a conversation about your product, goals, and the scope of work, we recommend the right option and confirm pricing.' },
 ]
 
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+}
+
 export default function HomePage() {
   return (
     <div className="mk bg-[#070c18] text-white">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <SiteHeader />
       <main>
         <section className="relative overflow-hidden">
