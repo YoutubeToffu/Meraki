@@ -139,6 +139,37 @@ export default function SequencesPage() {
   // Enroll modal state
   const [enrollSeqId, setEnrollSeqId] = useState<string | null>(null)
   const [enrollSearch, setEnrollSearch] = useState('')
+  const [progressSeqId, setProgressSeqId] = useState<string | null>(null)
+
+  const { data: progressData, isLoading: progressLoading } = useQuery({
+    queryKey: ['sequence-enrollments', progressSeqId],
+    queryFn: async () => {
+      const res = await fetch(`/api/sequences/${progressSeqId}/enrollments`)
+      if (!res.ok) throw new Error('Failed to fetch enrollments')
+      return (await res.json()).data as {
+        sequence: { id: string; name: string; steps: { id: string; order: number; type: string }[] }
+        enrollments: {
+          id: string
+          status: string
+          currentStep: number
+          enrolledAt: string
+          completedAt: string | null
+          nextStepAt: string | null
+          lead: { id: string; firstName: string | null; lastName: string | null; email: string; company: string | null }
+          emails: {
+            subject: string
+            status: string
+            sentAt: string | null
+            openedAt: string | null
+            clickedAt: string | null
+            repliedAt: string | null
+            bouncedAt: string | null
+          }[]
+        }[]
+      }
+    },
+    enabled: !!progressSeqId,
+  })
   const [selectedLeadIds, setSelectedLeadIds] = useState<string[]>([])
 
   // Step being edited
@@ -928,6 +959,120 @@ export default function SequencesPage() {
         </div>
       )}
 
+      {/* Sequence Progress Modal */}
+      {progressSeqId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="w-full max-w-5xl rounded-lg bg-white shadow-xl flex flex-col max-h-[85vh]">
+            <div className="flex items-center justify-between border-b px-5 py-4">
+              <div>
+                <h2 className="text-base font-semibold">
+                  {progressData?.sequence.name || 'Sequence'} — Enrolled Leads
+                </h2>
+                <p className="text-xs text-gray-500">See each lead&apos;s progress and the emails sent to them</p>
+              </div>
+              <Button variant="ghost" size="icon" onClick={() => setProgressSeqId(null)}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="overflow-auto">
+              {progressLoading ? (
+                <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
+              ) : !progressData || progressData.enrollments.length === 0 ? (
+                <p className="p-10 text-center text-sm text-gray-500">No leads enrolled in this sequence yet.</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead className="sticky top-0 bg-gray-50 border-b">
+                    <tr className="text-left text-gray-500">
+                      {['Lead', 'Status', 'Progress', 'Emails Sent', 'Last Email', 'Engagement', 'Next Step'].map((h) => (
+                        <th key={h} className="px-4 py-3 font-medium whitespace-nowrap">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {progressData.enrollments.map((en) => {
+                      const totalSteps = progressData.sequence.steps.length
+                      const sent = en.emails.filter((e) => e.sentAt)
+                      const last = sent[sent.length - 1]
+                      const nextStep = progressData.sequence.steps[en.currentStep]
+                      const opened = en.emails.some((e) => e.openedAt)
+                      const clicked = en.emails.some((e) => e.clickedAt)
+                      const replied = en.emails.some((e) => e.repliedAt)
+                      const bounced = en.emails.some((e) => e.bouncedAt)
+                      const fmt = (d: string | null) => (d ? new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—')
+                      return (
+                        <tr key={en.id} className="hover:bg-gray-50">
+                          <td className="px-4 py-3">
+                            <p className="font-medium text-gray-900">
+                              {[en.lead.firstName, en.lead.lastName].filter(Boolean).join(' ') || en.lead.email}
+                            </p>
+                            <p className="text-xs text-gray-500">{en.lead.email}{en.lead.company ? ` · ${en.lead.company}` : ''}</p>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                              en.status === 'ACTIVE' ? 'bg-green-100 text-green-700'
+                              : en.status === 'COMPLETED' ? 'bg-blue-100 text-blue-700'
+                              : en.status === 'PAUSED' ? 'bg-yellow-100 text-yellow-700'
+                              : 'bg-red-100 text-red-700'
+                            }`}>
+                              {en.status.charAt(0) + en.status.slice(1).toLowerCase()}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <div className="flex items-center gap-2">
+                              <div className="h-1.5 w-20 rounded-full bg-gray-200">
+                                <div
+                                  className="h-1.5 rounded-full bg-blue-500"
+                                  style={{ width: `${totalSteps ? Math.min(100, (en.currentStep / totalSteps) * 100) : 0}%` }}
+                                />
+                              </div>
+                              <span className="text-xs text-gray-600">
+                                {Math.min(en.currentStep, totalSteps)} / {totalSteps} steps
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">{sent.length}</td>
+                          <td className="px-4 py-3 max-w-[220px]">
+                            {last ? (
+                              <>
+                                <p className="truncate" title={last.subject}>{last.subject}</p>
+                                <p className="text-xs text-gray-500">{fmt(last.sentAt)}</p>
+                              </>
+                            ) : (
+                              <span className="text-gray-400">Not sent yet</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex flex-wrap gap-1 text-xs">
+                              {opened && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-blue-700">Opened</span>}
+                              {clicked && <span className="rounded-full bg-purple-100 px-2 py-0.5 text-purple-700">Clicked</span>}
+                              {replied && <span className="rounded-full bg-green-100 px-2 py-0.5 text-green-700">Replied</span>}
+                              {bounced && <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-700">Bounced</span>}
+                              {!opened && !clicked && !replied && !bounced && <span className="text-gray-400">—</span>}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">
+                            {en.status === 'ACTIVE' && nextStep ? (
+                              <>
+                                <p>Step {en.currentStep + 1}: {nextStep.type.charAt(0) + nextStep.type.slice(1).toLowerCase()}</p>
+                                <p className="text-gray-500">{fmt(en.nextStepAt)}</p>
+                              </>
+                            ) : en.status === 'COMPLETED' ? (
+                              <p>Finished {fmt(en.completedAt)}</p>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Enroll Leads Modal */}
       {enrollSeqId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -1130,12 +1275,16 @@ export default function SequencesPage() {
 
                       {/* Stats */}
                       <div className="mt-4 flex items-center space-x-6 text-sm">
-                        <div className="flex items-center space-x-2">
+                        <button
+                          type="button"
+                          className="flex items-center space-x-2 hover:underline"
+                          onClick={() => setProgressSeqId(sequence.id)}
+                        >
                           <Users className="h-4 w-4 text-gray-400" />
                           <span>
                             <strong>{sequence.enrolledCount}</strong> enrolled
                           </span>
-                        </div>
+                        </button>
                         <div className="flex items-center space-x-2">
                           <Clock className="h-4 w-4 text-gray-400" />
                           <span>
@@ -1153,6 +1302,15 @@ export default function SequencesPage() {
 
                     {/* Actions */}
                     <div className="flex items-center space-x-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setProgressSeqId(sequence.id)}
+                        title="See who is enrolled and their progress"
+                      >
+                        <TrendingUp className="mr-2 h-4 w-4" />
+                        Leads
+                      </Button>
                       <Button
                         variant="outline"
                         size="sm"
