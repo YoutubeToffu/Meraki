@@ -374,7 +374,7 @@ export async function POST(request: Request) {
 
             await prisma.lead.update({
               where: { id: lead.id },
-              data: { lastContactedAt: now },
+              data: { lastContactedAt: now, ...(lead.status === 'NEW' ? { status: 'DM_SENT' } : {}) },
             })
 
             // Increment daily count
