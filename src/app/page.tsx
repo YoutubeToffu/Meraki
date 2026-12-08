@@ -1,227 +1,174 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
-import {
-  ArrowRight, ArrowUpRight, BarChart3, Check, Compass, Crosshair, Megaphone,
-  MousePointerClick, PenLine, Search, Sparkles, TrendingUp,
-} from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, FileText, ShieldCheck, Sparkles } from 'lucide-react'
 import { SiteFooter, SiteHeader } from '@/components/marketing/site-shell'
+import './home.css'
 
-const engine = [
-  { icon: Search, title: 'AI Market Intelligence', text: 'Understand your market, identify your ideal customers, and uncover where the opportunities are.' },
-  { icon: Crosshair, title: 'AI Positioning Engine', text: 'Craft clear messaging that explains what you do, who it is for, and why it matters.' },
-  { icon: Megaphone, title: 'AI Customer Acquisition', text: 'Find and reach the right prospects with researched, relevant outreach.' },
-  { icon: PenLine, title: 'AI Content & Distribution', text: 'Turn your ideas and expertise into useful content across the channels where your buyers pay attention.' },
-  { icon: MousePointerClick, title: 'AI Conversion Engine', text: 'Improve landing pages and funnels so more interested visitors become customers.' },
-  { icon: BarChart3, title: 'AI Growth Intelligence', text: 'Track experiments and performance to learn what to improve, repeat, and scale.' },
-]
+const description = 'AI-powered, human-led marketing for founder-led SaaS teams. Research your buyers, sharpen your positioning, and launch agreed growth activities in a 30-day Growth Sprint.'
 
-const sprintIncludes = [
-  'Market and competitor analysis',
-  'Ideal customer profile and positioning',
-  'Targeted outreach and content plan',
-  'Conversion recommendations',
-  'Prioritized growth experiments',
-]
+export const metadata: Metadata = {
+  title: { absolute: 'GrowZen AI | Human-led, AI-powered SaaS Marketing' },
+  description,
+  alternates: { canonical: '/' },
+  openGraph: { title: 'GrowZen AI | Human-led, AI-powered SaaS Marketing', description, url: '/' },
+  twitter: { card: 'summary_large_image', title: 'GrowZen AI | Human-led, AI-powered SaaS Marketing', description },
+}
 
-const outcomes = [
-  'A clear growth strategy',
-  'A defined target audience',
-  'Launch-ready growth campaigns',
-  'A prioritized growth roadmap',
+const deliverables = [
+  { number: '01', title: 'Know who to reach', text: 'A buyer profile and market brief: who you serve, what they need, and where to reach them.', output: 'Buyer profile + competitor findings' },
+  { number: '02', title: 'Give buyers a reason to care', text: 'A positioning brief and messaging direction that connect your product to a specific customer problem.', output: 'Positioning brief + message drafts' },
+  { number: '03', title: 'Put the plan into motion', text: 'Outreach or content drafts, conversion recommendations, and an initial set of agreed activities launched after approval.', output: 'Campaign assets + experiment roadmap' },
 ]
 
 const weeks = [
-  { week: 'Week 1', title: 'Discover', text: 'We learn your product, buyers, and competitors, and audit how you currently reach customers.' },
-  { week: 'Week 2', title: 'Position', text: 'We define your ideal customer and sharpen the message that explains why you are the right choice.' },
-  { week: 'Week 3', title: 'Build', text: 'We prepare outreach, content, and conversion improvements for you to review and approve.' },
-  { week: 'Week 4', title: 'Launch & plan', text: 'We launch the first activities and hand over a prioritized roadmap for what to do next.' },
+  { week: '01', title: 'Discover', text: 'Review your product, buyers, competitors, and current marketing.', output: 'Market findings & buyer profile' },
+  { week: '02', title: 'Position', text: 'Agree on the audience, message, and first channels to test.', output: 'Positioning & channel priorities' },
+  { week: '03', title: 'Prepare', text: 'Draft campaign assets and conversion recommendations for your review.', output: 'Assets ready for approval' },
+  { week: '04', title: 'Launch & hand over', text: 'Launch approved activities within the agreed scope and set the next priorities.', output: 'Launch summary & next-step roadmap' },
 ]
-
-const principles = [
-  { title: 'AI does the heavy lifting', text: 'Research, drafting, and analysis run on AI workflows, so work moves faster and costs less than a traditional agency.' },
-  { title: 'Humans own the strategy', text: 'Every strategy and message is reviewed by a person who understands your market, not published on autopilot.' },
-  { title: 'You approve everything', text: 'Nothing goes out under your brand without your sign-off.' },
-  { title: 'Measured, not promised', text: 'We track what we launch and report what we learn, including what did not work.' },
-]
-
-const fit = {
-  good: [
-    'You have a working SaaS or AI product and early users or a clear target buyer',
-    'You are founder-led and do not have a full marketing team yet',
-    'You want a repeatable acquisition process, not one-off tactics',
-  ],
-  notYet: [
-    'You are still validating whether the product should exist',
-    'You are looking for guaranteed leads, revenue, or rankings',
-    'You want to hand off decisions with no involvement',
-  ],
-}
 
 const faqs = [
-  { q: 'What do you need from us?', a: 'An intro call, access to your product or demo, and a point of contact for quick feedback and approvals. We handle the research and the heavy lifting from there.' },
-  { q: 'What happens after the Sprint?', a: 'You keep the strategy, messaging, and roadmap and can run them yourself. If you want ongoing execution, the Growth Engine continues the work month to month. There is no obligation.' },
-  { q: 'Who is GrowZen AI built for?', a: 'AI-native startups and SaaS businesses that have a product and need a repeatable way to reach their ideal customers and grow adoption.' },
-  { q: 'Do you guarantee customers or revenue?', a: 'No. We build and run growth experiments, improve distribution, and measure performance. Results depend on your product, market, offer, timing, and many other factors.' },
-  { q: 'What happens in the first 30 days?', a: 'We learn your product and market, define your ideal customer, sharpen your positioning, prioritize channels, and launch an initial set of growth activities.' },
-  { q: 'Do we need a marketing team?', a: 'No. GrowZen AI supports founder-led teams with research, strategy, execution, and AI-enabled workflows. You stay in control of your brand and approvals.' },
-  { q: 'How is pricing determined?', a: 'The Growth Sprint and Growth Engine are priced as ranges. After a conversation about your product, goals, and the scope of work, we recommend the right option and confirm pricing.' },
+  { q: 'Is this software or a managed service?', a: 'This offer is a managed marketing service, supported by AI workflows. We handle research, strategy, and agreed execution. You provide product context, feedback, and approvals; you are not buying a tool you need to operate yourself.' },
+  { q: 'Who is the Sprint a good fit for?', a: 'Founder-led SaaS and AI teams with a working product, early users or a clear target buyer, and time to give feedback. If you are still validating the product itself or need guaranteed revenue, this is not the right engagement.' },
+  { q: 'What do you need from our team?', a: 'An introduction to your product, access to a demo or relevant materials, and a point of contact for feedback and approvals. Channel access may be needed for agreed launches. We confirm requirements before starting.' },
+  { q: 'Will you actually launch campaigns?', a: 'Yes, we launch an initial set of approved activities within the agreed scope. The channels, assets, and amount of execution are defined before work starts. Recommendations and prepared assets are distinguished from activities actually launched in the handover.' },
+  { q: 'What determines the price?', a: 'The displayed ranges are indicative. Research depth, channels, asset volume, and execution requirements determine the quote. We confirm the exact fee, billing currency, scope, and any third-party costs before you commit. The founding price is an introductory offer; its availability is confirmed in your quote.' },
+  { q: 'Are advertising and tools included?', a: 'Do not assume advertising spend or third-party subscriptions are included in the displayed service fee. Any required budget or tools, and who pays for them, are itemized in the agreed scope. Paid advertising management is not part of the standard Sprint unless explicitly agreed.' },
+  { q: 'What happens after 30 days?', a: 'You keep the research, positioning, prepared assets, and roadmap and can execute the next steps yourself. Ongoing work is available through the Growth Engine, with no obligation to continue. If you already have a strategy, we assess whether you need a Sprint before recommending ongoing work.' },
+  { q: 'Who reviews the work, and are results guaranteed?', a: 'AI supports research synthesis, drafting, and analysis. A person reviews the strategy and brand-facing work, and you approve activities before launch. We report what was done and learned, but do not guarantee leads, revenue, or rankings.' },
 ]
 
-const faqJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+function SprintLink({ className = '' }: { className?: string }) {
+  return <Link href="/contact?plan=sprint" className={`gz-button gz-button-primary ${className}`}>Discuss your Growth Sprint <ArrowUpRight aria-hidden="true" size={17} /></Link>
 }
 
 export default function HomePage() {
   return (
-    <div className="mk bg-[#070c18] text-white">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+    <div className="mk gz-home bg-[#070c18] text-white">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: faqs.map((faq) => ({ '@type': 'Question', name: faq.q, acceptedAnswer: { '@type': 'Answer', text: faq.a } })),
+      }) }} />
       <SiteHeader />
       <main>
-        <section className="relative overflow-hidden">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_25%,rgba(90,70,220,0.24),transparent_42%),radial-gradient(ellipse_at_15%_90%,rgba(33,74,134,0.12),transparent_40%)]" />
-          <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-20 sm:px-8 sm:pb-28 sm:pt-28 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:pb-36 lg:pt-32">
+        <section className="gz-hero">
+          <div className="gz-container gz-hero-grid">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/20 bg-blue-400/[0.07] px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-300"><span className="h-1.5 w-1.5 rounded-full bg-blue-400" /> AI growth partner for SaaS startups</div>
-              <h1 className="mt-7 max-w-3xl text-[2.9rem] font-semibold leading-[1.04] tracking-[-0.045em] sm:text-6xl lg:text-[4.5rem]">
-                You build the product.<br />We build your <span className="bg-gradient-to-r from-blue-300 via-blue-400 to-indigo-400 bg-clip-text text-transparent">growth engine.</span>
-              </h1>
-              <p className="mt-7 max-w-xl text-base leading-8 text-slate-400 sm:text-lg">
-                GrowZen AI helps AI-native startups turn great products into paying customers, with a growth system that researches, strategizes, and executes.
-              </p>
-              <div className="mt-9 flex flex-wrap items-center gap-3">
-                <Link href="/contact?plan=sprint" className="inline-flex items-center justify-center gap-2 rounded-full bg-blue-500 px-6 py-4 text-sm font-semibold text-white shadow-[0_8px_35px_rgba(59,130,246,0.25)] transition hover:bg-blue-400">Start Your 30-Day Growth Sprint <ArrowUpRight className="h-4 w-4" /></Link>
-                <Link href="/contact" className="inline-flex items-center gap-2 rounded-full border border-white/15 px-6 py-4 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/5">Book a Conversation <ArrowRight className="h-4 w-4" /></Link>
+              <p className="gz-eyebrow"><span className="gz-status-dot" /> For founder-led SaaS &amp; AI teams</p>
+              <h1>Your product is ready.<br />Build a clearer path <span>to customers.</span></h1>
+              <p className="gz-hero-lead">AI-powered, human-led marketing. Delivered for you.</p>
+              <p className="gz-body">In a 30-day Growth Sprint, we research your buyers, sharpen your positioning, and prepare and launch agreed growth activities. You stay in control of your brand.</p>
+              <div className="gz-actions">
+                <SprintLink />
+                <a href="#sample" className="gz-text-link">See a sample deliverable <ArrowRight aria-hidden="true" size={17} /></a>
               </div>
-              <p className="mt-6 text-xs text-slate-400">Founder-friendly. Strategy first. No guaranteed outcomes, just a focused, measurable approach.</p>
+              <div className="gz-hero-notes">
+                <span><Check aria-hidden="true" size={15} /> Managed service, not another tool</span>
+                <span><ShieldCheck aria-hidden="true" size={15} /> Your approval before launch</span>
+              </div>
             </div>
-            <div aria-hidden="true" className="relative mx-auto w-full max-w-[500px]">
-              <div className="absolute inset-8 rounded-full bg-indigo-600/20 blur-[80px]" />
-              <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-[#16233d] to-[#0b1325] p-5 shadow-2xl sm:p-7">
-                <div className="flex items-center justify-between border-b border-white/10 pb-5">
-                  <div className="flex items-center gap-2.5"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/15 text-blue-300"><TrendingUp className="h-4 w-4" /></span><div><p className="text-sm font-semibold">The growth engine</p><p className="mt-0.5 text-xs text-slate-500">From strategy to scale</p></div></div>
-                  <span className="rounded-full border border-blue-400/20 px-2.5 py-1 text-[10px] uppercase tracking-wider text-blue-300">One system</span>
-                </div>
-                <div className="grid gap-2.5 py-6">
-                  {['Understand your market', 'Sharpen your positioning', 'Reach the right prospects', 'Convert more interest', 'Learn what to scale'].map((step, index) => (
-                    <div key={step} className="flex items-center gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.035] px-4 py-3.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1d3155] text-xs font-semibold text-blue-300">{index + 1}</span><span className="text-sm font-medium text-slate-200">{step}</span></div>
-                  ))}
-                </div>
-                <div className="flex items-center justify-between rounded-xl bg-blue-500/10 px-4 py-3 text-xs text-blue-200"><span>Growth, powered by AI</span><Sparkles className="h-4 w-4" /></div>
-              </div>
+            <div className="gz-preview">
+              <div className="gz-preview-top"><span><FileText aria-hidden="true" size={17} /> Positioning brief</span><span className="gz-tag">Illustrative sample</span></div>
+              <p className="gz-preview-label">Example product: a customer onboarding tool</p>
+              <h2>From a broad pitch<br />to a buyer-specific message.</h2>
+              <div className="gz-before"><p className="gz-preview-label">Before</p><p>&ldquo;An all-in-one platform for better onboarding.&rdquo;</p></div>
+              <div className="gz-after"><p className="gz-preview-label">Positioning direction</p><p>&ldquo;Help lean SaaS teams guide new users from signup to their first useful action.&rdquo;</p></div>
+              <div className="gz-preview-footer"><span>Next: test the message in an approved campaign</span><ArrowRight aria-hidden="true" size={18} /></div>
+              <p className="gz-disclosure">Fictional example, not a customer project or measured result.</p>
             </div>
           </div>
         </section>
 
-        <section id="solutions" className="scroll-mt-8 border-t border-white/[0.07] mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32">
-          <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">The SaaS growth engine</p><h2 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">From strategy to scale, in one connected system.</h2><p className="mt-5 text-base leading-8 text-slate-400">Most startups piece growth together from disconnected tactics. We connect the work so each stage informs the next.</p></div>
-          <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {engine.map((item, index) => (
-              <article key={item.title} className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.055] to-white/[0.015] p-7 transition duration-300 hover:-translate-y-1 hover:border-blue-400/30">
-                <div className="flex items-center justify-between"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-300"><item.icon className="h-5 w-5" /></div><span className="text-sm text-slate-600">0{index + 1}</span></div>
-                <h3 className="mt-6 text-lg font-semibold tracking-tight">{item.title}</h3>
-                <p className="mt-3 text-sm leading-7 text-slate-400">{item.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
+        <div className="gz-facts">
+          <dl className="gz-container">
+            <div><dt>The engagement</dt><dd>30-day managed Sprint</dd></div>
+            <div><dt>Your involvement</dt><dd>Context, feedback &amp; approval</dd></div>
+            <div><dt>The handover</dt><dd>Research, assets &amp; next steps</dd></div>
+          </dl>
+        </div>
 
-        <section id="sprint" className="scroll-mt-8 border-y border-white/[0.07] bg-[#0c1424]">
-          <div className="mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32">
-            <div className="grid gap-10 rounded-[2rem] border border-blue-400/20 bg-gradient-to-br from-[#1a2147] via-[#111a35] to-[#0e1730] p-7 sm:p-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
-              <div>
-                <span className="inline-block rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider">Our flagship offer</span>
-                <h2 className="mt-6 text-4xl font-semibold tracking-tight sm:text-5xl">30-Day Growth Sprint</h2>
-                <p className="mt-4 max-w-lg text-base leading-8 text-slate-300">A focused growth foundation for SaaS founders ready to find their next customers: clear strategy, sharper positioning, and campaigns ready to launch.</p>
-                <ul className="mt-8 grid gap-3.5">{sprintIncludes.map((item) => <li key={item} className="flex gap-3 text-sm text-slate-200"><Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />{item}</li>)}</ul>
-                <Link href="/contact?plan=sprint" className="mt-9 inline-flex items-center gap-2 rounded-full bg-white px-6 py-4 text-sm font-semibold text-slate-950 transition hover:bg-blue-100">Start Your Growth Sprint <ArrowUpRight className="h-4 w-4" /></Link>
-              </div>
-              <div className="border-t border-white/10 pt-8 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
-                <h3 className="text-lg font-semibold">What you&apos;ll walk away with</h3>
-                <div className="mt-6 grid gap-4">{outcomes.map((item) => <div key={item} className="flex items-center gap-3 text-sm font-medium text-slate-200"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-300"><Compass className="h-4 w-4" /></span>{item}</div>)}</div>
-                <div className="mt-8 rounded-2xl bg-white/[0.06] p-5"><p className="text-xs uppercase tracking-wider text-slate-400">Founding price</p><p className="mt-1 text-2xl font-semibold">$1,000–$1,500</p></div>
-              </div>
+        <section id="sample" className="gz-section gz-container">
+          <div className="gz-sample-grid">
+            <div>
+              <p className="gz-eyebrow">See the work, not just the promise</p>
+              <h2 className="gz-heading">A useful plan starts<br />with specific decisions.</h2>
+              <p className="gz-body">Here is how a positioning brief connects a buyer problem to a testable campaign. Your actual brief is based on your product and research, not this example.</p>
+              <p className="gz-sample-caption"><FileText aria-hidden="true" size={17} /> Annotated example &middot; fictional SaaS product</p>
+            </div>
+            <div className="gz-brief">
+              <div className="gz-brief-heading"><h3>Inside the brief</h3><span className="gz-tag">Sample</span></div>
+              <dl>
+                <div><dt>Target buyer</dt><dd>Founder-led SaaS teams without a dedicated onboarding team.</dd></div>
+                <div><dt>Problem to validate</dt><dd>New users sign up but struggle to reach their first useful action.</dd></div>
+                <div><dt>Campaign hypothesis</dt><dd>A practical onboarding checklist may start relevant conversations with these teams.</dd></div>
+                <div><dt>What to measure</dt><dd>Relevant replies and qualified conversations, with a baseline agreed before launch.</dd></div>
+              </dl>
+              <p className="gz-brief-note"><ShieldCheck aria-hidden="true" size={16} /> Hypothesis first. Customer approval next. Evidence after launch.</p>
             </div>
           </div>
         </section>
 
-        <section id="process" className="scroll-mt-8 mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32">
-          <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">How the Sprint works</p><h2 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Four weeks, one clear plan.</h2><p className="mt-5 text-base leading-8 text-slate-400">A defined process so you always know what is happening and what comes next.</p></div>
-          <ol className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {weeks.map((item) => (
-              <li key={item.week} className="rounded-3xl border border-white/10 bg-white/[0.03] p-7">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-400">{item.week}</p>
-                <h3 className="mt-4 text-xl font-semibold tracking-tight">{item.title}</h3>
-                <p className="mt-3 text-sm leading-7 text-slate-400">{item.text}</p>
-              </li>
-            ))}
+        <section id="solutions" className="gz-section gz-tinted">
+          <div className="gz-container">
+            <div className="gz-section-intro"><p className="gz-eyebrow">What you receive</p><h2 className="gz-heading">Less scattered marketing.<br />More work you can use.</h2><p className="gz-body">A connected set of deliverables, not six separate tools to figure out.</p></div>
+            <div className="gz-deliverables">
+              {deliverables.map((item) => <article key={item.number}><span className="gz-number">{item.number}</span><h3>{item.title}</h3><p className="gz-body">{item.text}</p><p className="gz-output"><FileText aria-hidden="true" size={16} />{item.output}</p></article>)}
+            </div>
+          </div>
+        </section>
+
+        <section id="sprint" className="gz-section gz-container">
+          <div className="gz-section-intro"><p className="gz-eyebrow">The 30-Day Growth Sprint</p><h2 className="gz-heading">A defined start.<br />A practical next step.</h2><p className="gz-body">We agree on scope before starting, prepare work for review, and distinguish what we recommend from what we actually launch.</p></div>
+          <ol id="process" className="gz-timeline">
+            {weeks.map((week) => <li key={week.week}><span className="gz-week">Week {week.week}</span><h3>{week.title}</h3><p className="gz-body">{week.text}</p><p className="gz-timeline-output">{week.output}</p></li>)}
           </ol>
+          <div className="gz-sprint-bottom"><p>Built for teams with a working product and a point of contact for approvals.</p><SprintLink /></div>
         </section>
 
-        <section id="approach" className="scroll-mt-8 border-y border-white/[0.07] bg-[#0c1424]">
-          <div className="mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32">
-            <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">Our approach</p><h2 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">AI speed, human judgment.</h2><p className="mt-5 text-base leading-8 text-slate-400">AI makes growth work faster. People make sure it is the right work.</p></div>
-            <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {principles.map((item) => (
-                <div key={item.title} className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent p-7">
-                  <h3 className="text-base font-semibold">{item.title}</h3>
-                  <p className="mt-3 text-sm leading-7 text-slate-400">{item.text}</p>
-                </div>
-              ))}
+        <section id="pricing" className="gz-section gz-tinted">
+          <div className="gz-container">
+            <div className="gz-section-intro"><p className="gz-eyebrow">Two ways to work together</p><h2 className="gz-heading">Start focused.<br />Continue if it makes sense.</h2><p className="gz-body">Indicative service fees. Your quote confirms the exact scope, price, and billing currency.</p></div>
+            <div className="gz-pricing-grid">
+              <article className="gz-price-card">
+                <p className="gz-eyebrow">Build the foundation</p><h3>30-Day Growth Sprint</h3>
+                <p className="gz-price">$1,000&ndash;$1,500</p><p className="gz-price-note">One-time introductory range &middot; availability confirmed in your quote</p>
+                <p className="gz-body">For founders who need a clearer audience, message, and first set of growth activities.</p>
+                <ul>{['Market brief and buyer profile', 'Positioning and messaging direction', 'Agreed campaign assets and initial launch', 'Conversion recommendations and next-step roadmap'].map((item) => <li key={item}><Check aria-hidden="true" size={17} />{item}</li>)}</ul>
+                <SprintLink />
+              </article>
+              <article className="gz-price-card gz-price-featured">
+                <p className="gz-eyebrow">Keep executing</p><h3>Growth Engine</h3>
+                <p className="gz-price">$1,000&ndash;$2,500 <span>/ month</span></p><p className="gz-price-note">Scope-based monthly partnership</p>
+                <p className="gz-body">For teams ready for ongoing research, distribution, and measured growth experiments.</p>
+                <ul>{['Prospect research and agreed outreach', 'Content creation and distribution', 'Growth experiments and conversion improvements', 'Monthly performance insights and next priorities'].map((item) => <li key={item}><Check aria-hidden="true" size={17} />{item}</li>)}</ul>
+                <Link href="/contact?plan=engine" className="gz-button gz-button-secondary">Discuss ongoing growth <ArrowUpRight aria-hidden="true" size={17} /></Link>
+              </article>
             </div>
-            <div className="mt-16 grid gap-5 lg:grid-cols-2">
-              <div className="rounded-3xl border border-blue-400/20 bg-blue-500/[0.04] p-8">
-                <h3 className="text-lg font-semibold">A strong fit if</h3>
-                <ul className="mt-5 grid gap-3.5">{fit.good.map((item) => <li key={item} className="flex gap-3 text-sm leading-6 text-slate-300"><Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />{item}</li>)}</ul>
-              </div>
-              <div className="rounded-3xl border border-white/10 bg-white/[0.02] p-8">
-                <h3 className="text-lg font-semibold">Probably not the right time if</h3>
-                <ul className="mt-5 grid gap-3.5">{fit.notYet.map((item) => <li key={item} className="flex gap-3 text-sm leading-6 text-slate-400"><span aria-hidden="true" className="mt-0.5 w-4 shrink-0 text-center text-slate-500">&ndash;</span>{item}</li>)}</ul>
-              </div>
-            </div>
+            <div className="gz-scope-note"><ShieldCheck aria-hidden="true" size={20} /><p><strong>No assumed extras.</strong> Channels, asset volume, access requirements, and execution are agreed in your quote. Advertising spend, third-party subscriptions, paid ad management, and a full website rebuild are not assumed to be included. Any additional work or costs must be agreed separately.</p></div>
           </div>
         </section>
 
-        <section id="pricing" className="scroll-mt-8 mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32">
-          <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">Pricing</p><h2 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Keep growing, month after month.</h2><p className="mt-5 text-base leading-8 text-slate-400">Start with a sprint. Keep the momentum with a managed growth engine.</p></div>
-          <div className="mt-14 grid gap-5 lg:grid-cols-2">
-            <div className="flex flex-col rounded-3xl border border-white/10 bg-[#101b2e] p-8">
-              <h3 className="text-xl font-semibold">30-Day Growth Sprint</h3>
-              <p className="mt-5 text-4xl font-semibold tracking-tight">$1,000–$1,500</p><p className="mt-1 text-sm text-slate-500">One-time founding price</p>
-              <p className="mt-5 text-sm leading-7 text-slate-400">A focused engagement to understand your product, sharpen your message, and launch your growth foundation.</p>
-              <ul className="my-7 grid gap-3.5">{['Market & competitor research', 'Ideal customer & positioning', 'Acquisition strategy', 'Growth roadmap'].map((item) => <li key={item} className="flex gap-3 text-sm text-slate-300"><Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />{item}</li>)}</ul>
-              <Link href="/contact?plan=sprint" className="mt-auto inline-flex items-center justify-center gap-2 rounded-full border border-white/20 px-6 py-3.5 text-sm font-semibold transition hover:bg-white/5">Explore the Sprint <ArrowRight className="h-4 w-4" /></Link>
-            </div>
-            <div className="mk-panel flex flex-col rounded-3xl border border-blue-400/40 bg-gradient-to-br from-[#182555] to-[#101b2e] p-8 shadow-[0_0_60px_rgba(80,90,230,0.12)]">
-              <div className="flex items-center justify-between"><h3 className="text-xl font-semibold">GrowZen AI Growth Engine</h3><span className="rounded-full bg-blue-500/20 px-3 py-1 text-[11px] font-semibold text-blue-200">Ongoing</span></div>
-              <p className="mt-5 text-4xl font-semibold tracking-tight">$1,000–$2,500 <span className="text-base font-medium text-slate-400">/ month</span></p><p className="mt-1 text-sm text-slate-500">Scope-based monthly partnership</p>
-              <p className="mt-5 text-sm leading-7 text-slate-300">Your ongoing AI growth partner, helping your startup build distribution and improve acquisition over time.</p>
-              <ul className="my-7 grid gap-3.5">{['Ongoing prospect research & outreach', 'Content creation & distribution', 'Growth experiments & optimization', 'Monthly performance insights'].map((item) => <li key={item} className="flex gap-3 text-sm text-slate-200"><Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />{item}</li>)}</ul>
-              <Link href="/contact?plan=engine" className="mt-auto inline-flex items-center justify-center gap-2 rounded-full bg-blue-500 px-6 py-3.5 text-sm font-semibold transition hover:bg-blue-400">Talk About the Growth Engine <ArrowUpRight className="h-4 w-4" /></Link>
-            </div>
+        <section id="approach" className="gz-section gz-container">
+          <div className="gz-approach-grid">
+            <div><p className="gz-eyebrow">Clear ownership, not autopilot</p><h2 className="gz-heading">AI accelerates the work.<br />People own the decisions.</h2><p className="gz-body">You are hiring a managed service, not handing your brand to an unattended system.</p></div>
+            <dl className="gz-ownership">
+              <div><dt><Sparkles aria-hidden="true" size={20} /> AI supports</dt><dd>Research synthesis, first drafts, and analysis.</dd></div>
+              <div><dt><FileText aria-hidden="true" size={20} /> People review</dt><dd>Strategy, relevance, and brand-facing work before it reaches you.</dd></div>
+              <div><dt><ShieldCheck aria-hidden="true" size={20} /> You decide</dt><dd>Provide context, request changes, and approve activities before launch.</dd></div>
+            </dl>
           </div>
-          <p className="mx-auto mt-8 max-w-2xl text-center text-sm leading-7 text-slate-400">Pricing depends on scope. Results are not guaranteed and depend on your product, market, offer, and timing.</p>
+          <div className="gz-fit"><p><strong>A strong fit:</strong> a working SaaS or AI product, a defined buyer or early users, and a founder ready to collaborate.</p><p><strong>Not the right fit:</strong> product validation from scratch, guaranteed leads or revenue, or a fully hands-off engagement.</p></div>
         </section>
 
-        <section id="faq" className="scroll-mt-8 border-t border-white/[0.07] bg-[#0c1424]">
-          <div className="mx-auto max-w-3xl px-5 py-24 sm:px-8 sm:py-32">
-            <div className="text-center"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">FAQ</p><h2 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Questions founders ask.</h2><p className="mt-5 text-base leading-8 text-slate-400">A practical, founder-friendly approach to early growth.</p></div>
-            <div className="mt-12 border-t border-white/10">
-              {faqs.map((faq) => (
-                <details key={faq.q} className="group border-b border-white/10 py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold [&::-webkit-details-marker]:hidden">{faq.q}<span aria-hidden="true" className="text-xl text-blue-400 transition group-open:rotate-45">+</span></summary>
-                  <p className="mt-3 text-sm leading-7 text-slate-400">{faq.a}</p>
-                </details>
-              ))}
-            </div>
+        <section id="faq" className="gz-section gz-tinted">
+          <div className="gz-container gz-faq"><div className="gz-section-intro"><p className="gz-eyebrow">Before you commit</p><h2 className="gz-heading">The practical questions.</h2></div>
+            {faqs.map((faq) => <details key={faq.q}><summary>{faq.q}<span aria-hidden="true">+</span></summary><p className="gz-body">{faq.a}</p></details>)}
           </div>
         </section>
 
-        <section id="contact" className="mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32">
-          <div className="mk-panel relative overflow-hidden rounded-[2rem] border border-blue-400/20 bg-gradient-to-br from-[#26206b] via-[#171d4a] to-[#12183a] px-7 py-16 text-center sm:px-14 sm:py-20">
-            <div aria-hidden="true" className="absolute -right-20 -top-32 h-72 w-72 rounded-full bg-indigo-500/25 blur-[70px]" />
-            <div className="relative"><h2 className="mx-auto max-w-2xl text-4xl font-semibold tracking-tight sm:text-5xl">Ready to turn your product into a growing business?</h2><p className="mx-auto mt-5 max-w-xl text-base leading-8 text-slate-300">Let&apos;s find your next customers and build a repeatable growth engine.</p><Link href="/contact" className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-4 text-sm font-semibold text-slate-950 transition hover:bg-blue-100">Book a Growth Conversation <ArrowUpRight className="h-4 w-4" /></Link></div>
-          </div>
+        <section id="contact" className="gz-section gz-container">
+          <div className="gz-final"><p className="gz-eyebrow">Your next step</p><h2 className="gz-heading">Let's work out what<br />your next stage needs.</h2><p className="gz-body">Tell us about your product and current marketing. We will assess fit and recommend a scope before you commit.</p><SprintLink /><p className="gz-final-note">A focused engagement. Clear approvals. No guaranteed revenue claims.</p></div>
         </section>
       </main>
       <SiteFooter />

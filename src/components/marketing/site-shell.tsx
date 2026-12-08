@@ -11,6 +11,8 @@ const links = [
   { label: 'Blog', href: '/blog' },
 ]
 
+const footerLinks = [{ label: 'Social', href: '/social' }, ...links]
+
 export function SiteHeader() {
   return (
     <header className="relative z-20 border-b border-white/[0.08]">
@@ -54,7 +56,7 @@ export function SiteFooter() {
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Explore</p>
-            <div className="mt-4 grid gap-3">{links.map((link) => <Link key={link.label} href={link.href} className="text-sm text-slate-400 hover:text-white">{link.label}</Link>)}</div>
+            <div className="mt-4 grid gap-3">{footerLinks.map((link) => <Link key={link.label} href={link.href} className="text-sm text-slate-400 hover:text-white">{link.label}</Link>)}</div>
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Connect</p>

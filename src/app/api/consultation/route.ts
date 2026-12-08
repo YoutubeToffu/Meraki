@@ -9,6 +9,7 @@ const consultationSchema = z.object({
   email: z.string().trim().email().max(254),
   company: z.string().trim().min(1).max(150),
   service: z.enum([
+    'Social Media (GrowZen Social)',
     '30-Day Growth Sprint',
     'GrowZen AI Growth Engine (monthly)',
     'Not sure yet',
