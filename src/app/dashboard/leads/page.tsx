@@ -30,6 +30,7 @@ import {
   ChevronRight,
   UserPlus,
   MessageSquareReply,
+  Pencil,
 } from 'lucide-react'
 import { useToast } from '@/components/ui/use-toast'
 import {
@@ -39,9 +40,16 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog'
+import { OUTREACH_STATUSES, STATUS_LABELS } from '@/lib/lead-outreach'
 
 const statusColors: Record<string, string> = {
   NEW: 'bg-gray-100 text-gray-700',
+  DM_SENT: 'bg-yellow-100 text-yellow-800',
+  ACCEPTED: 'bg-emerald-100 text-emerald-700',
+  REPLIED: 'bg-teal-100 text-teal-700',
+  CALL_BOOKED: 'bg-indigo-100 text-indigo-700',
+  CUSTOMER: 'bg-green-100 text-green-700',
+  UNSUBSCRIBED: 'bg-red-100 text-red-700',
   CONTACTED: 'bg-blue-100 text-blue-700',
   QUALIFIED: 'bg-yellow-100 text-yellow-700',
   PROPOSAL: 'bg-purple-100 text-purple-700',
@@ -76,19 +84,42 @@ interface Lead {
   email: string
   company: string | null
   jobTitle: string | null
+  phone?: string | null
+  linkedinUrl?: string | null
+  website?: string | null
+  location?: string | null
+  industry?: string | null
+  companySize?: string | null
+  seniority?: string | null
   status: string
   score: number
   source: string
   tags: string[]
   lastContactedAt: string | null
   doNotContact?: boolean
+  replied?: boolean
+  callBooked?: boolean
+  linkSent?: boolean
+  nextFollowUp?: string | null
+  notes?: string | null
 }
+
+const toDateInput = (v?: string | null) => (v ? v.slice(0, 10) : '')
+const statusOptionsFor = (current: string): string[] =>
+  (OUTREACH_STATUSES as readonly string[]).includes(current)
+    ? [...OUTREACH_STATUSES]
+    : [...OUTREACH_STATUSES, current]
+const isFollowUpDue = (l: Lead) =>
+  !!l.nextFollowUp &&
+  toDateInput(l.nextFollowUp) <= new Date().toLocaleDateString('en-CA') &&
+  !['CUSTOMER', 'LOST', 'UNSUBSCRIBED'].includes(l.status)
 
 async function fetchLeads(params: {
   page: number
   search: string
   status: string
   source: string
+  followUpDue: boolean
 }) {
   const query = new URLSearchParams()
   query.set('page', String(params.page))
@@ -96,6 +127,7 @@ async function fetchLeads(params: {
   if (params.search) query.set('search', params.search)
   if (params.status) query.set('status', params.status)
   if (params.source) query.set('source', params.source)
+  if (params.followUpDue) query.set('followUpDue', 'true')
   const res = await fetch(`/api/leads?${query}`)
   if (!res.ok) throw new Error('Failed to fetch leads')
   return res.json()
@@ -107,6 +139,7 @@ export default function LeadsPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [sourceFilter, setSourceFilter] = useState('')
+  const [followUpDueOnly, setFollowUpDueOnly] = useState(false)
   const [page, setPage] = useState(1)
   const [selectedLeads, setSelectedLeads] = useState<string[]>([])
   const [showAddModal, setShowAddModal] = useState(false)
@@ -135,13 +168,34 @@ export default function LeadsPage() {
     email: '',
     company: '',
     jobTitle: '',
+    phone: '',
+    linkedinUrl: '',
+    website: '',
+    location: '',
+    industry: '',
+    companySize: '',
+    seniority: '',
     source: 'MANUAL' as string,
   })
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['leads', page, searchQuery, statusFilter, sourceFilter],
+    queryKey: ['leads', page, searchQuery, statusFilter, sourceFilter, followUpDueOnly],
     queryFn: () =>
-      fetchLeads({ page, search: searchQuery, status: statusFilter, source: sourceFilter }),
+      fetchLeads({ page, search: searchQuery, status: statusFilter, source: sourceFilter, followUpDue: followUpDueOnly }),
+  })
+
+  const patchLeadMutation = useMutation({
+    mutationFn: async ({ id, ...body }: { id: string } & Record<string, unknown>) => {
+      const res = await fetch(`/api/leads/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      if (!res.ok) throw new Error('Failed to update lead')
+      return res.json()
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['leads'] }),
+    onError: (err: Error) => toast({ title: 'Error', description: err.message, variant: 'destructive' }),
   })
 
   const createMutation = useMutation({
@@ -149,7 +203,9 @@ export default function LeadsPage() {
       const res = await fetch('/api/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(leadData),
+        body: JSON.stringify(
+          Object.fromEntries(Object.entries(leadData).filter(([, v]) => v !== ''))
+        ),
       })
       if (!res.ok) {
         const err = await res.json()
@@ -160,7 +216,7 @@ export default function LeadsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] })
       setShowAddModal(false)
-      setNewLead({ firstName: '', lastName: '', email: '', company: '', jobTitle: '', source: 'MANUAL' })
+      setNewLead({ firstName: '', lastName: '', email: '', company: '', jobTitle: '', phone: '', linkedinUrl: '', website: '', location: '', industry: '', companySize: '', seniority: '', source: 'MANUAL' })
       toast({ title: 'Lead created successfully' })
     },
     onError: (err: Error) => {
@@ -267,6 +323,82 @@ export default function LeadsPage() {
       leadIds: seqTargetLeads.map((l) => l.id),
     })
   }
+
+  const [editingLead, setEditingLead] = useState<{
+    id: string
+    firstName: string
+    lastName: string
+    email: string
+    company: string
+    jobTitle: string
+    phone: string
+    linkedinUrl: string
+    website: string
+    location: string
+    industry: string
+    companySize: string
+    seniority: string
+    status: string
+    replied: boolean
+    callBooked: boolean
+    linkSent: boolean
+    lastContactedAt: string
+    nextFollowUp: string
+    notes: string
+    source: string
+  } | null>(null)
+
+  const openEditModal = (l: Lead) =>
+    setEditingLead({
+      id: l.id,
+      firstName: l.firstName || '',
+      lastName: l.lastName || '',
+      email: l.email,
+      company: l.company || '',
+      jobTitle: l.jobTitle || '',
+      phone: l.phone || '',
+      linkedinUrl: l.linkedinUrl || '',
+      website: l.website || '',
+      location: l.location || '',
+      industry: l.industry || '',
+      companySize: l.companySize || '',
+      seniority: l.seniority || '',
+      status: l.status,
+      replied: !!l.replied,
+      callBooked: !!l.callBooked,
+      linkSent: !!l.linkSent,
+      lastContactedAt: toDateInput(l.lastContactedAt),
+      nextFollowUp: toDateInput(l.nextFollowUp),
+      notes: l.notes || '',
+      source: l.source,
+    })
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, ...body }: NonNullable<typeof editingLead>) => {
+      const res = await fetch(`/api/leads/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...body,
+          linkedinUrl: body.linkedinUrl.trim() || null,
+          website: body.website.trim() || null,
+        }),
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err.error || 'Failed to update lead')
+      }
+      return res.json()
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] })
+      setEditingLead(null)
+      toast({ title: 'Lead updated' })
+    },
+    onError: (err: Error) => {
+      toast({ title: 'Error', description: err.message, variant: 'destructive' })
+    },
+  })
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -396,19 +528,31 @@ export default function LeadsPage() {
       toast({ title: 'No leads to export', variant: 'destructive' })
       return
     }
-    const headers = ['First Name','Last Name','Email','Company','Job Title','Status','Score','Source','Tags','Do Not Contact','Last Contacted']
+    const headers = ['First Name','Last Name','Email','Company','Job Title','Phone','LinkedIn URL','Website','Industry','Company Size','Seniority','Location','Status','Score','Source','Tags','Do Not Contact','Date Contacted','Replied','Call Booked','Link Sent','Next Follow-up','Notes']
     const rows = allLeads.map((l) => [
       l.firstName || '',
       l.lastName || '',
       l.email,
       l.company || '',
       l.jobTitle || '',
+      l.phone || '',
+      l.linkedinUrl || '',
+      l.website || '',
+      l.industry || '',
+      l.companySize || '',
+      l.seniority || '',
+      l.location || '',
       l.status,
       String(l.score),
       l.source,
       (l.tags || []).join(';'),
       l.doNotContact ? 'Yes' : 'No',
-      l.lastContactedAt || '',
+      toDateInput(l.lastContactedAt),
+      l.replied ? 'Yes' : 'No',
+      l.callBooked ? 'Yes' : 'No',
+      l.linkSent ? 'Yes' : 'No',
+      toDateInput(l.nextFollowUp),
+      l.notes || '',
     ])
     const csvContent = [headers, ...rows]
       .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
@@ -421,6 +565,21 @@ export default function LeadsPage() {
     a.click()
     URL.revokeObjectURL(url)
     toast({ title: `Exported ${allLeads.length} leads` })
+  }
+
+  const handleDownloadTemplate = () => {
+    const headers = ['First Name','Last Name','Email','Phone','Job Title','Seniority','Company','Website','Industry','Company Size','Location','LinkedIn URL','Source','Status','Date Contacted','Replied','Call Booked','Link Sent','Next Follow-up','Notes']
+    const sample = ['John','Doe','john.doe@example.com','+1 555 123 4567','Marketing Manager','Manager','Acme Inc','https://acme.com','Software','51-200','New York','https://linkedin.com/in/johndoe','MANUAL','DM Sent','2026-12-01','No','No','No','2026-12-04','Follow up in 3 days']
+    const csvContent = [headers, sample]
+      .map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(','))
+      .join('\n')
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'leads-template.csv'
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -445,8 +604,23 @@ export default function LeadsPage() {
       phone: ['phone', 'phone number', 'mobile', 'tel'],
       location: ['location', 'city', 'address', 'region', 'country'],
       linkedinUrl: ['linkedin', 'linkedin url', 'linkedinurl', 'linkedin profile'],
+      website: ['website', 'company website', 'company_website'],
+      industry: ['industry', 'sector'],
+      companySize: ['company size', 'company_size', 'size', 'employees', 'employee count'],
+      seniority: ['seniority', 'seniority level'],
+      companyEmail: ['company_email', 'company email'],
+      companyPhone: ['company_phone', 'company phone'],
+      status: ['status', 'lead status', 'outreach status'],
+      lastContactedAt: ['date contacted', 'last contacted', 'contacted on'],
+      replied: ['replied', 'reply', 'reply?', 'replied?'],
+      callBooked: ['call booked', 'call booked?'],
+      linkSent: ['link sent', 'link sent?'],
+      nextFollowUp: ['next follow-up', 'next follow up', 'next followup'],
+      notes: ['notes', 'note', 'comments'],
       source: ['source', 'lead source'],
     }
+    // Enrichment columns kept as-is in the lead's customFields
+    const extraAliases = ['services', 'enrichment_status', 'research_source_url', 'company_linkedin']
     const getIdx = (field: string): number => {
       const aliases = colMap[field] || [field]
       return hdrs.findIndex((h) => aliases.includes(h))
@@ -456,15 +630,21 @@ export default function LeadsPage() {
       toast({ title: 'CSV must have an "Email" column', variant: 'destructive' })
       return
     }
+    const companyEmailIdx = getIdx('companyEmail')
+    const companyPhoneIdx = getIdx('companyPhone')
+    const normalizeUrl = (v: string): string | null => {
+      const withProto = /^https?:\/\//i.test(v) ? v : `https://${v}`
+      try { new URL(withProto); return withProto } catch { return null }
+    }
 
     let imported = 0
     let failed = 0
     for (let i = 1; i < lines.length; i++) {
       const cols = parseCSVRow(lines[i])
-      const email = cols[emailIdx]?.trim()
+      const email = (cols[emailIdx]?.trim() || (companyEmailIdx >= 0 ? cols[companyEmailIdx]?.trim() : '')) || ''
       if (!email || !email.includes('@')) { failed++; continue }
 
-      const leadData: Record<string, string> = { email }
+      const leadData: Record<string, any> = { email }
       const map: [string, number][] = [
         ['firstName', getIdx('firstName')],
         ['lastName', getIdx('lastName')],
@@ -472,10 +652,44 @@ export default function LeadsPage() {
         ['jobTitle', getIdx('jobTitle')],
         ['phone', getIdx('phone')],
         ['location', getIdx('location')],
-        ['linkedinUrl', getIdx('linkedinUrl')],
+        ['industry', getIdx('industry')],
+        ['companySize', getIdx('companySize')],
+        ['seniority', getIdx('seniority')],
+        ['notes', getIdx('notes')],
       ]
       for (const [key, idx] of map) {
         if (idx >= 0 && cols[idx]?.trim()) leadData[key] = cols[idx].trim()
+      }
+      if (!leadData.phone && companyPhoneIdx >= 0 && cols[companyPhoneIdx]?.trim()) {
+        leadData.phone = cols[companyPhoneIdx].trim()
+      }
+      for (const key of ['linkedinUrl', 'website']) {
+        const idx = getIdx(key)
+        const raw = idx >= 0 ? cols[idx]?.trim() : ''
+        const url = raw ? normalizeUrl(raw) : null
+        if (url) leadData[key] = url
+      }
+      const customFields: Record<string, string> = {}
+      hdrs.forEach((h, idx) => {
+        if (extraAliases.includes(h) && cols[idx]?.trim()) customFields[h] = cols[idx].trim()
+      })
+      if (Object.keys(customFields).length > 0) leadData.customFields = customFields
+      const statusIdx = getIdx('status')
+      if (statusIdx >= 0 && cols[statusIdx]?.trim()) {
+        const key = cols[statusIdx].trim().toUpperCase().replace(/[\s-]+/g, '_')
+        if (key === 'DO_NOT_CONTACT') leadData.status = 'UNSUBSCRIBED'
+        else if (STATUS_LABELS[key]) leadData.status = key
+      }
+      for (const key of ['replied', 'callBooked', 'linkSent']) {
+        const idx = getIdx(key)
+        const v = idx >= 0 ? cols[idx]?.trim().toLowerCase() : ''
+        if (v) leadData[key] = ['yes', 'y', 'true', '1'].includes(v)
+      }
+      for (const key of ['lastContactedAt', 'nextFollowUp']) {
+        const idx = getIdx(key)
+        const raw = idx >= 0 ? cols[idx]?.trim() : ''
+        const d = raw ? new Date(raw) : null
+        if (d && !isNaN(d.getTime())) leadData[key] = d.toISOString().slice(0, 10)
       }
       const srcIdx = getIdx('source')
       if (srcIdx >= 0 && cols[srcIdx]) {
@@ -536,6 +750,10 @@ export default function LeadsPage() {
               <Upload className="mr-2 h-4 w-4" />
               Import CSV
             </Button>
+            <Button variant="outline" onClick={handleDownloadTemplate}>
+              <Download className="mr-2 h-4 w-4" />
+              Sample CSV
+            </Button>
             <Button variant="outline" onClick={() => { setApolloModalOpen(true); setApolloResults([]); setApolloSelected(new Set()); setApolloError(null) }}>
               <Database className="mr-2 h-4 w-4" />
               Apollo
@@ -555,7 +773,7 @@ export default function LeadsPage() {
       {/* Add Lead Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold">Add New Lead</h2>
               <Button variant="ghost" size="icon" onClick={() => setShowAddModal(false)}>
@@ -609,6 +827,64 @@ export default function LeadsPage() {
                 />
               </div>
               <div>
+                <label className="text-sm font-medium">Phone</label>
+                <Input
+                  type="tel"
+                  value={newLead.phone}
+                  onChange={(e) => setNewLead({ ...newLead, phone: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">LinkedIn Profile URL</label>
+                <Input
+                  type="url"
+                  placeholder="https://www.linkedin.com/in/..."
+                  value={newLead.linkedinUrl}
+                  onChange={(e) => setNewLead({ ...newLead, linkedinUrl: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Company Website</label>
+                <Input
+                  type="url"
+                  placeholder="https://example.com"
+                  value={newLead.website}
+                  onChange={(e) => setNewLead({ ...newLead, website: e.target.value })}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-sm font-medium">Industry</label>
+                  <Input
+                    value={newLead.industry}
+                    onChange={(e) => setNewLead({ ...newLead, industry: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Company Size</label>
+                  <Input
+                    placeholder="e.g. 11-50"
+                    value={newLead.companySize}
+                    onChange={(e) => setNewLead({ ...newLead, companySize: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Seniority</label>
+                  <Input
+                    placeholder="e.g. Director"
+                    value={newLead.seniority}
+                    onChange={(e) => setNewLead({ ...newLead, seniority: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Location</label>
+                  <Input
+                    value={newLead.location}
+                    onChange={(e) => setNewLead({ ...newLead, location: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div>
                 <label className="text-sm font-medium">Source</label>
                 <select
                   className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -637,7 +913,218 @@ export default function LeadsPage() {
         </div>
       )}
 
+      {editingLead && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold">Edit Lead</h2>
+              <Button variant="ghost" size="icon" onClick={() => setEditingLead(null)}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                updateMutation.mutate(editingLead)
+              }}
+              className="space-y-3"
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-sm font-medium">First Name</label>
+                  <Input
+                    value={editingLead.firstName}
+                    onChange={(e) => setEditingLead({ ...editingLead, firstName: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Last Name</label>
+                  <Input
+                    value={editingLead.lastName}
+                    onChange={(e) => setEditingLead({ ...editingLead, lastName: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="text-sm font-medium">Email *</label>
+                <Input
+                  type="email"
+                  required
+                  value={editingLead.email}
+                  onChange={(e) => setEditingLead({ ...editingLead, email: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Phone</label>
+                <Input
+                  type="tel"
+                  value={editingLead.phone}
+                  onChange={(e) => setEditingLead({ ...editingLead, phone: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Company</label>
+                <Input
+                  value={editingLead.company}
+                  onChange={(e) => setEditingLead({ ...editingLead, company: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Job Title</label>
+                <Input
+                  value={editingLead.jobTitle}
+                  onChange={(e) => setEditingLead({ ...editingLead, jobTitle: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">LinkedIn Profile URL</label>
+                <Input
+                  type="url"
+                  placeholder="https://www.linkedin.com/in/..."
+                  value={editingLead.linkedinUrl}
+                  onChange={(e) => setEditingLead({ ...editingLead, linkedinUrl: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Company Website</label>
+                <Input
+                  type="url"
+                  placeholder="https://example.com"
+                  value={editingLead.website}
+                  onChange={(e) => setEditingLead({ ...editingLead, website: e.target.value })}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-sm font-medium">Industry</label>
+                  <Input
+                    value={editingLead.industry}
+                    onChange={(e) => setEditingLead({ ...editingLead, industry: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Company Size</label>
+                  <Input
+                    placeholder="e.g. 11-50"
+                    value={editingLead.companySize}
+                    onChange={(e) => setEditingLead({ ...editingLead, companySize: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Seniority</label>
+                  <Input
+                    placeholder="e.g. Director"
+                    value={editingLead.seniority}
+                    onChange={(e) => setEditingLead({ ...editingLead, seniority: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Location</label>
+                  <Input
+                    value={editingLead.location}
+                    onChange={(e) => setEditingLead({ ...editingLead, location: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-sm font-medium">Status</label>
+                  <select
+                    className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    value={editingLead.status}
+                    onChange={(e) => setEditingLead({ ...editingLead, status: e.target.value })}
+                  >
+                    {statusOptionsFor(editingLead.status).map((s) => (
+                      <option key={s} value={s}>{STATUS_LABELS[s] || s}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Source</label>
+                  <select
+                    className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    value={editingLead.source}
+                    onChange={(e) => setEditingLead({ ...editingLead, source: e.target.value })}
+                  >
+                    {Object.entries(sourceLabels).map(([val, label]) => (
+                      <option key={val} value={val}>{label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Date Contacted</label>
+                  <Input
+                    type="date"
+                    value={editingLead.lastContactedAt}
+                    onChange={(e) => setEditingLead({ ...editingLead, lastContactedAt: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Next Follow-up</label>
+                  <Input
+                    type="date"
+                    value={editingLead.nextFollowUp}
+                    onChange={(e) => setEditingLead({ ...editingLead, nextFollowUp: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="flex items-center gap-4 text-sm">
+                {([['replied', 'Replied'], ['callBooked', 'Call Booked'], ['linkSent', 'Link Sent']] as const).map(([key, label]) => (
+                  <label key={key} className="flex items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      className="rounded border-gray-300"
+                      checked={editingLead[key]}
+                      onChange={(e) => setEditingLead({ ...editingLead, [key]: e.target.checked })}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <div>
+                <label className="text-sm font-medium">Notes</label>
+                <textarea
+                  className="w-full min-h-[70px] rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  value={editingLead.notes}
+                  onChange={(e) => setEditingLead({ ...editingLead, notes: e.target.value })}
+                />
+              </div>
+              <div className="flex justify-end space-x-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setEditingLead(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updateMutation.isPending}>
+                  {updateMutation.isPending ? (
+                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving...</>
+                  ) : (
+                    'Save Changes'
+                  )}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       <div className="p-6 space-y-4">
+        {data?.stats && (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            {[
+              { label: 'Total Leads', value: data.stats.total },
+              { label: 'Replies', value: data.stats.replied },
+              { label: 'Calls Booked', value: data.stats.callsBooked },
+              { label: 'Customers', value: data.stats.customers },
+              { label: 'Follow-ups Due', value: data.stats.followUpsDue, alert: data.stats.followUpsDue > 0 },
+            ].map((s) => (
+              <Card key={s.label}>
+                <CardContent className="p-4 text-center">
+                  <p className="text-xs font-medium uppercase text-gray-500">{s.label}</p>
+                  <p className={`mt-1 text-2xl font-bold ${s.alert ? 'text-red-600' : 'text-gray-900'}`}>{s.value}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
         {/* Filters */}
         <Card>
           <CardContent className="p-4">
@@ -660,13 +1147,9 @@ export default function LeadsPage() {
                 onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
               >
                 <option value="">All Statuses</option>
-                <option value="NEW">New</option>
-                <option value="CONTACTED">Contacted</option>
-                <option value="QUALIFIED">Qualified</option>
-                <option value="PROPOSAL">Proposal</option>
-                <option value="NEGOTIATION">Negotiation</option>
-                <option value="WON">Won</option>
-                <option value="LOST">Lost</option>
+                {[...OUTREACH_STATUSES, 'CONTACTED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON'].map((s) => (
+                  <option key={s} value={s}>{STATUS_LABELS[s]}</option>
+                ))}
               </select>
               <select
                 className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -680,6 +1163,15 @@ export default function LeadsPage() {
                 <option value="REFERRAL">Referral</option>
                 <option value="MANUAL">Manual</option>
               </select>
+              <label className="flex items-center gap-1.5 text-sm whitespace-nowrap">
+                <input
+                  type="checkbox"
+                  className="rounded border-gray-300"
+                  checked={followUpDueOnly}
+                  onChange={(e) => { setFollowUpDueOnly(e.target.checked); setPage(1) }}
+                />
+                Follow-up due
+              </label>
             </div>
           </CardContent>
         </Card>
@@ -787,11 +1279,19 @@ export default function LeadsPage() {
                       Name
                     </th>
                     <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">
+                      Phone
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">
                       Company
                     </th>
                     <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">
                       Status
                     </th>
+                    {['Date Contacted', 'Reply?', 'Call Booked?', 'Link Sent?', 'Next Follow-up', 'Notes'].map((h) => (
+                      <th key={h} className="px-4 py-3 text-left text-sm font-medium text-gray-500 whitespace-nowrap">
+                        {h}
+                      </th>
+                    ))}
                     <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">
                       Score
                     </th>
@@ -831,25 +1331,75 @@ export default function LeadsPage() {
                           </div>
                         </div>
                       </td>
+                      <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
+                        {lead.phone || '—'}
+                      </td>
                       <td className="px-4 py-3">
                         <p className="font-medium text-gray-900">{lead.company || '—'}</p>
                         <p className="text-sm text-gray-500">{lead.jobTitle || ''}</p>
+                        {(lead.industry || lead.companySize) && (
+                          <p className="text-xs text-gray-400">
+                            {[lead.industry, lead.companySize].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center space-x-1">
-                          <span
-                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          <select
+                            className={`rounded-full border-0 px-2.5 py-1 text-xs font-medium cursor-pointer ${
                               statusColors[lead.status] || 'bg-gray-100 text-gray-700'
                             }`}
+                            value={lead.status}
+                            onChange={(e) => patchLeadMutation.mutate({ id: lead.id, status: e.target.value })}
                           >
-                            {lead.status.charAt(0) + lead.status.slice(1).toLowerCase()}
-                          </span>
+                            {statusOptionsFor(lead.status).map((s) => (
+                              <option key={s} value={s}>{STATUS_LABELS[s] || s}</option>
+                            ))}
+                          </select>
                           {lead.doNotContact && (
                             <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700">
                               <ShieldOff className="mr-0.5 h-3 w-3" />DNC
                             </span>
                           )}
                         </div>
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
+                        <input
+                          type="date"
+                          className="rounded border border-transparent bg-transparent px-1 py-0.5 text-sm hover:border-gray-300"
+                          value={toDateInput(lead.lastContactedAt)}
+                          onChange={(e) => patchLeadMutation.mutate({ id: lead.id, lastContactedAt: e.target.value })}
+                        />
+                      </td>
+                      {([['replied', 'Replied'], ['callBooked', 'Call Booked'], ['linkSent', 'Link Sent']] as const).map(([key, label]) => (
+                        <td key={key} className="px-4 py-3">
+                          <select
+                            aria-label={label}
+                            className={`rounded-full border-0 px-2.5 py-1 text-xs font-medium cursor-pointer ${
+                              lead[key] ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
+                            }`}
+                            value={lead[key] ? 'yes' : 'no'}
+                            onChange={(e) => patchLeadMutation.mutate({ id: lead.id, [key]: e.target.value === 'yes' })}
+                          >
+                            <option value="no">No</option>
+                            <option value="yes">Yes</option>
+                          </select>
+                        </td>
+                      ))}
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <input
+                          type="date"
+                          className={`rounded border px-1 py-0.5 text-sm ${
+                            isFollowUpDue(lead) ? 'border-red-300 bg-red-50 text-red-700 font-medium' : 'border-transparent bg-transparent hover:border-gray-300'
+                          }`}
+                          value={toDateInput(lead.nextFollowUp)}
+                          onChange={(e) => patchLeadMutation.mutate({ id: lead.id, nextFollowUp: e.target.value })}
+                        />
+                      </td>
+                      <td className="px-4 py-3 max-w-[200px]">
+                        <p className="truncate text-sm text-gray-600" title={lead.notes || ''}>
+                          {lead.notes || '—'}
+                        </p>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center space-x-2">
@@ -886,6 +1436,15 @@ export default function LeadsPage() {
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8"
+                            title="Edit lead"
+                            onClick={() => openEditModal(lead)}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
                             onClick={() => openEmailModal([lead])}
                           >
                             <Mail className="h-4 w-4" />
@@ -893,8 +1452,15 @@ export default function LeadsPage() {
                           <Button variant="ghost" size="icon" className="h-8 w-8">
                             <Phone className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <Linkedin className="h-4 w-4" />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            title={lead.linkedinUrl ? 'Open LinkedIn profile' : 'No LinkedIn profile saved'}
+                            disabled={!lead.linkedinUrl}
+                            onClick={() => window.open(lead.linkedinUrl!, '_blank', 'noopener,noreferrer')}
+                          >
+                                                        <Linkedin className="h-4 w-4" />
                           </Button>
                           <Button
                             variant="ghost"

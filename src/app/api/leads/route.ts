@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import prisma from '@/lib/prisma'
 import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
+import { ALL_LEAD_STATUSES, applyOutreachRules, parseDateInput, endOfToday } from '@/lib/lead-outreach'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,6 +17,16 @@ const createLeadSchema = z.object({
   location: z.string().optional(),
   linkedinUrl: z.string().url().optional(),
   website: z.string().url().optional(),
+  industry: z.string().optional(),
+  companySize: z.string().optional(),
+  seniority: z.string().optional(),
+  status: z.enum(ALL_LEAD_STATUSES).optional(),
+  replied: z.boolean().optional(),
+  callBooked: z.boolean().optional(),
+  linkSent: z.boolean().optional(),
+  nextFollowUp: z.string().optional(),
+  lastContactedAt: z.string().optional(),
+  notes: z.string().optional(),
   source: z.enum([
     'MANUAL',
     'LINKEDIN',
@@ -50,6 +61,9 @@ export async function GET(request: Request) {
 
     if (status) where.status = status
     if (source) where.source = source
+    if (searchParams.get('followUpDue') === 'true') {
+      where.nextFollowUp = { lte: endOfToday() }
+    }
     if (search) {
       where.OR = [
         { firstName: { contains: search, mode: 'insensitive' } },
@@ -74,7 +88,7 @@ export async function GET(request: Request) {
     const allowedSortFields = ['createdAt', 'updatedAt', 'score', 'firstName', 'lastName', 'company']
     const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt'
 
-    const [leads, total] = await Promise.all([
+    const [leads, total, statTotal, statReplied, statCalls, statCustomers, statDue] = await Promise.all([
       prisma.lead.findMany({
         where,
         orderBy: { [orderField]: sortOrder },
@@ -85,10 +99,18 @@ export async function GET(request: Request) {
         },
       }),
       prisma.lead.count({ where }),
+      prisma.lead.count({ where: { organizationId: orgId } }),
+      prisma.lead.count({ where: { organizationId: orgId, replied: true } }),
+      prisma.lead.count({ where: { organizationId: orgId, callBooked: true } }),
+      prisma.lead.count({ where: { organizationId: orgId, status: 'CUSTOMER' } }),
+      prisma.lead.count({
+        where: { organizationId: orgId, nextFollowUp: { lte: endOfToday() }, status: { notIn: ['CUSTOMER', 'LOST', 'UNSUBSCRIBED'] } },
+      }),
     ])
 
     return NextResponse.json({
       data: leads,
+      stats: { total: statTotal, replied: statReplied, callsBooked: statCalls, customers: statCustomers, followUpsDue: statDue },
       pagination: {
         page,
         limit,
@@ -114,7 +136,13 @@ export async function POST(request: Request) {
     const userId = (session.user as any).id
 
     const body = await request.json()
-    const validatedData = createLeadSchema.parse(body)
+    const parsed = createLeadSchema.parse(body)
+    const { nextFollowUp, lastContactedAt, ...parsedRest } = parsed
+    const validatedData = applyOutreachRules(null, {
+      ...parsedRest,
+      ...(nextFollowUp !== undefined ? { nextFollowUp: parseDateInput(nextFollowUp) } : {}),
+      ...(lastContactedAt !== undefined ? { lastContactedAt: parseDateInput(lastContactedAt) } : {}),
+    }) as Omit<typeof parsedRest, never> & { nextFollowUp?: Date | null; lastContactedAt?: Date | null }
 
     // Import mode: update an existing lead (matched by email) with the provided non-empty values
     if (new URL(request.url).searchParams.get('upsert') === 'true') {

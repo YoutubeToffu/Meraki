@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import prisma from '@/lib/prisma'
 import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
+import { ALL_LEAD_STATUSES, applyOutreachRules, parseDateInput } from '@/lib/lead-outreach'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,11 @@ const updateLeadSchema = z.object({
   phone: z.string().optional(),
   linkedinUrl: z.string().url().optional().nullable(),
   website: z.string().url().optional().nullable(),
-  status: z.enum(['NEW', 'CONTACTED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST', 'UNSUBSCRIBED']).optional(),
+  location: z.string().optional(),
+  industry: z.string().optional(),
+  companySize: z.string().optional(),
+  seniority: z.string().optional(),
+  status: z.enum(ALL_LEAD_STATUSES).optional(),
   score: z.number().min(0).max(100).optional(),
   stage: z.enum(['AWARENESS', 'INTEREST', 'CONSIDERATION', 'INTENT', 'EVALUATION', 'PURCHASE']).optional(),
   source: z.enum(['MANUAL', 'LINKEDIN', 'WEBSITE_FORM', 'EMAIL_CAMPAIGN', 'REFERRAL', 'COLD_OUTREACH', 'INBOUND', 'EVENT', 'API']).optional(),
@@ -22,6 +27,12 @@ const updateLeadSchema = z.object({
   customFields: z.record(z.string(), z.any()).optional(),
   assignedToId: z.string().optional().nullable(),
   doNotContact: z.boolean().optional(),
+  replied: z.boolean().optional(),
+  callBooked: z.boolean().optional(),
+  linkSent: z.boolean().optional(),
+  nextFollowUp: z.string().nullable().optional(),
+  lastContactedAt: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
 })
 
 // GET /api/leads/[id]
@@ -73,18 +84,25 @@ export async function PUT(
     const body = await request.json()
     const validatedData = updateLeadSchema.parse(body)
 
+    const { nextFollowUp, lastContactedAt, ...rest } = validatedData
+    const data = applyOutreachRules(existing, {
+      ...rest,
+      ...(nextFollowUp !== undefined ? { nextFollowUp: parseDateInput(nextFollowUp) } : {}),
+      ...(lastContactedAt !== undefined ? { lastContactedAt: parseDateInput(lastContactedAt) } : {}),
+    })
+
     const lead = await prisma.lead.update({
       where: { id: params.id },
-      data: validatedData,
+      data,
     })
 
     // Log status change
-    if (validatedData.status && validatedData.status !== existing.status) {
+    if (data.status && data.status !== existing.status) {
       await prisma.activity.create({
         data: {
           type: 'STATUS_CHANGED',
-          title: `Status changed to ${validatedData.status}`,
-          description: `Status changed from ${existing.status} to ${validatedData.status}`,
+          title: `Status changed to ${data.status}`,
+          description: `Status changed from ${existing.status} to ${data.status}`,
           leadId: lead.id,
           userId,
         },

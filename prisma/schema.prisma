@@ -120,6 +120,9 @@ model Lead {
   linkedinUrl     String?
   website         String?
   location        String?
+  industry        String?
+  companySize     String?
+  seniority       String?
   
   // Lead scoring & status
   status          LeadStatus  @default(NEW)
@@ -143,10 +146,17 @@ model Lead {
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   lastContactedAt DateTime?
-  
+
+  // Outreach tracking
+  replied         Boolean     @default(false)
+  callBooked      Boolean     @default(false)
+  linkSent        Boolean     @default(false)
+  nextFollowUp    DateTime?
+  notes           String?
+
   organizationId  String
   organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  
+
   assignedToId    String?
   assignedTo      User?       @relation("AssignedTo", fields: [assignedToId], references: [id])
   
@@ -169,6 +179,11 @@ enum LeadStatus {
   WON
   LOST
   UNSUBSCRIBED
+  DM_SENT
+  ACCEPTED
+  REPLIED
+  CALL_BOOKED
+  CUSTOMER
 }
 
 enum LeadStage {
