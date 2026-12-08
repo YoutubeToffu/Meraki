@@ -130,6 +130,7 @@ model Lead {
   stage           LeadStage   @default(AWARENESS)
   source          LeadSource  @default(MANUAL)
   sourceDetail    String?
+  sourceUrl       String?
   
   // Custom fields as JSON
   customFields    Json?

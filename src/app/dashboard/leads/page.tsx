@@ -16,6 +16,7 @@ import {
   Mail,
   Phone,
   Linkedin,
+  ExternalLink,
   Star,
   StarOff,
   Loader2,
@@ -87,6 +88,7 @@ interface Lead {
   phone?: string | null
   linkedinUrl?: string | null
   website?: string | null
+  sourceUrl?: string | null
   location?: string | null
   industry?: string | null
   companySize?: string | null
@@ -171,6 +173,7 @@ export default function LeadsPage() {
     phone: '',
     linkedinUrl: '',
     website: '',
+    sourceUrl: '',
     location: '',
     industry: '',
     companySize: '',
@@ -216,7 +219,7 @@ export default function LeadsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] })
       setShowAddModal(false)
-      setNewLead({ firstName: '', lastName: '', email: '', company: '', jobTitle: '', phone: '', linkedinUrl: '', website: '', location: '', industry: '', companySize: '', seniority: '', source: 'MANUAL' })
+      setNewLead({ firstName: '', lastName: '', email: '', company: '', jobTitle: '', phone: '', linkedinUrl: '', website: '', sourceUrl: '', location: '', industry: '', companySize: '', seniority: '', source: 'MANUAL' })
       toast({ title: 'Lead created successfully' })
     },
     onError: (err: Error) => {
@@ -334,6 +337,7 @@ export default function LeadsPage() {
     phone: string
     linkedinUrl: string
     website: string
+    sourceUrl: string
     location: string
     industry: string
     companySize: string
@@ -359,6 +363,7 @@ export default function LeadsPage() {
       phone: l.phone || '',
       linkedinUrl: l.linkedinUrl || '',
       website: l.website || '',
+      sourceUrl: l.sourceUrl || '',
       location: l.location || '',
       industry: l.industry || '',
       companySize: l.companySize || '',
@@ -382,6 +387,7 @@ export default function LeadsPage() {
           ...body,
           linkedinUrl: body.linkedinUrl.trim() || null,
           website: body.website.trim() || null,
+          sourceUrl: body.sourceUrl.trim() || null,
         }),
       })
       if (!res.ok) {
@@ -521,6 +527,11 @@ export default function LeadsPage() {
   }
 
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const cancelImportRef = useRef(false)
+  const [importProgress, setImportProgress] = useState<{
+    total: number; done: number; imported: number; failed: number
+    finished: boolean; cancelled: boolean; fileName: string
+  } | null>(null)
 
   const handleExport = () => {
     const allLeads: Lead[] = data?.data || []
@@ -528,7 +539,7 @@ export default function LeadsPage() {
       toast({ title: 'No leads to export', variant: 'destructive' })
       return
     }
-    const headers = ['First Name','Last Name','Email','Company','Job Title','Phone','LinkedIn URL','Website','Industry','Company Size','Seniority','Location','Status','Score','Source','Tags','Do Not Contact','Date Contacted','Replied','Call Booked','Link Sent','Next Follow-up','Notes']
+    const headers = ['First Name','Last Name','Email','Company','Job Title','Phone','LinkedIn URL','Website','Industry','Company Size','Seniority','Location','Status','Score','Source','Source URL','Tags','Do Not Contact','Date Contacted','Replied','Call Booked','Link Sent','Next Follow-up','Notes']
     const rows = allLeads.map((l) => [
       l.firstName || '',
       l.lastName || '',
@@ -545,6 +556,7 @@ export default function LeadsPage() {
       l.status,
       String(l.score),
       l.source,
+      l.sourceUrl || '',
       (l.tags || []).join(';'),
       l.doNotContact ? 'Yes' : 'No',
       toDateInput(l.lastContactedAt),
@@ -568,8 +580,8 @@ export default function LeadsPage() {
   }
 
   const handleDownloadTemplate = () => {
-    const headers = ['First Name','Last Name','Email','Phone','Job Title','Seniority','Company','Website','Industry','Company Size','Location','LinkedIn URL','Source','Status','Date Contacted','Replied','Call Booked','Link Sent','Next Follow-up','Notes']
-    const sample = ['John','Doe','john.doe@example.com','+1 555 123 4567','Marketing Manager','Manager','Acme Inc','https://acme.com','Software','51-200','New York','https://linkedin.com/in/johndoe','MANUAL','DM Sent','2026-12-01','No','No','No','2026-12-04','Follow up in 3 days']
+    const headers = ['First Name','Last Name','Email','Phone','Job Title','Seniority','Company','Website','Industry','Company Size','Location','LinkedIn URL','Source','Source URL','Status','Date Contacted','Replied','Call Booked','Link Sent','Next Follow-up','Notes']
+    const sample = ['John','Doe','john.doe@example.com','+1 555 123 4567','Marketing Manager','Manager','Acme Inc','https://acme.com','Software','51-200','New York','https://linkedin.com/in/johndoe','MANUAL','https://linkedin.com/posts/example','DM Sent','2026-12-01','No','No','No','2026-12-04','Follow up in 3 days']
     const csvContent = [headers, sample]
       .map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(','))
       .join('\n')
@@ -605,6 +617,7 @@ export default function LeadsPage() {
       location: ['location', 'city', 'address', 'region', 'country'],
       linkedinUrl: ['linkedin', 'linkedin url', 'linkedinurl', 'linkedin profile'],
       website: ['website', 'company website', 'company_website'],
+      sourceUrl: ['source url', 'source_url', 'post url', 'post_url', 'lead source url'],
       industry: ['industry', 'sector'],
       companySize: ['company size', 'company_size', 'size', 'employees', 'employee count'],
       seniority: ['seniority', 'seniority level'],
@@ -639,6 +652,7 @@ export default function LeadsPage() {
 
     let imported = 0
     let failed = 0
+    const jobs: Record<string, any>[] = []
     for (let i = 1; i < lines.length; i++) {
       const cols = parseCSVRow(lines[i])
       const email = (cols[emailIdx]?.trim() || (companyEmailIdx >= 0 ? cols[companyEmailIdx]?.trim() : '')) || ''
@@ -663,7 +677,7 @@ export default function LeadsPage() {
       if (!leadData.phone && companyPhoneIdx >= 0 && cols[companyPhoneIdx]?.trim()) {
         leadData.phone = cols[companyPhoneIdx].trim()
       }
-      for (const key of ['linkedinUrl', 'website']) {
+      for (const key of ['linkedinUrl', 'website', 'sourceUrl']) {
         const idx = getIdx(key)
         const raw = idx >= 0 ? cols[idx]?.trim() : ''
         const url = raw ? normalizeUrl(raw) : null
@@ -697,18 +711,35 @@ export default function LeadsPage() {
         if (['MANUAL','LINKEDIN','WEBSITE_FORM','EMAIL_CAMPAIGN','COLD_OUTREACH','REFERRAL','INBOUND','EVENT','API'].includes(v)) leadData.source = v
       }
 
-      try {
-        const res = await fetch('/api/leads?upsert=true', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(leadData),
-        })
-        if (res.ok) imported++; else failed++
-      } catch { failed++ }
+      jobs.push(leadData)
     }
 
+    const total = jobs.length + failed
+    cancelImportRef.current = false
+    setImportProgress({ total, done: failed, imported: 0, failed, finished: false, cancelled: false, fileName: file.name })
+
+    let cursor = 0
+    const worker = async () => {
+      while (!cancelImportRef.current) {
+        const i = cursor++
+        if (i >= jobs.length) return
+        let ok = false
+        try {
+          const res = await fetch('/api/leads?upsert=true', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(jobs[i]),
+          })
+          ok = res.ok
+        } catch {}
+        if (ok) imported++; else failed++
+        setImportProgress((p) => p && { ...p, done: imported + failed, imported, failed })
+      }
+    }
+    await Promise.all(Array.from({ length: 4 }, worker))
+
     queryClient.invalidateQueries({ queryKey: ['leads'] })
-    toast({ title: `Import complete: ${imported} added/updated, ${failed} skipped` })
+    setImportProgress((p) => p && { ...p, done: imported + failed, imported, failed, finished: true, cancelled: cancelImportRef.current })
   }
 
   function parseCSVRow(row: string): string[] {
@@ -852,6 +883,15 @@ export default function LeadsPage() {
                   onChange={(e) => setNewLead({ ...newLead, website: e.target.value })}
                 />
               </div>
+              <div>
+                <label className="text-sm font-medium">Source URL (post / lead source)</label>
+                <Input
+                  type="url"
+                  placeholder="https://www.linkedin.com/posts/..."
+                  value={newLead.sourceUrl}
+                  onChange={(e) => setNewLead({ ...newLead, sourceUrl: e.target.value })}
+                />
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-sm font-medium">Industry</label>
@@ -992,6 +1032,15 @@ export default function LeadsPage() {
                   placeholder="https://example.com"
                   value={editingLead.website}
                   onChange={(e) => setEditingLead({ ...editingLead, website: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Source URL (post / lead source)</label>
+                <Input
+                  type="url"
+                  placeholder="https://www.linkedin.com/posts/..."
+                  value={editingLead.sourceUrl}
+                  onChange={(e) => setEditingLead({ ...editingLead, sourceUrl: e.target.value })}
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -1417,6 +1466,18 @@ export default function LeadsPage() {
                         <span className="text-sm text-gray-600">
                           {sourceLabels[lead.source] || lead.source}
                         </span>
+                        {lead.sourceUrl && (
+                          <a
+                            href={lead.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={lead.sourceUrl}
+                            className="mt-0.5 flex max-w-[180px] items-center gap-1 text-xs text-blue-600 hover:underline"
+                          >
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                            <span className="truncate">{lead.sourceUrl.replace(/^https?:\/\/(www\.)?/, '')}</span>
+                          </a>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-1">
@@ -1461,6 +1522,16 @@ export default function LeadsPage() {
                             onClick={() => window.open(lead.linkedinUrl!, '_blank', 'noopener,noreferrer')}
                           >
                                                         <Linkedin className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            title={lead.sourceUrl ? 'Open source / post URL' : 'No source URL saved'}
+                            disabled={!lead.sourceUrl}
+                            onClick={() => window.open(lead.sourceUrl!, '_blank', 'noopener,noreferrer')}
+                          >
+                            <ExternalLink className="h-4 w-4" />
                           </Button>
                           <Button
                             variant="ghost"
@@ -1531,6 +1602,62 @@ export default function LeadsPage() {
       </div>
 
       {/* Add to Sequence Modal */}
+      <Dialog
+        open={!!importProgress}
+        onOpenChange={(open) => { if (!open && importProgress?.finished) setImportProgress(null) }}
+      >
+        <DialogContent className="max-w-md">
+          {importProgress && (() => {
+            const p = importProgress
+            const pct = p.total ? Math.round((p.done / p.total) * 100) : 100
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle>
+                    {!p.finished ? 'Importing leads…' : p.cancelled ? 'Import cancelled' : 'Import complete'}
+                  </DialogTitle>
+                  <DialogDescription className="truncate">{p.fileName}</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-3">
+                  <div
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={pct}
+                    className="h-2.5 w-full overflow-hidden rounded-full bg-gray-100"
+                  >
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${p.finished && p.failed > 0 ? 'bg-amber-500' : p.finished ? 'bg-green-500' : 'bg-blue-600'}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-sm text-gray-600">
+                    <span>{p.done} of {p.total} rows processed</span>
+                    <span className="font-medium">{pct}%</span>
+                  </div>
+                  <div className="flex gap-4 text-sm">
+                    <span className="text-green-700">{p.imported} added/updated</span>
+                    <span className={p.failed ? 'text-red-600' : 'text-gray-400'}>{p.failed} skipped/failed</span>
+                  </div>
+                  {!p.finished && (
+                    <p className="text-xs text-gray-500">Please keep this page open until the import finishes.</p>
+                  )}
+                  <div className="flex justify-end">
+                    {p.finished ? (
+                      <Button onClick={() => setImportProgress(null)}>Done</Button>
+                    ) : (
+                      <Button variant="outline" onClick={() => { cancelImportRef.current = true }}>
+                        Cancel
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </>
+            )
+          })()}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={seqModalOpen} onOpenChange={setSeqModalOpen}>
         <DialogContent>
           <DialogHeader>

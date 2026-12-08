@@ -15,6 +15,7 @@ const updateLeadSchema = z.object({
   phone: z.string().optional(),
   linkedinUrl: z.string().url().optional().nullable(),
   website: z.string().url().optional().nullable(),
+  sourceUrl: z.string().url().optional().nullable(),
   location: z.string().optional(),
   industry: z.string().optional(),
   companySize: z.string().optional(),

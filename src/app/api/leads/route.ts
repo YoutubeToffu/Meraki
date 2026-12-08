@@ -17,6 +17,7 @@ const createLeadSchema = z.object({
   location: z.string().optional(),
   linkedinUrl: z.string().url().optional(),
   website: z.string().url().optional(),
+  sourceUrl: z.string().url().optional(),
   industry: z.string().optional(),
   companySize: z.string().optional(),
   seniority: z.string().optional(),

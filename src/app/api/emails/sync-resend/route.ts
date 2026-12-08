@@ -66,8 +66,16 @@ export async function POST() {
       const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } })
       if (!res.ok) {
         const text = await res.text()
+        const restricted = res.status === 401 && text.includes('restricted_api_key')
         return NextResponse.json(
-          { error: `Resend API error (${res.status}): ${text.slice(0, 200)}`, fetched, imported, skipped },
+          {
+            error: restricted
+              ? 'Your Resend API key is "Sending access" only, so it cannot read past emails. Create a "Full access" key in Resend, save it in Settings → Email, then sync again.'
+              : `Resend API error (${res.status}): ${text.slice(0, 200)}`,
+            fetched,
+            imported,
+            skipped,
+          },
           { status: 502 }
         )
       }
