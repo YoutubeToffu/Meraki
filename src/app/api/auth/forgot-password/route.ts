@@ -6,7 +6,8 @@ import { z } from 'zod'
 
 export const dynamic = 'force-dynamic'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
+// Created on use so the build does not need RESEND_API_KEY
+const getResend = () => new Resend(process.env.RESEND_API_KEY)
 
 const schema = z.object({
   email: z.string().email(),
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
       data: { email, token: hashedOtp, expiresAt },
     })
 
-    const { error: sendError } = await resend.emails.send({
+    const { error: sendError } = await getResend().emails.send({
       from: process.env.EMAIL_FROM || 'connect@growzenai.com',
       to: email,
       subject: 'Your GrowZen AI password reset code',

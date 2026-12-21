@@ -5,7 +5,8 @@ import { getOrgMailer, EMAIL_NOT_CONFIGURED_MESSAGE } from '@/lib/email-config'
 
 export const dynamic = 'force-dynamic'
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+// Created on use so the build does not need OPENAI_API_KEY
+const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 
 // POST /api/autopilot/process â€” The AI Brain
@@ -433,7 +434,7 @@ ${learnings.avoidAngles?.length ? `ANGLES TO AVOID: ${learnings.avoidAngles.join
 
 What should I do next for this lead?`
 
-  const completion = await openai.chat.completions.create({
+  const completion = await getOpenAI().chat.completions.create({
     model: 'gpt-4o',
     messages: [
       { role: 'system', content: systemPrompt },
