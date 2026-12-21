@@ -197,8 +197,8 @@ export default function CampaignsPage() {
   return (
     <>
       <Header
-        title="Campaigns"
-        description="Create and manage email campaigns"
+        title="Email Outreach"
+        description="Send a one-off email to a list of leads"
         action={
           <Button onClick={() => setShowWizard(true)}>
             <Plus className="mr-2 h-4 w-4" />

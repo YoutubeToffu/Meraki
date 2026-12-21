@@ -7,8 +7,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import {
   Linkedin, Mail, Calendar, Database, MessageSquare, Video, Link2,
-  Check, X, RefreshCw, Loader2, AlertCircle,
+  Check, X, Loader2, AlertCircle, Search, Share2, ArrowRight, Clock,
 } from 'lucide-react'
+import Link from 'next/link'
 import { useToast } from '@/components/ui/use-toast'
 import { useSearchParams } from 'next/navigation'
 
@@ -61,6 +62,25 @@ function IntegrationsContent() {
     },
   })
 
+  // Connections that are managed on their own pages, shown here so this is the one place to see everything
+  const { data: gscData } = useQuery({
+    queryKey: ['integrations-gsc-status'],
+    queryFn: async () => {
+      const res = await fetch('/api/gsc')
+      if (!res.ok) return null
+      return res.json() as Promise<{ configured: boolean; connected: boolean; expired?: boolean }>
+    },
+  })
+
+  const { data: socialData } = useQuery({
+    queryKey: ['integrations-social-accounts'],
+    queryFn: async () => {
+      const res = await fetch('/api/social/accounts')
+      if (!res.ok) return null
+      return res.json() as Promise<{ data: { id: string; status: string }[] }>
+    },
+  })
+
   const disconnectMutation = useMutation({
     mutationFn: async (type: string) => {
       const res = await fetch(`/api/integrations?type=${type}`, { method: 'DELETE' })
@@ -75,7 +95,13 @@ function IntegrationsContent() {
   })
 
   const integrations: any[] = data?.data ?? []
-  const connectedCount: number = data?.connectedCount ?? 0
+  // Only show integrations that can actually be connected (or already are); list the rest as "coming soon"
+  const available = integrations.filter((i: any) => i.status === 'CONNECTED' || !!CONNECT_URLS[i.type])
+  const comingSoon = integrations.filter((i: any) => !available.includes(i))
+  const gscConnected = !!gscData?.connected
+  const socialConnected = (socialData?.data ?? []).filter((a) => a.status === 'CONNECTED').length
+  const connectedCount: number =
+    (data?.connectedCount ?? 0) + (gscConnected ? 1 : 0) + (socialConnected > 0 ? 1 : 0)
 
   const formatLastSync = (iso: string | null) => {
     if (!iso) return null
@@ -94,38 +120,23 @@ function IntegrationsContent() {
         <div className="grid gap-4 md:grid-cols-3">
           {[
             { label: 'Connected', value: connectedCount, icon: Check, bg: 'bg-green-100', color: 'text-green-600' },
-            { label: 'Available', value: integrations.length - connectedCount, icon: X, bg: 'bg-gray-100', color: 'text-gray-600' },
-            { label: 'Total', value: integrations.length, icon: RefreshCw, bg: 'bg-blue-100', color: 'text-blue-600' },
+            { label: 'Ready to connect', value: available.length + 2 - connectedCount, icon: Link2, bg: 'bg-blue-100', color: 'text-blue-600' },
+            { label: 'Coming soon', value: comingSoon.length, icon: Clock, bg: 'bg-gray-100', color: 'text-gray-600' },
           ].map(({ label, value, icon: Icon, bg, color }) => (
             <Card key={label}><CardContent className="p-4">
               <div className="flex items-center space-x-3">
                 <div className={`rounded-lg ${bg} p-2`}><Icon className={`h-5 w-5 ${color}`} /></div>
-                <div><p className="text-2xl font-bold">{value}</p><p className="text-sm text-muted-foreground">{label}</p></div>
+                <div><p className="text-2xl font-bold">{Math.max(0, value)}</p><p className="text-sm text-muted-foreground">{label}</p></div>
               </div>
             </CardContent></Card>
           ))}
         </div>
 
-        {!isLoading && !integrations.find((i: any) => i.type === 'LINKEDIN' && i.status === 'CONNECTED') && (
-          <Card className="border-blue-200 bg-blue-50">
-            <CardContent className="flex items-start gap-4 p-5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600">
-                <Linkedin className="h-5 w-5 text-white" />
-              </div>
-              <div className="flex-1">
-                <p className="font-semibold text-blue-900">Connect LinkedIn</p>
-                <p className="text-sm text-blue-700 mt-0.5">Requires <code className="bg-blue-100 px-1 rounded text-xs">LINKEDIN_CLIENT_ID</code> and <code className="bg-blue-100 px-1 rounded text-xs">LINKEDIN_CLIENT_SECRET</code> in your .env file.</p>
-              </div>
-              <Button size="sm" className="shrink-0 bg-blue-600 hover:bg-blue-700" onClick={() => window.location.href = '/api/integrations/linkedin/connect'}>Connect</Button>
-            </CardContent>
-          </Card>
-        )}
-
         {isLoading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-gray-400" /></div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {integrations.map((integration: any) => {
+            {available.map((integration: any) => {
               const meta = INTEGRATION_META[integration.type] ?? { icon: Link2, color: 'text-gray-600' }
               const Icon = meta.icon
               const isConnected = integration.status === 'CONNECTED'
@@ -177,7 +188,49 @@ function IntegrationsContent() {
                 </Card>
               )
             })}
+
+            <HubCard
+              icon={Search}
+              iconColor="text-green-600"
+              name="Google Search Console"
+              category="SEO"
+              description="See what you rank for in Google Search and where to improve."
+              connected={gscConnected}
+              statusText={gscConnected ? 'Connected' : gscData?.expired ? 'Sign-in expired' : null}
+              href="/dashboard/search-console"
+              actionLabel={gscConnected ? 'Open Search Console' : 'Connect'}
+            />
+            <HubCard
+              icon={Share2}
+              iconColor="text-pink-600"
+              name="Social accounts"
+              category="Social publishing"
+              description="LinkedIn, X, Facebook, Instagram and more, for publishing posts."
+              connected={socialConnected > 0}
+              statusText={socialConnected > 0 ? `${socialConnected} account${socialConnected === 1 ? '' : 's'} connected` : null}
+              href="/dashboard/social?tab=accounts"
+              actionLabel={socialConnected > 0 ? 'Manage accounts' : 'Connect'}
+            />
           </div>
+        )}
+
+        {comingSoon.length > 0 && (
+          <Card>
+            <CardContent className="p-4">
+              <p className="text-sm font-medium text-gray-700">Coming soon</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {comingSoon.map((integration: any) => {
+                  const Icon = (INTEGRATION_META[integration.type] ?? { icon: Link2 }).icon
+                  return (
+                    <span key={integration.type} className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600">
+                      <Icon className="h-3.5 w-3.5" />
+                      {integration.name}
+                    </span>
+                  )
+                })}
+              </div>
+            </CardContent>
+          </Card>
         )}
 
         <Card className="border-yellow-200 bg-yellow-50">
@@ -185,12 +238,47 @@ function IntegrationsContent() {
             <AlertCircle className="h-4 w-4 text-yellow-600 shrink-0 mt-0.5" />
             <div className="text-sm text-yellow-800">
               <p className="font-medium">LinkedIn API Note</p>
-              <p className="mt-0.5 text-xs">LinkedIn restricts automated messaging to Marketing Developer Platform partners. The LinkedIn connection enables OAuth and profile data. For outreach, GrowZen AI tracks your activity manually — log it from the LinkedIn page after taking action.</p>
+              <p className="mt-0.5 text-xs">LinkedIn restricts automated messaging to Marketing Developer Platform partners. The LinkedIn connection enables OAuth and profile data. For outreach, GrowZen AI tracks your activity manually — log it under Leads → LinkedIn activity after taking action.</p>
             </div>
           </CardContent>
         </Card>
       </div>
     </>
+  )
+}
+
+function HubCard({
+  icon: Icon, iconColor, name, category, description, connected, statusText, href, actionLabel,
+}: {
+  icon: any; iconColor: string; name: string; category: string; description: string
+  connected: boolean; statusText: string | null; href: string; actionLabel: string
+}) {
+  return (
+    <Card className={`hover:shadow-md transition-shadow ${connected ? 'border-green-200' : ''}`}>
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between">
+          <div className="flex items-center space-x-3">
+            <div className={`rounded-lg p-2 ${connected ? 'bg-green-50' : 'bg-gray-100'}`}>
+              <Icon className={`h-5 w-5 ${connected ? 'text-green-600' : iconColor}`} />
+            </div>
+            <div>
+              <CardTitle className="text-base">{name}</CardTitle>
+              <span className="text-xs text-muted-foreground">{category}</span>
+            </div>
+          </div>
+          <div className={`flex h-6 w-6 items-center justify-center rounded-full ${connected ? 'bg-green-100' : 'bg-gray-100'}`}>
+            {connected ? <Check className="h-3 w-3 text-green-600" /> : <X className="h-3 w-3 text-gray-400" />}
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <CardDescription className="text-xs">{description}</CardDescription>
+        {statusText && <p className="text-xs text-gray-500">{statusText}</p>}
+        <Button asChild size="sm" variant={connected ? 'outline' : 'default'}>
+          <Link href={href}>{actionLabel}<ArrowRight className="ml-1.5 h-3.5 w-3.5" /></Link>
+        </Button>
+      </CardContent>
+    </Card>
   )
 }
 

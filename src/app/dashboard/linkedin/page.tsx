@@ -115,8 +115,8 @@ export default function LinkedInPage() {
   return (
     <>
       <Header
-        title="LinkedIn"
-        description="Manage LinkedIn outreach, track activities, and find leads with profiles"
+        title="Leads"
+        description="Log LinkedIn outreach and see which leads have LinkedIn profiles"
       />
 
       {/* Log Activity Modal */}

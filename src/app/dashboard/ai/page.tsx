@@ -257,7 +257,7 @@ export default function AIAssistantPage() {
   return (
     <>
       <Header
-        title="AI Assistant"
+        title="Email Templates"
         description="Generate personalized content, analyze replies, and get campaign coaching — powered by GPT-4o"
       />
 

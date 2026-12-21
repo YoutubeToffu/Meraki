@@ -476,7 +476,7 @@ export default function SequencesPage() {
   return (
     <>
       <Header
-        title="Sequences"
+        title="Email Outreach"
         description="Automate your lead nurturing with multi-step sequences"
         action={
           <div className="flex items-center space-x-2">

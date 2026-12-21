@@ -227,7 +227,7 @@ export default function AutopilotPage() {
 
   return (
     <>
-      <Header title="AI Autopilot" />
+      <Header title="Email Outreach" description="AI picks leads, writes the emails and follows up for you" />
       <div className="p-6 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">

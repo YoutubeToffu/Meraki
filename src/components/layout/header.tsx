@@ -3,6 +3,7 @@
 import { Bell, Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { SectionTabs } from '@/components/layout/section-tabs'
 
 interface HeaderProps {
   title: string
@@ -46,6 +47,7 @@ export function Header({ title, description, action }: HeaderProps) {
           {action}
         </div>
       </div>
+      <SectionTabs />
     </header>
   )
 }
