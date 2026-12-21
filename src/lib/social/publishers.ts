@@ -1,4 +1,5 @@
 import type { SocialPlatformId } from '@/lib/social/platforms'
+import { META_GRAPH_VERSION } from '@/lib/social/oauth'
 
 export class PublishError extends Error {
   retryable: boolean
@@ -28,8 +29,8 @@ export interface PublishResult {
   externalUrl?: string
 }
 
-async function request(url: string, init: RequestInit & { json?: unknown } = {}) {
-  const { json, headers, ...rest } = init
+async function request(url: string, init: RequestInit & { json?: unknown; timeoutMs?: number } = {}) {
+  const { json, headers, timeoutMs, ...rest } = init
   let res: Response
   try {
     res = await fetch(url, {
@@ -39,7 +40,7 @@ async function request(url: string, init: RequestInit & { json?: unknown } = {})
         ...(headers as Record<string, string> | undefined),
       },
       body: json !== undefined ? JSON.stringify(json) : rest.body,
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(timeoutMs ?? 25_000),
     })
   } catch (err) {
     throw new PublishError(
@@ -74,7 +75,7 @@ async function request(url: string, init: RequestInit & { json?: unknown } = {})
   return { data, headers: res.headers }
 }
 
-const GRAPH = 'https://graph.facebook.com/v19.0'
+const GRAPH = `https://graph.facebook.com/${META_GRAPH_VERSION}`
 const THREADS = 'https://graph.threads.net/v1.0'
 
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm)(\?|$)/i
@@ -228,6 +229,58 @@ async function publishTikTok(i: PublishInput): Promise<PublishResult> {
   return { externalPostId: id }
 }
 
+const MAX_YOUTUBE_BYTES = 256 * 1024 * 1024
+
+async function publishYouTube(i: PublishInput): Promise<PublishResult> {
+  const video = i.mediaUrls.find((u) => VIDEO_EXT.test(u))
+  if (!video) throw new PublishError('YouTube requires a video URL (.mp4, .mov, .webm)')
+
+  let file: ArrayBuffer
+  let contentType: string
+  try {
+    const res = await fetch(video, { signal: AbortSignal.timeout(120_000) })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const size = Number(res.headers.get('content-length') || 0)
+    if (size > MAX_YOUTUBE_BYTES) throw new PublishError('Video is larger than 256 MB')
+    contentType = res.headers.get('content-type') || 'video/*'
+    file = await res.arrayBuffer()
+  } catch (err) {
+    if (err instanceof PublishError) throw err
+    throw new PublishError(`Could not download video: ${err instanceof Error ? err.message : 'failed'}`, {
+      retryable: true,
+    })
+  }
+
+  const lines = i.text.split('\n')
+  const title = (i.title || lines[0] || 'Untitled').slice(0, 100)
+  const session = await request(
+    'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${i.accessToken}`,
+        'X-Upload-Content-Type': contentType,
+        'X-Upload-Content-Length': String(file.byteLength),
+      },
+      json: {
+        snippet: { title, description: i.text.slice(0, 5000) },
+        status: { privacyStatus: i.metadata?.privacyStatus || 'public', selfDeclaredMadeForKids: false },
+      },
+    },
+  )
+  const uploadUrl = session.headers.get('location')
+  if (!uploadUrl) throw new PublishError('YouTube did not return an upload URL', { retryable: true })
+
+  const { data } = await request(uploadUrl, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${i.accessToken}`, 'Content-Type': contentType },
+    body: file,
+    timeoutMs: 10 * 60_000,
+  })
+  if (!data?.id) throw new PublishError('YouTube did not return a video id')
+  return { externalPostId: data.id, externalUrl: `https://www.youtube.com/watch?v=${data.id}` }
+}
+
 function toHtml(text: string): string {
   const escape = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -281,9 +334,7 @@ const adapters: Record<SocialPlatformId, (i: PublishInput) => Promise<PublishRes
   X: publishX,
   INSTAGRAM: publishInstagram,
   THREADS: publishThreads,
-  YOUTUBE: async () => {
-    throw new PublishError('YouTube publishing is not supported yet')
-  },
+  YOUTUBE: publishYouTube,
   PINTEREST: publishPinterest,
   TIKTOK: publishTikTok,
   WORDPRESS: publishWordPress,

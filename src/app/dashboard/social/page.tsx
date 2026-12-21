@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useSession } from 'next-auth/react'
 import { Header } from '@/components/layout/header'
@@ -471,14 +471,32 @@ function CalendarView({ posts, onOpen }: { posts: Post[]; onOpen: (id: string) =
   )
 }
 
-function AccountsTab({ accounts, canManage, onChanged }: { accounts: Account[]; canManage: boolean; onChanged: () => void }) {
+// Platforms that connect with a login button (OAuth). The rest use an API token.
+const ONE_CLICK: SocialPlatformId[] = ['FACEBOOK', 'INSTAGRAM', 'LINKEDIN', 'X', 'THREADS', 'YOUTUBE', 'TIKTOK', 'PINTEREST']
+
+function AccountsTab({
+  accounts,
+  connectable,
+  canManage,
+  onChanged,
+}: {
+  accounts: Account[]
+  connectable: SocialPlatformId[]
+  canManage: boolean
+  onChanged: () => void
+}) {
   const { toast } = useToast()
-  const [platform, setPlatform] = useState<SocialPlatformId>('LINKEDIN')
+  const tokenPlatforms = SOCIAL_PLATFORMS.filter((p) => !ONE_CLICK.includes(p) || !connectable.includes(p))
+  const [platform, setPlatform] = useState<SocialPlatformId>(tokenPlatforms[0] ?? 'WORDPRESS')
   const [displayName, setDisplayName] = useState('')
   const [externalId, setExternalId] = useState('')
   const [accessToken, setAccessToken] = useState('')
   const [meta, setMeta] = useState<Record<string, string>>({})
   const spec = PLATFORM_SPECS[platform]
+
+  const startOAuth = (p: SocialPlatformId) => {
+    window.location.href = `/api/social/oauth/connect?platform=${p}`
+  }
 
   const connect = async () => {
     try {
@@ -506,6 +524,38 @@ function AccountsTab({ accounts, canManage, onChanged }: { accounts: Account[]; 
 
   return (
     <div className="space-y-4">
+      {canManage ? (
+        <Card>
+          <CardContent className="space-y-3 p-4">
+            <div>
+              <p className="font-medium">Connect a social account</p>
+              <p className="text-xs text-gray-500">You will sign in on the platform and choose what to share. We never see your password.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {ONE_CLICK.map((p) => {
+                const ready = connectable.includes(p)
+                return (
+                  <Button
+                    key={p}
+                    variant="outline"
+                    disabled={!ready}
+                    title={ready ? undefined : 'Not set up yet: the developer app keys are missing on the server'}
+                    onClick={() => startOAuth(p)}
+                    className="justify-start"
+                  >
+                    <Plus className="mr-1 h-4 w-4" />
+                    {PLATFORM_SPECS[p].label}
+                    {!ready && <span className="ml-auto text-[10px] text-gray-400">setup needed</span>}
+                  </Button>
+                )
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <p className="text-sm text-gray-500">Only owners and admins can connect accounts.</p>
+      )}
+
       <div className="space-y-2">
         {accounts.length === 0 && <p className="text-sm text-gray-500">No accounts connected yet.</p>}
         {accounts.map((a) => (
@@ -515,23 +565,28 @@ function AccountsTab({ accounts, canManage, onChanged }: { accounts: Account[]; 
               <span className="text-gray-500">{a.displayName}</span>
               <span className={a.status === 'CONNECTED' ? 'text-green-600' : 'text-red-600'}>{a.status}</span>
               {canManage && (
-                <Button className="ml-auto" variant="outline" size="sm" onClick={() => disconnect(a.id)}>Disconnect</Button>
+                <div className="ml-auto flex gap-2">
+                  {a.status !== 'CONNECTED' && connectable.includes(a.platform) && (
+                    <Button size="sm" onClick={() => startOAuth(a.platform)}>Reconnect</Button>
+                  )}
+                  <Button variant="outline" size="sm" onClick={() => disconnect(a.id)}>Disconnect</Button>
+                </div>
               )}
             </CardContent>
           </Card>
         ))}
       </div>
 
-      {canManage ? (
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <p className="font-medium">Connect an account</p>
+      {canManage && tokenPlatforms.length > 0 && (
+        <details className="rounded-md border bg-white">
+          <summary className="cursor-pointer p-3 text-sm text-gray-600">Connect with an API token (WordPress, Medium, advanced)</summary>
+          <div className="space-y-3 p-4 pt-0">
             <select
               className="w-full rounded-md border p-2 text-sm"
               value={platform}
               onChange={(e) => { setPlatform(e.target.value as SocialPlatformId); setMeta({}) }}
             >
-              {SOCIAL_PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_SPECS[p].label}</option>)}
+              {tokenPlatforms.map((p) => <option key={p} value={p}>{PLATFORM_SPECS[p].label}</option>)}
             </select>
             {spec.unsupportedReason && <p className="text-sm text-amber-700">{spec.unsupportedReason}</p>}
             <Input placeholder="Display name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
@@ -547,10 +602,8 @@ function AccountsTab({ accounts, canManage, onChanged }: { accounts: Account[]; 
             ))}
             <p className="text-xs text-gray-500">Tokens are encrypted at rest and never shown again.</p>
             <Button onClick={connect} disabled={!displayName || !externalId || !accessToken}>Connect</Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <p className="text-sm text-gray-500">Only owners and admins can connect accounts.</p>
+          </div>
+        </details>
       )}
     </div>
   )
@@ -576,8 +629,22 @@ export default function SocialPage() {
   })
   const accountsQuery = useQuery({
     queryKey: ['social-accounts'],
-    queryFn: () => api<{ data: Account[] }>('/api/social/accounts'),
+    queryFn: () => api<{ data: Account[]; connectable?: SocialPlatformId[] }>('/api/social/accounts'),
   })
+  const { toast } = useToast()
+
+  // Result of a one-click connect redirect: ?tab=accounts&connected=N or &connectError=...
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('tab') === 'accounts') setTab('accounts')
+    const connected = params.get('connected')
+    const connectError = params.get('connectError')
+    if (connected) toast({ title: `Connected ${connected} account${connected === '1' ? '' : 's'}` })
+    if (connectError) toast({ title: connectError, variant: 'destructive' })
+    if (connected || connectError || params.get('tab')) {
+      window.history.replaceState(null, '', window.location.pathname)
+    }
+  }, [toast])
   const posts = postsQuery.data?.data || []
   const accounts = accountsQuery.data?.data || []
   const pending = posts.filter((p) => p.status === 'PENDING_APPROVAL')
@@ -662,6 +729,7 @@ export default function SocialPage() {
         {tab === 'accounts' && (
           <AccountsTab
             accounts={accounts}
+            connectable={accountsQuery.data?.connectable || []}
             canManage={canManage}
             onChanged={() => queryClient.invalidateQueries({ queryKey: ['social-accounts'] })}
           />

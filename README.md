@@ -254,6 +254,32 @@ LINKEDIN_CLIENT_ID="your-client-id"
 LINKEDIN_CLIENT_SECRET="your-client-secret"
 ```
 
+Add this redirect URL to the LinkedIn app: `https://YOUR_APP_URL/api/integrations/linkedin/callback`
+(and `https://YOUR_APP_URL/api/social/oauth/linkedin/callback` for Social Publishing).
+Enable the **Sign In with LinkedIn using OpenID Connect** and **Share on LinkedIn** products.
+
+### Social account connections (one-click Connect)
+
+Social Publishing → Accounts shows a Connect button per platform. Users sign in on the platform and approve access;
+GrowZen stores the encrypted tokens and refreshes them before publishing. Each button becomes active once that
+platform's developer app keys are set. Register this redirect URL in each developer app:
+`https://YOUR_APP_URL/api/social/oauth/<provider>/callback`
+
+| Platform | Env vars | `<provider>` | Developer app / approval |
+|---|---|---|---|
+| LinkedIn profiles | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | `linkedin` | Self-serve products: Sign In with OpenID Connect + Share on LinkedIn |
+| LinkedIn Company Pages | also `LINKEDIN_ORG_ACCESS=true` | `linkedin` | Community Management API (LinkedIn review) |
+| Facebook Pages, Instagram | `META_APP_ID`, `META_APP_SECRET` | `meta` | Meta app with Facebook Login for Business; App Review + Business & Access Verification for `pages_manage_posts`, `instagram_content_publish` |
+| Threads | `THREADS_APP_ID`, `THREADS_APP_SECRET` | `threads` | Threads use case in a Meta app; App Review for `threads_content_publish` |
+| X | `X_CLIENT_ID`, `X_CLIENT_SECRET` | `x` | X developer app, OAuth 2.0 "Web App" type; pay-per-use API credits |
+| Pinterest | `PINTEREST_APP_ID`, `PINTEREST_APP_SECRET` | `pinterest` | Trial access, then apply for Standard access |
+| TikTok | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` | `tiktok` | Content Posting API; posts are private until TikTok audits the app |
+| YouTube | `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (or `YOUTUBE_CLIENT_ID`/`YOUTUBE_CLIENT_SECRET`) | `youtube` | YouTube Data API v3; uploads stay private until Google verifies the app |
+
+Optional: `META_GRAPH_VERSION` (default `v25.0`), `LINKEDIN_API_VERSION` (default `202511`).
+Before approval, each platform lets the developer app's own admins/testers connect, so you can test with your own accounts.
+WordPress and Medium still connect with an API token (Accounts → "Connect with an API token").
+
 ## Deployment
 
 ### Vercel (Recommended)
