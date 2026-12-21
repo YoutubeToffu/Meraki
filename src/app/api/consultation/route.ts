@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       to: 'connect@growzenai.com',
       replyTo: email,
       subject: 'New GrowZen AI growth inquiry',
-      text: `Name: ${name}\nEmail: ${email}\nCompany: ${company}\nInterested in: ${service}\n\nProduct & goals:\n${message}`,
+      text: `Name: ${name}\nEmail: ${email}\nBusiness: ${company}\nInterested in: ${service}\n\nBusiness & goals:\n${message}`,
     })
     if (error) {
       console.error('Consultation email delivery failed:', error)
