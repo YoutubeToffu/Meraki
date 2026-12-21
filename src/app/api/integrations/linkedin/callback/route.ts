@@ -1,4 +1,4 @@
-﻿import { NextResponse } from 'next/server'
+﻿import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getRequiredSession } from '@/lib/auth-helpers'
 
@@ -10,7 +10,7 @@ const REDIRECT_URI = `${process.env.NEXT_PUBLIC_APP_URL}/api/integrations/linked
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
 
 // GET /api/integrations/linkedin/callback â€” Handle LinkedIn OAuth callback
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const code = searchParams.get('code')
   const error = searchParams.get('error')
@@ -21,6 +21,13 @@ export async function GET(request: Request) {
 
   if (!code) {
     return NextResponse.redirect(`${APP_URL}/dashboard/integrations?error=no_code`)
+  }
+
+  // Reject callbacks we did not start (CSRF protection)
+  const state = searchParams.get('state')
+  const expectedState = request.cookies.get('linkedin_oauth_state')?.value
+  if (!state || !expectedState || state !== expectedState) {
+    return NextResponse.redirect(`${APP_URL}/dashboard/integrations?error=invalid_state`)
   }
 
   try {
@@ -49,18 +56,17 @@ export async function GET(request: Request) {
 
     const { access_token, expires_in } = await tokenRes.json()
 
-    // Fetch LinkedIn profile
-    const profileRes = await fetch('https://api.linkedin.com/v2/me?projection=(id,localizedFirstName,localizedLastName,profilePicture(displayImage~:playableStreams))', {
+    // OpenID Connect profile (replaces the retired /v2/me + /v2/emailAddress calls)
+    const profileRes = await fetch('https://api.linkedin.com/v2/userinfo', {
       headers: { Authorization: `Bearer ${access_token}` },
     })
-    const profile = profileRes.ok ? await profileRes.json() : {}
-
-    // Fetch email
-    const emailRes = await fetch('https://api.linkedin.com/v2/emailAddress?q=members&projection=(elements*(handle~))', {
-      headers: { Authorization: `Bearer ${access_token}` },
-    })
-    const emailData = emailRes.ok ? await emailRes.json() : {}
-    const linkedinEmail = emailData?.elements?.[0]?.['handle~']?.emailAddress ?? null
+    const userinfo = profileRes.ok ? await profileRes.json() : {}
+    const profile = {
+      id: userinfo.sub ?? null,
+      localizedFirstName: userinfo.given_name ?? '',
+      localizedLastName: userinfo.family_name ?? '',
+    }
+    const linkedinEmail = userinfo.email ?? null
 
     const expiresAt = expires_in ? new Date(Date.now() + expires_in * 1000) : null
 
@@ -94,7 +100,9 @@ export async function GET(request: Request) {
       },
     })
 
-    return NextResponse.redirect(`${APP_URL}/dashboard/integrations?connected=linkedin`)
+    const done = NextResponse.redirect(`${APP_URL}/dashboard/integrations?connected=linkedin`)
+    done.cookies.delete('linkedin_oauth_state')
+    return done
   } catch (err) {
     console.error('LinkedIn callback error:', err)
     return NextResponse.redirect(`${APP_URL}/dashboard/integrations?error=callback_failed`)

@@ -5,6 +5,7 @@ import { handleAuthError } from '@/lib/auth-helpers'
 import { encryptSecret } from '@/lib/email-config'
 import { PLATFORM_SPECS, SOCIAL_PLATFORMS } from '@/lib/social/platforms'
 import { canManageAccounts, forbidden, getSocialContext } from '@/lib/social/auth'
+import { oauthPlatforms } from '@/lib/social/oauth'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,7 +39,8 @@ export async function GET() {
       select: publicSelect,
       orderBy: { createdAt: 'asc' },
     })
-    return NextResponse.json({ data: accounts })
+    // connectable: platforms whose one-click Connect is configured on this server
+    return NextResponse.json({ data: accounts, connectable: oauthPlatforms() })
   } catch (error) {
     try { return handleAuthError(error) } catch {}
     console.error('Error fetching social accounts:', error)

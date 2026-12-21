@@ -1,11 +1,12 @@
 import { prisma } from '@/lib/prisma'
-import { decryptSecret, getOrgMailer } from '@/lib/email-config'
+import { decryptSecret, encryptSecret, getOrgMailer } from '@/lib/email-config'
 import { publishToPlatform, PublishError } from '@/lib/social/publishers'
 import {
   composePostText,
   isSocialPlatform,
   validateForPlatform,
 } from '@/lib/social/platforms'
+import { providerFor } from '@/lib/social/oauth'
 
 export const MAX_PUBLISH_ATTEMPTS = 3
 const LOCK_TIMEOUT_MS = 10 * 60 * 1000
@@ -69,6 +70,50 @@ export async function validatePostTargets(postId: string): Promise<string[]> {
   return issues
 }
 
+// Refreshes an OAuth token shortly before it expires. Returns the access token to use.
+async function getFreshAccessToken(account: {
+  id: string
+  platform: string
+  accessTokenEnc: string
+  refreshTokenEnc: string | null
+  expiresAt: Date | null
+}): Promise<string> {
+  const accessToken = decryptSecret(account.accessTokenEnc)
+  if (!account.expiresAt || !isSocialPlatform(account.platform)) return accessToken
+  const provider = providerFor(account.platform)
+  if (!provider?.refresh) return accessToken
+
+  // Threads tokens can only be refreshed while still valid, so refresh them well ahead
+  const windowMs = account.platform === 'THREADS' ? 7 * 24 * 3600_000 : 5 * 60_000
+  if (account.expiresAt.getTime() - Date.now() > windowMs) return accessToken
+
+  let fresh
+  try {
+    fresh = await provider.refresh({
+      accessToken,
+      refreshToken: account.refreshTokenEnc ? decryptSecret(account.refreshTokenEnc) : null,
+    })
+  } catch (err) {
+    const message = `Token refresh failed: ${err instanceof Error ? err.message : 'unknown error'}`
+    throw new PublishError(message, { authFailure: true })
+  }
+  if (!fresh) {
+    if (account.expiresAt.getTime() < Date.now()) {
+      throw new PublishError('Access expired; reconnect the account', { authFailure: true })
+    }
+    return accessToken
+  }
+  await prisma.socialAccount.update({
+    where: { id: account.id },
+    data: {
+      accessTokenEnc: encryptSecret(fresh.accessToken),
+      ...(fresh.refreshToken ? { refreshTokenEnc: encryptSecret(fresh.refreshToken) } : {}),
+      expiresAt: fresh.expiresAt ?? null,
+    },
+  })
+  return fresh.accessToken
+}
+
 async function publishPost(postId: string) {
   const now = new Date()
   const post = await prisma.socialPost.findUnique({
@@ -96,7 +141,7 @@ async function publishPost(postId: string) {
 
       const result = await publishToPlatform({
         platform: account.platform,
-        accessToken: decryptSecret(account.accessTokenEnc),
+        accessToken: await getFreshAccessToken(account),
         externalId: account.externalId,
         metadata: (account.metadata as Record<string, any>) || {},
         text,

@@ -68,8 +68,6 @@ export const PLATFORM_SPECS: Record<SocialPlatformId, PlatformSpec> = {
     requiresMedia: true,
     externalIdLabel: 'Channel ID',
     externalIdHint: 'UC... channel ID',
-    unsupportedReason:
-      'YouTube has no public API for community posts and video upload is not supported yet.',
   },
   PINTEREST: {
     label: 'Pinterest',
