@@ -6,7 +6,8 @@ import { getOrgMailer, EMAIL_NOT_CONFIGURED_MESSAGE, type OrgMailer } from '@/li
 export const dynamic = 'force-dynamic'
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+// Created on use so the build does not need OPENAI_API_KEY
+const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
 // POST /api/sequences/process â€” Process pending sequence steps
 // Called via cron job or manually. Secured by CRON_SECRET header.
@@ -674,7 +675,7 @@ Sequence: ${sequenceName}`
     userPrompt += `\n\nAdditional context from the user:\n${customPrompt}`
   }
 
-  const completion = await openai.chat.completions.create({
+  const completion = await getOpenAI().chat.completions.create({
     model: 'gpt-4o',
     messages: [
       { role: 'system', content: systemPrompt },
