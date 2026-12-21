@@ -13,9 +13,8 @@ export function SiteNav({ links, children }: { links: { label: string; href: str
     <div className={s.navEnd} onKeyDown={(event) => event.key === 'Escape' && close()}>
       <nav id="site-nav" aria-label="Main navigation" className={`${s.navLinks} ${open ? s.open : ''}`}>
         {links.map((link) => <Link key={link.label} href={link.href} onClick={close}>{link.label}</Link>)}
+        <Link href="/contact" onClick={close} className={`${s.btn} ${s.btnPrimary} ${s.navCta}`}>Let&apos;s Grow <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </nav>
-      {/* Outside the menu so it stays visible on phones */}
-      <Link href="/contact" onClick={close} className={`${s.btn} ${s.btnPrimary} ${s.navCta}`}>Book a Call <ArrowUpRight size={16} aria-hidden="true" /></Link>
       {children}
       <button type="button" className={s.menuToggle} aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="site-nav" onClick={() => setOpen(!open)}>
         {open ? <X size={26} aria-hidden="true" /> : <Menu size={26} aria-hidden="true" />}

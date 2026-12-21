@@ -6,11 +6,11 @@ import { SiteNav } from './site-nav'
 import { ThemeToggle } from './theme-toggle'
 
 const links = [
-  { label: 'What We Do', href: '/#solutions' },
+  { label: 'Solutions', href: '/#solutions' },
   { label: 'How It Works', href: '/#approach' },
   { label: 'Who We Help', href: '/#industries' },
-  { label: 'Plans', href: '/#plans' },
-  { label: 'FAQ', href: '/#faq' },
+  { label: 'About', href: '/#about' },
+  { label: 'Blog', href: '/blog' },
 ]
 
 function Brand() {
@@ -41,24 +41,22 @@ export function SiteFooter() {
         <div className={s.footerGrid}>
           <div>
             <Brand />
-            <p>The AI growth partner for local and growing businesses.</p>
+            <p>Helping local and growing businesses attract customers, automate operations, and build smarter growth systems.</p>
           </div>
           <div>
             <h4>Explore</h4>
             <ul>{links.map((link) => <li key={link.label}><Link href={link.href}>{link.label}</Link></li>)}</ul>
           </div>
           <div>
-            <h4>What we do</h4>
-            <ul>{['Get found', 'Answer faster', 'Book more', 'Bring customers back'].map((label) => <li key={label}><Link href="/#solutions">{label}</Link></li>)}</ul>
+            <h4>Solutions</h4>
+            <ul>{['Digital Presence', 'AI Automation', 'Customer Growth', 'Growth Strategy'].map((label) => <li key={label}><Link href="/#solutions">{label}</Link></li>)}</ul>
           </div>
           <div>
             <h4>Get in touch</h4>
             <ul>
               <li><a href={`mailto:${SITE_EMAIL}`}>{SITE_EMAIL}</a></li>
-              <li><Link href="/contact">Book a Call</Link></li>
-              <li><Link href="/#about">Our Vision</Link></li>
-              <li><Link href="/blog">Blog</Link></li>
-              <li><Link href="/auth/login">Client Sign In</Link></li>
+              <li><Link href="/contact">Start a Conversation</Link></li>
+              <li><Link href="/auth/login">Client sign in</Link></li>
             </ul>
           </div>
         </div>
