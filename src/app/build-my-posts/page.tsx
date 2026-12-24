@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: { type: 'website', url: '/build-my-posts', title, description },
 }
 
-export default async function StartPage() {
+export default async function StartPage({ searchParams }: { searchParams: { website?: string | string[] } }) {
   if (await getSession()) redirect('/dashboard/planner')
   return (
     <div className={`${marketingFonts} ${s.root} flex min-h-screen flex-col bg-white`}>
@@ -29,7 +29,7 @@ export default async function StartPage() {
           <Link href="/auth/login?next=/dashboard/planner" className="text-sm font-semibold text-white hover:underline">Sign in</Link>
         </div>
       </header>
-      <StartFlow />
+      <StartFlow website={typeof searchParams.website === 'string' ? searchParams.website.slice(0, 500) : ''} />
       <footer className="mt-auto border-t px-5 py-6 text-center text-xs text-gray-500">
         <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link>
         <span className="mx-2">·</span>

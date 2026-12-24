@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { BUILD_POSTS } from '@/lib/planner/website-handover'
 import { SITE_EMAIL } from '@/lib/site'
 import { marketingFonts } from './fonts'
 import s from './marketing.module.css'
@@ -6,6 +7,7 @@ import { SiteNav } from './site-nav'
 import { ThemeToggle } from './theme-toggle'
 
 const links = [
+  { label: 'Free Posts', href: BUILD_POSTS },
   { label: 'Solutions', href: '/#solutions' },
   { label: 'How It Works', href: '/#approach' },
   { label: 'Who We Help', href: '/#industries' },

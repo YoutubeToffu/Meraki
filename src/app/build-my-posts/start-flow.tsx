@@ -10,6 +10,7 @@ import { plannerApi, sendJson } from '@/components/planner/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { TrialView } from '@/lib/planner/trial'
+import { isSameWebsite, takeWebsite } from '@/lib/planner/website-handover'
 
 const PLANNER = '/dashboard/planner'
 const FIELD = 'w-full rounded-xl border-0 bg-white px-4 py-3 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-[#6e8cff]/60'
@@ -17,10 +18,11 @@ const FIELD = 'w-full rounded-xl border-0 bg-white px-4 py-3 text-base text-gray
 const dayLabel = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
 
-export function StartFlow() {
+export function StartFlow({ website = '' }: { website?: string }) {
   const [plan, setPlan] = useState<TrialView | null>(null)
   const [step, setStep] = useState<'loading' | 'ask' | 'reading' | 'writing' | 'failed' | 'ready'>('loading')
   const [error, setError] = useState('')
+  const [address, setAddress] = useState(website)
 
   const write = async () => {
     setStep('writing')
@@ -51,7 +53,13 @@ export function StartFlow() {
   useEffect(() => {
     if (opened.current) return
     opened.current = true
-    plannerApi<TrialView | null>('/api/start').then(show).catch(() => setStep('ask'))
+    const typed = takeWebsite()
+    if (typed) setAddress(typed)
+    plannerApi<TrialView | null>('/api/start').catch(() => null).then((found) => {
+      // A different website typed on the home page gets its own plan
+      if (typed && !isSameWebsite(typed, found?.website ?? null)) begin({ url: typed })
+      else show(found)
+    })
     // Runs once, when the page opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -91,7 +99,7 @@ export function StartFlow() {
     <main className={`${s.hero} flex flex-1 items-center px-5 py-16 sm:py-24`}>
       <div className="relative z-10 mx-auto w-full max-w-2xl text-center">
         {step === 'loading' ? <Loader2 className="mx-auto h-8 w-8 animate-spin text-white/70" />
-          : step === 'ask' || step === 'reading' ? <Ask busy={step === 'reading'} error={error} onBegin={begin} />
+          : step === 'ask' || step === 'reading' ? <Ask address={address} busy={step === 'reading'} error={error} onBegin={begin} />
           : step === 'writing' ? (
             <div role="status" className="space-y-4">
               <Loader2 className="mx-auto h-10 w-10 animate-spin text-[#65e0d5]" />
@@ -113,9 +121,9 @@ export function StartFlow() {
   )
 }
 
-function Ask({ busy, error, onBegin }: { busy: boolean; error: string; onBegin: (input: { url: string } | { name: string; description: string }) => void }) {
+function Ask({ address, busy, error, onBegin }: { address: string; busy: boolean; error: string; onBegin: (input: { url: string } | { name: string; description: string }) => void }) {
   const [hasSite, setHasSite] = useState(true)
-  const [url, setUrl] = useState('')
+  const [url, setUrl] = useState(address)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
 
