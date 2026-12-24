@@ -5,7 +5,7 @@ import { plannerRoute } from '@/lib/planner/http'
 import { redrawUnpublishedCards } from '@/lib/planner/media'
 import { PLANNER_PLATFORMS, PLANNER_TONES } from '@/lib/planner/platforms'
 import { isTimeZone, POSTS_PER_WEEK } from '@/lib/planner/schedule'
-import { PlannerError, syncTargets } from '@/lib/planner/service'
+import { moveUpcomingPosts, PlannerError, syncTargets } from '@/lib/planner/service'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,11 +42,18 @@ export async function PUT(request: Request) {
       throw new PlannerError('That logo was not found', 404)
     }
     const before = await prisma.businessProfile.findUnique({ where: { organizationId } })
-    const profile = await prisma.businessProfile.upsert({
-      where: { organizationId },
-      create: { ...input, organizationId },
-      update: input,
-    })
+    const profile = await prisma.$transaction(
+      async (tx) => {
+        const saved = await tx.businessProfile.upsert({
+          where: { organizationId },
+          create: { ...input, organizationId },
+          update: input,
+        })
+        if (before) await moveUpcomingPosts(tx, before, saved)
+        return saved
+      },
+      { timeout: 30_000, maxWait: 10_000 },
+    )
     const brand = ['name', 'website', 'primaryColor', 'accentColor', 'logoId'] as const
     if (before && brand.some((k) => before[k] !== profile[k])) await redrawUnpublishedCards(organizationId)
     // Leftovers from earlier scans and uploads

@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ImagePlus, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -44,6 +44,25 @@ function UploadButton({ label, multiple, busy, onFiles }: { label: string; multi
   )
 }
 
+// Every time zone, grouped by region. The common name helps when the city is not the customer's own.
+function timeZoneGroups(current: string): [string, { value: string; label: string }[]][] {
+  const zones = Array.from(new Set([current, 'UTC', ...Intl.supportedValuesOf('timeZone')]))
+  const now = new Date()
+  const part = (zone: string, style: 'longGeneric' | 'shortOffset') =>
+    new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: style }).formatToParts(now).find((p) => p.type === 'timeZoneName')?.value || ''
+  const groups = new Map<string, { value: string; label: string }[]>()
+  for (const zone of zones) {
+    const [region, ...city] = zone.split('/')
+    const group = city.length ? region : 'Other'
+    const place = (city.join(', ') || zone).replace(/_/g, ' ')
+    const label = `${place} - ${part(zone, 'longGeneric')} (${part(zone, 'shortOffset')})`
+    groups.set(group, [...(groups.get(group) || []), { value: zone, label }])
+  }
+  return Array.from(groups.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([region, list]) => [region, list.sort((a, b) => a.label.localeCompare(b.label))])
+}
+
 export const emptyProfile = (name: string): Profile => ({
   website: null, name, industry: null, description: '', services: [], area: null, audience: null,
   tone: 'friendly', promotions: null, primaryColor: '#1d4ed8', accentColor: '#f59e0b', logoId: null,
@@ -64,6 +83,7 @@ export function BusinessForm({ initial, photoIds, submitLabel, onPhotosChanged, 
   const [uploading, setUploading] = useState<'logo' | 'photo' | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const timeZones = useMemo(() => timeZoneGroups(initial.timezone), [initial.timezone])
   const set = <K extends keyof Profile>(key: K, value: Profile[K]) => setForm((f) => ({ ...f, [key]: value }))
 
   const upload = async (kind: 'logo' | 'photo', files: File[]) => {
@@ -203,10 +223,19 @@ export function BusinessForm({ initial, photoIds, submitLabel, onPhotosChanged, 
                   <option value={7}>Every day</option>
                 </select>
               </Field>
-              <Field label="Time of day" hint={form.timezone.replace(/_/g, ' ')}>
+              <Field label="Time of day">
                 <Input type="time" value={form.postTime} onChange={(e) => set('postTime', e.target.value)} required />
               </Field>
             </div>
+            <Field label="Time zone" hint="Choose the one your customers live in. Upcoming posts move with it.">
+              <select className={`${FIELD} h-10`} value={form.timezone} onChange={(e) => set('timezone', e.target.value)}>
+                {timeZones.map(([region, zones]) => (
+                  <optgroup key={region} label={region}>
+                    {zones.map((z) => <option key={z.value} value={z.value}>{z.label}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </Field>
           </fieldset>
 
           {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}

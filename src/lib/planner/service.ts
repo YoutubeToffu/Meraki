@@ -5,7 +5,7 @@ import { planIdeas, readIdeas, writePosts, type PlannedPost, type PostTexts } fr
 import { CARD_LAYOUTS, type CardLayout, type CardSpec } from '@/lib/planner/card'
 import { mediaUrl } from '@/lib/planner/media'
 import { isPlannerPlatform, PLANNER_LABELS, PLANNER_PLATFORMS, type PlannerPlatform } from '@/lib/planner/platforms'
-import { localDay, nextFreeDay, planDays, zonedTime } from '@/lib/planner/schedule'
+import { localDay, movedTime, nextFreeDay, planDays, zonedTime } from '@/lib/planner/schedule'
 
 export class PlannerError extends Error {
   constructor(message: string, readonly status = 400) {
@@ -94,6 +94,37 @@ async function takenDays(organizationId: string, timezone: string, opts: { appro
     select: { scheduledAt: true },
   })
   return posts.flatMap((p) => (p.scheduledAt ? [localDay(p.scheduledAt, timezone)] : []))
+}
+
+// Keeps upcoming posts at the clock time the owner sees after they change the time zone or usual time.
+// A post whose new time has already passed goes to the next free day, so it is never sent at once.
+export async function moveUpcomingPosts(tx: Prisma.TransactionClient, before: BusinessProfile, after: BusinessProfile) {
+  if (before.timezone === after.timezone && before.postTime === after.postTime) return
+  const now = new Date()
+  const posts = await tx.socialPost.findMany({
+    where: {
+      organizationId: after.organizationId,
+      planItem: { isNot: null },
+      status: { in: [...EDITABLE] },
+      scheduledAt: { gt: now },
+    },
+    select: { id: true, scheduledAt: true },
+    orderBy: { scheduledAt: 'asc' },
+  })
+  const moved = posts.map((p) => ({ id: p.id, from: p.scheduledAt!, to: movedTime(p.scheduledAt!, before, after) }))
+  const taken = moved.map((m) => localDay(m.to, after.timezone))
+  for (const { id, from, to } of moved) {
+    let scheduledAt = to
+    if (to <= now) {
+      const day = nextFreeDay({ now, timezone: after.timezone, taken })
+      taken.push(day)
+      scheduledAt = zonedTime(day, after.postTime, after.timezone)
+    }
+    await tx.socialPost.updateMany({
+      where: { id, status: { in: [...EDITABLE] }, scheduledAt: from },
+      data: { scheduledAt },
+    })
+  }
 }
 
 async function recentHeadlines(organizationId: string) {

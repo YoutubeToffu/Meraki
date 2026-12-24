@@ -56,6 +56,16 @@ export function planDays(opts: { now: Date; timezone: string; postsPerWeek: numb
   return days
 }
 
+interface PostingTime { timezone: string; postTime: string }
+
+// Where a planned post lands when the owner changes the time zone or the usual time. It keeps its
+// day and clock time in the new zone. A time chosen for that one post stays as it is.
+export function movedTime(at: Date, before: PostingTime, after: PostingTime): Date {
+  const p = partsIn(before.timezone, at)
+  const time = `${p.hour}:${p.minute}`
+  return zonedTime(`${p.year}-${p.month}-${p.day}`, time === before.postTime ? after.postTime : time, after.timezone)
+}
+
 // The next day from tomorrow without a post, for a post whose own day has passed.
 export function nextFreeDay(opts: { now: Date; timezone: string; taken: string[] }): string {
   const taken = new Set(opts.taken)

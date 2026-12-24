@@ -1,6 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { planDays, nextFreeDay, zonedTime, localDay } = require('./schedule.ts')
+const { planDays, nextFreeDay, zonedTime, localDay, movedTime } = require('./schedule.ts')
 
 test('plans the chosen weekdays from tomorrow and skips days that already have a post', () => {
   const now = new Date('2026-12-24T19:00:00Z') // a Thursday
@@ -21,6 +21,16 @@ test('keeps the wall-clock time across clock changes', () => {
   assert.equal(zonedTime('2027-03-13', '10:00', 'America/New_York').toISOString(), '2027-03-13T15:00:00.000Z')
   assert.equal(zonedTime('2027-03-14', '10:00', 'America/New_York').toISOString(), '2027-03-14T14:00:00.000Z')
   assert.equal(zonedTime('2026-12-25', '10:00', 'Asia/Kolkata').toISOString(), '2026-12-25T04:30:00.000Z')
+})
+
+test('moves a post to the same day and time in a new time zone', () => {
+  const newYork = { timezone: 'America/New_York', postTime: '10:00' }
+  const delhi = { timezone: 'Asia/Kolkata', postTime: '10:00' }
+  assert.equal(movedTime(new Date('2026-12-28T15:00:00Z'), newYork, delhi).toISOString(), '2026-12-28T04:30:00.000Z')
+  // 6:30 PM was picked for this post only, so a new usual time leaves it alone
+  const later = { timezone: 'America/New_York', postTime: '12:00' }
+  assert.equal(movedTime(new Date('2026-12-28T23:30:00Z'), newYork, later).toISOString(), '2026-12-28T23:30:00.000Z')
+  assert.equal(movedTime(new Date('2026-12-28T15:00:00Z'), newYork, later).toISOString(), '2026-12-28T17:00:00.000Z')
 })
 
 test('finds the next free day', () => {
