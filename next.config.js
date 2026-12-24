@@ -1,19 +1,24 @@
 const fs = require('fs')
 const path = require('path')
 
-// Lets the app tell people honestly whether emails go out by themselves:
-// true only once vercel.json schedules the sequence processor.
-function hasSendSchedule() {
+// Lets the app tell people honestly whether emails and social posts go out by
+// themselves: true only once vercel.json schedules the matching processor.
+function hasSchedule(processorPath) {
   const file = path.join(__dirname, 'vercel.json')
-  return fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes('/api/sequences/process')
+  return fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes(processorPath)
 }
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   env: {
-    HAS_SEND_SCHEDULE: hasSendSchedule() ? 'true' : 'false',
+    HAS_SEND_SCHEDULE: hasSchedule('/api/sequences/process') ? 'true' : 'false',
+    HAS_SOCIAL_SCHEDULE: hasSchedule('/api/social/process') ? 'true' : 'false',
   },
   experimental: {
+    // The fonts are read from disk when an image is drawn, so they must ship with these routes
+    outputFileTracingIncludes: {
+      '/api/media/[id]': ['./src/assets/fonts/*.woff'],
+    },
     serverActions: {
       bodySizeLimit: '2mb',
     },

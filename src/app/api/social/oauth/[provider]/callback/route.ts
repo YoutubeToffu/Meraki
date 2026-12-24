@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { decryptSecret, encryptSecret } from '@/lib/email-config'
+import { syncTargetsQuietly } from '@/lib/planner/service'
 import { canManageAccounts, getSocialContext } from '@/lib/social/auth'
 import { APP_URL, isProviderId, OAUTH_COOKIE, PROVIDERS, redirectUriFor } from '@/lib/social/oauth'
 
@@ -12,13 +13,14 @@ const PAGE = `${APP_URL}/dashboard/social`
 export async function GET(request: NextRequest, { params }: { params: { provider: string } }) {
   const { searchParams } = new URL(request.url)
 
+  let page = `${PAGE}?tab=accounts&`
   const done = (query: Record<string, string>) => {
-    const res = NextResponse.redirect(`${PAGE}?tab=accounts&${new URLSearchParams(query)}`)
+    const res = NextResponse.redirect(`${page}${new URLSearchParams(query)}`)
     res.cookies.set(OAUTH_COOKIE, '', { maxAge: 0, path: '/api/social/oauth' })
     return res
   }
 
-  let saved: { state: string; provider: string; platform: string; organizationId: string; verifier?: string }
+  let saved: { state: string; provider: string; platform: string; organizationId: string; verifier?: string; from?: string }
   try {
     const raw = request.cookies.get(OAUTH_COOKIE)?.value
     if (!raw) return done({ connectError: 'Connection timed out. Please try again.' })
@@ -26,6 +28,8 @@ export async function GET(request: NextRequest, { params }: { params: { provider
   } catch {
     return done({ connectError: 'Connection could not be verified. Please try again.' })
   }
+
+  if (saved.from === 'planner') page = `${APP_URL}/dashboard/planner?`
 
   const state = searchParams.get('state')
   if (!state || state !== saved.state || saved.provider !== params.provider || !isProviderId(params.provider)) {
@@ -82,6 +86,7 @@ export async function GET(request: NextRequest, { params }: { params: { provider
         update: fields,
       })
     }
+    await syncTargetsQuietly(ctx.organizationId)
     return done({ connected: String(accounts.length) })
   } catch (err) {
     console.error(`Social OAuth callback failed (${params.provider}):`, err)

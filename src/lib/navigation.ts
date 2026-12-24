@@ -12,6 +12,7 @@ import {
   Share2,
   Search,
   Radar,
+  CalendarDays,
 } from 'lucide-react'
 
 export interface NavTab {
@@ -82,6 +83,7 @@ export const navSections: NavSection[] = [
   {
     title: 'Content & Social',
     items: [
+      { name: 'Social Planner', href: '/dashboard/planner', icon: CalendarDays },
       { name: 'Social Publishing', href: '/dashboard/social', icon: Share2 },
       { name: 'Content Intelligence', href: '/dashboard/intelligence', icon: Radar },
     ],

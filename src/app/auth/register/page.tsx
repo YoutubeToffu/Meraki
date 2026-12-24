@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Sparkles, Loader2 } from 'lucide-react'
+import { afterSignIn } from '@/lib/after-sign-in'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -51,7 +52,7 @@ export default function RegisterPage() {
         return
       }
 
-      router.push('/dashboard')
+      router.push(afterSignIn())
       router.refresh()
     } catch {
       setError('Something went wrong. Please try again.')
@@ -104,12 +105,12 @@ export default function RegisterPage() {
             </div>
             <div className="space-y-2">
               <label htmlFor="orgName" className="text-sm font-medium">
-                Organization Name
+                Business name
               </label>
               <Input
                 id="orgName"
                 type="text"
-                placeholder="Acme Inc"
+                placeholder="Rosa's Bakery"
                 value={organizationName}
                 onChange={(e) => setOrganizationName(e.target.value)}
                 required

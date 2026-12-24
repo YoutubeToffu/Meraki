@@ -59,6 +59,8 @@ const reasons = [
   { title: 'Clear communication', text: 'Know what is being worked on, why it matters, and how progress will be reviewed.' },
 ]
 
+const START_FREE = '/auth/register?next=/dashboard/planner'
+
 const number = (index: number) => String(index + 1).padStart(2, '0')
 
 export default function HomePage() {
@@ -73,9 +75,10 @@ export default function HomePage() {
               <h1>Grow smarter.<br /><em>Grow faster.</em></h1>
               <p className={s.heroCopy}>AI-powered growth for modern businesses. We help local and growing businesses attract more customers, automate everyday work, and build stronger customer relationships.</p>
               <div className={s.heroActions}>
-                <Link className={`${s.btn} ${s.btnPrimary}`} href="/contact">Grow Your Business <ArrowUpRight size={18} aria-hidden="true" /></Link>
+                <Link className={`${s.btn} ${s.btnPrimary}`} href={START_FREE}>Start free <ArrowUpRight size={18} aria-hidden="true" /></Link>
                 <a className={`${s.btn} ${s.btnGhost}`} href="#solutions">Explore Solutions <ArrowDown size={18} aria-hidden="true" /></a>
               </div>
+              <p className={s.startNote}>See a month of social media posts planned for your business. The first 3 are written for you, free.</p>
               <div className={s.heroNote}><span className={s.avatars} aria-hidden="true"><i /><i /><i /></span> Practical AI. Clear strategy. Growth that matters.</div>
             </div>
             <div className={s.heroVisual} role="img" aria-label="GrowZen AI connects AI automation, customer growth and digital presence">

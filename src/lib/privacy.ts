@@ -17,7 +17,7 @@ export const privacySections: PolicySection[] = [
     heading: 'What we collect',
     bullets: [
       { label: 'Account details', text: 'Your name, email address, business name and password. You can also add a phone number, photo, short bio and email signature.' },
-      { label: 'Business details', text: 'What you tell the growth planner, the website address you ask it to read, and the plans and messages it writes for you.' },
+      { label: 'Business details', text: 'What you tell the growth and social planners, the website address you ask them to read, any logo or photos you upload, and the plans, posts and messages they write for you. Pictures for your posts can be opened by anyone who has their exact link, because social networks collect them from there.' },
       { label: 'Your leads', text: 'The people you add, import or collect through a form, such as their name, email, phone, company, job title and your notes.' },
       { label: 'Email activity', text: 'The emails you send through GrowZen AI, and whether they were opened or a link was clicked.' },
       { label: 'Connected accounts', text: 'If you connect a service such as Gmail, Google Search Console or a social network, the account name and the access that service gives us.' },

@@ -40,6 +40,9 @@ model Organization {
   contentSources ContentSource[]
   trendItems     TrendItem[]
   contentIdeas   ContentIdea[]
+  businessProfile BusinessProfile?
+  mediaAssets    MediaAsset[]
+  contentPlans   ContentPlan[]
 }
 
 model EmailConfig {
@@ -648,6 +651,7 @@ model SocialPost {
 
   targets SocialPostTarget[]
   events  SocialPostEvent[]
+  planItem PlanItem?
 
   @@index([organizationId, status])
   @@index([status, scheduledAt])
@@ -685,6 +689,93 @@ model SocialPostEvent {
   user   User?      @relation(fields: [userId], references: [id])
 
   @@index([postId, createdAt])
+}
+
+// ============================================
+// SOCIAL PLANNER (30 days of posts from a business profile)
+// ============================================
+
+model BusinessProfile {
+  id           String   @id @default(cuid())
+  website      String?
+  name         String
+  industry     String?
+  description  String   @db.Text
+  services     String[]
+  area         String?
+  audience     String?
+  tone         String   @default("friendly")
+  promotions   String?  @db.Text // current offers, in the customer's own words
+  primaryColor String   @default("#1d4ed8")
+  accentColor  String   @default("#f59e0b")
+  logoId       String? // MediaAsset id
+  platforms    String[] // SocialPlatform values to write for
+  accountIds   String[] // SocialAccount ids picked when a platform has several
+  postsPerWeek Int      @default(5)
+  postTime     String   @default("10:00") // local time, HH:mm
+  timezone     String   @default("UTC")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+enum MediaAssetKind {
+  LOGO
+  PHOTO
+  CARD
+}
+
+model MediaAsset {
+  id        String         @id @default(cuid())
+  kind      MediaAssetKind
+  mimeType  String
+  data      Bytes? // for a CARD this is a cache; null = draw it again from spec
+  spec      Json? // CARD only: layout, headline, subline, photoId
+  createdAt DateTime       @default(now())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, kind])
+}
+
+enum ContentPlanStatus {
+  GENERATING
+  READY
+  FAILED
+}
+
+model ContentPlan {
+  id        String            @id @default(cuid())
+  status    ContentPlanStatus @default(GENERATING)
+  ideas     Json? // topics not written yet: on the free plan, everything after the first posts
+  createdAt DateTime          @default(now())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  items PlanItem[]
+
+  @@index([organizationId, createdAt])
+}
+
+model PlanItem {
+  id        String   @id @default(cuid())
+  theme     String
+  headline  String
+  subline   String?
+  platforms String[]
+  texts     Json // caption per platform; copied to a target once an account is connected
+  cardId    String? // MediaAsset id of the drawn image
+
+  planId String
+  plan   ContentPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  postId String      @unique
+  post   SocialPost  @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
 }
 
 // ============================================

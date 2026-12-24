@@ -17,6 +17,12 @@ export function isAutomaticSendingOn(): boolean {
   return !process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production'
 }
 
+// Whether approved social posts go out by themselves at their planned time.
+export function isAutomaticPublishingOn(): boolean {
+  if (process.env.HAS_SOCIAL_SCHEDULE !== 'true' || !process.env.CRON_SECRET) return false
+  return !process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production'
+}
+
 export type ProcessorScope = { scheduler: true } | { scheduler: false; organizationId: string }
 
 // Who may run a background processor: the scheduler (every organization) or a

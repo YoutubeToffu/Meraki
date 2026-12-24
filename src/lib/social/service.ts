@@ -10,6 +10,9 @@ import { providerFor } from '@/lib/social/oauth'
 
 export const MAX_PUBLISH_ATTEMPTS = 3
 const LOCK_TIMEOUT_MS = 10 * 60 * 1000
+// A planned post that missed its day (no account yet, or publishing switched off) waits for
+// its owner to pick a new date, so switching publishing on never posts a backlog at once.
+const PLANNED_POST_MAX_DELAY_MS = 24 * 60 * 60 * 1000
 const RETRY_BACKOFF_MS = [5 * 60 * 1000, 30 * 60 * 1000]
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
@@ -244,6 +247,17 @@ export async function processDueSocialPosts(
       ...(opts.organizationId ? { organizationId: opts.organizationId } : {}),
       approvedAt: { not: null },
       approvedById: { not: null },
+      // Planner posts can be approved before any account is connected
+      targets: { some: {} },
+      ...(opts.postId
+        ? {}
+        : {
+            NOT: {
+              aiGenerated: true,
+              status: 'SCHEDULED' as const,
+              scheduledAt: { lt: new Date(now.getTime() - PLANNED_POST_MAX_DELAY_MS) },
+            },
+          }),
       OR: [
         { status: 'SCHEDULED', scheduledAt: { lte: now } },
         { status: 'PUBLISHING', lockedAt: { lt: staleLock } },

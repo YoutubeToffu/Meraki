@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { handleAuthError } from '@/lib/auth-helpers'
 import { encryptSecret } from '@/lib/email-config'
 import { PLATFORM_SPECS, SOCIAL_PLATFORMS } from '@/lib/social/platforms'
+import { syncTargetsQuietly } from '@/lib/planner/service'
 import { canManageAccounts, forbidden, getSocialContext } from '@/lib/social/auth'
 import { oauthPlatforms } from '@/lib/social/oauth'
 
@@ -98,6 +99,7 @@ export async function POST(request: Request) {
       select: publicSelect,
     })
 
+    await syncTargetsQuietly(ctx.organizationId)
     return NextResponse.json({ data: account }, { status: 201 })
   } catch (error) {
     try { return handleAuthError(error) } catch {}

@@ -8,6 +8,7 @@ import {
   Users,
   Mail,
   Calendar,
+  CalendarDays,
   TrendingUp,
   ArrowUpRight,
   ArrowDownRight,
@@ -106,6 +107,22 @@ export default function DashboardPage() {
       />
 
       <div className="p-4 sm:p-6 space-y-6">
+        <Card>
+          <CardContent className="flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-600">
+              <CalendarDays className="h-5 w-5 text-white" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-gray-900">Plan a month of social media posts</p>
+              <p className="text-sm text-muted-foreground">Enter your website and get posts with pictures, ready for you to approve.</p>
+            </div>
+            <Button className="w-full shrink-0 sm:w-auto" variant="outline" onClick={() => router.push('/dashboard/planner')}>
+              Open Social Planner
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </CardContent>
+        </Card>
+
         {/* Growth Planner (moved here from the sidebar) */}
         {!planLoading && (
           <Card className={hasPlan ? '' : 'border-blue-200 bg-blue-50'}>

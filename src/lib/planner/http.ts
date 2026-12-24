@@ -1,0 +1,25 @@
+import { NextResponse } from 'next/server'
+import { z } from 'zod'
+import { AuthError } from '@/lib/auth-helpers'
+import { getSocialContext, type SocialContext } from '@/lib/social/auth'
+import { AiNotConfiguredError } from '@/lib/social/ai'
+import { PlannerError } from '@/lib/planner/service'
+import { WebsiteError } from '@/lib/website'
+
+const fail = (error: string, status: number) => NextResponse.json({ error }, { status })
+
+// Runs a planner route for the signed-in user and turns errors into plain messages.
+export async function plannerRoute(run: (ctx: SocialContext) => Promise<unknown>) {
+  try {
+    const data = await run(await getSocialContext())
+    return NextResponse.json({ data: data ?? null })
+  } catch (error) {
+    if (error instanceof AuthError) return fail('Unauthorized', 401)
+    if (error instanceof PlannerError) return fail(error.message, error.status)
+    if (error instanceof WebsiteError) return fail(error.message, 422)
+    if (error instanceof AiNotConfiguredError) return fail('Writing with AI is not set up on this server yet.', 503)
+    if (error instanceof z.ZodError) return fail(error.issues[0]?.message || 'Please check what you entered', 400)
+    console.error('Planner error:', error)
+    return fail('Something went wrong. Please try again.', 500)
+  }
+}
