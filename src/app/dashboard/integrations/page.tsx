@@ -116,7 +116,7 @@ function IntegrationsContent() {
   return (
     <>
       <Header title="Integrations" description="Connect your tools and automate your workflow" />
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         <div className="grid gap-4 md:grid-cols-3">
           {[
             { label: 'Connected', value: connectedCount, icon: Check, bg: 'bg-green-100', color: 'text-green-600' },

@@ -12,7 +12,7 @@ export function SectionTabs() {
   if (!group?.tabs) return null
 
   return (
-    <nav className="flex gap-1 px-6 -mb-px" aria-label={`${group.name} sections`}>
+    <nav className="flex gap-1 overflow-x-auto whitespace-nowrap px-4 sm:px-6 -mb-px" aria-label={`${group.name} sections`}>
       {group.tabs.map((tab) => {
         const active = matchesPath(pathname, tab.href)
         return (

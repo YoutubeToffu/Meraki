@@ -209,7 +209,7 @@ export default function CampaignsPage() {
 
       {/* Campaign Creation Wizard */}
       {showWizard && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-2xl rounded-lg bg-white shadow-xl max-h-[90vh] overflow-hidden flex flex-col">
             {/* Header */}
             <div className="flex items-center justify-between border-b px-6 py-4">
@@ -475,7 +475,7 @@ export default function CampaignsPage() {
         </div>
       )}
 
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         {/* Stats */}
         <div className="grid gap-4 md:grid-cols-4">
           <Card>
@@ -584,7 +584,7 @@ export default function CampaignsPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-4 gap-4 py-4">
+                  <div className="grid grid-cols-2 gap-4 py-4 sm:grid-cols-4">
                     <div className="text-center">
                       <div className="flex items-center justify-center space-x-1 text-gray-500">
                         <Users className="h-3 w-3" />

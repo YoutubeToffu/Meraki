@@ -138,7 +138,7 @@ export default function AnalyticsPage() {
         }
       />
 
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         {/* Key Metrics Row 1 */}
         <div className="grid gap-4 md:grid-cols-4">
           <MetricCard icon={Users} iconBg="bg-blue-500" value={keyMetrics.totalLeads.value} label="New Leads (30d)" change={keyMetrics.totalLeads.change} />

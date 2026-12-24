@@ -197,7 +197,7 @@ export default function FormsPage() {
               <Button variant="ghost" size="icon" onClick={resetBuilder}><X className="h-4 w-4" /></Button>
             </div>
 
-            <div className="flex min-h-[600px]">
+            <div className="flex flex-col md:flex-row md:min-h-[600px]">
               {/* Left: Fields canvas */}
               <div className="flex-1 border-r p-6 space-y-4 overflow-y-auto">
                 <div className="grid grid-cols-2 gap-4">
@@ -308,7 +308,7 @@ export default function FormsPage() {
               </div>
 
               {/* Right: Live preview */}
-              <div className="w-80 bg-gray-50 p-6 space-y-4">
+              <div className="w-full md:w-80 bg-gray-50 p-6 space-y-4">
                 <p className="text-sm font-semibold text-gray-700">Preview</p>
                 <div className="rounded-lg border bg-white p-5 shadow-sm space-y-3">
                   <h3 className="font-semibold text-gray-900">{formName || 'Your Form'}</h3>
@@ -360,7 +360,7 @@ export default function FormsPage() {
         const embedCode = `<iframe src="${publicUrl}?embed=1" width="100%" height="600" frameborder="0" style="border-radius:8px;"></iframe>`
         const scriptEmbed = `<div id="meraki-form-${form.id}"></div>\n<script src="${APP_URL}/forms/embed.js" data-form-id="${form.id}"></script>`
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <div className="w-full max-w-lg rounded-lg bg-white shadow-xl">
               <div className="flex items-center justify-between border-b px-5 py-4">
                 <h2 className="text-base font-semibold">Embed: {form.name}</h2>
@@ -403,7 +403,7 @@ export default function FormsPage() {
         )
       })()}
 
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         {isLoading && <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-gray-400" /></div>}
 
         {!isLoading && forms.length === 0 && (

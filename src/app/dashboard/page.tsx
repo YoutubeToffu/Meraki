@@ -94,11 +94,11 @@ export default function DashboardPage() {
         }
       />
 
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         {/* Growth Planner (moved here from the sidebar) */}
         {!planLoading && (
           <Card className={hasPlan ? '' : 'border-blue-200 bg-blue-50'}>
-            <CardContent className="flex items-center gap-4 p-5">
+            <CardContent className="flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600">
                 <Target className="h-5 w-5 text-white" />
               </div>
@@ -114,7 +114,7 @@ export default function DashboardPage() {
                     : 'Tell us about your product and market, and GrowZen AI will plan your outreach.'}
                 </p>
               </div>
-              <Button variant={hasPlan ? 'outline' : 'default'} onClick={() => router.push('/dashboard/onboarding')}>
+              <Button className="w-full shrink-0 sm:w-auto" variant={hasPlan ? 'outline' : 'default'} onClick={() => router.push('/dashboard/onboarding')}>
                 {hasPlan ? 'Open Growth Planner' : 'Start'}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
@@ -123,7 +123,7 @@ export default function DashboardPage() {
         )}
 
         {/* Stats Grid */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {statCards.map((stat) => (
             <Card key={stat.name}>
               <CardContent className="p-6">
@@ -240,7 +240,7 @@ export default function DashboardPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between space-x-4">
+            <div className="grid grid-cols-3 gap-4 sm:flex sm:items-center sm:justify-between sm:gap-0 sm:space-x-4">
               {[
                 { stage: 'New', count: 0, color: 'bg-gray-500' },
                 { stage: 'Contacted', count: 0, color: 'bg-blue-500' },
@@ -253,7 +253,7 @@ export default function DashboardPage() {
                   <div className="relative">
                     <div className={`h-2 ${stage.color} rounded-full`} />
                     {index < 5 && (
-                      <div className="absolute -right-2 top-1/2 -translate-y-1/2">
+                      <div className="absolute -right-2 top-1/2 hidden -translate-y-1/2 sm:block">
                         <svg
                           className="h-4 w-4 text-gray-300"
                           fill="currentColor"
@@ -268,8 +268,8 @@ export default function DashboardPage() {
                       </div>
                     )}
                   </div>
-                  <p className="mt-2 text-2xl font-bold">{stage.count}</p>
-                  <p className="text-sm text-muted-foreground">{stage.stage}</p>
+                  <p className="mt-2 text-xl font-bold sm:text-2xl">{stage.count}</p>
+                  <p className="text-xs text-muted-foreground sm:text-sm">{stage.stage}</p>
                 </div>
               ))}
             </div>

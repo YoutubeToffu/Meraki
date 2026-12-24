@@ -39,7 +39,7 @@ export function Sidebar() {
     .slice(0, 2)
 
   return (
-    <div className="flex h-full w-64 flex-col bg-gray-900">
+    <div className="flex h-full w-64 max-w-[85vw] flex-col bg-gray-900">
       {/* Logo */}
       <div className="flex h-16 items-center px-6">
         <Link href="/dashboard" className="flex items-center space-x-2">
