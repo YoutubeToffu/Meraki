@@ -196,21 +196,21 @@ function SearchConsole() {
               <Search className="mx-auto h-10 w-10 text-primary-600" />
               <h2 className="text-lg font-semibold">Connect Google Search Console</h2>
               <p className="text-sm text-gray-600">
-                GrowZen AI gets read-only access to see what is working (top queries, growing pages) and what is not
-                (low CTR, declining pages, indexing and canonical issues).
+                See what people search for when they find you on Google, which pages are doing well and which need
+                work. GrowZen AI can only read this information, never change it.
               </p>
               {status.data?.expired && (
                 <p className="text-sm text-amber-600">Your previous connection expired. Please reconnect.</p>
               )}
-              {status.data && !status.data.configured && (
-                <p className="text-sm text-red-600">
-                  Google OAuth is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.
+              {status.data && !status.data.configured ? (
+                <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">
+                  This connection is not available yet. There is nothing you need to do.
                 </p>
+              ) : (
+                <Button onClick={() => { window.location.href = '/api/gsc/connect' }}>
+                  Connect with Google
+                </Button>
               )}
-              <Button disabled={status.data ? !status.data.configured : false}
-                onClick={() => { window.location.href = '/api/gsc/connect' }}>
-                Connect with Google
-              </Button>
             </CardContent>
           </Card>
         </div>

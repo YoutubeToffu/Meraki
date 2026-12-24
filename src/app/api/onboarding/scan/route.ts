@@ -8,13 +8,19 @@ export const dynamic = 'force-dynamic'
 // Created on use so the build does not need OPENAI_API_KEY
 const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
+const INVALID_ADDRESS = 'That does not look like a website address. Try something like www.mybakery.com'
+
 const scanSchema = z.object({
+  // People type "www.mybakery.com", so add https:// when it is missing
   url: z
     .string()
-    .url('Must be a valid URL')
-    .refine(
-      (u) => u.startsWith('http://') || u.startsWith('https://'),
-      'Only http and https URLs are allowed'
+    .trim()
+    .transform((u) => (/^[a-z][a-z\d+.-]*:\/\//i.test(u) ? u : `https://${u}`))
+    .pipe(
+      z
+        .string()
+        .url(INVALID_ADDRESS)
+        .refine((u) => /^https?:\/\/[^/?#]+\.[^/?#]+/i.test(u), INVALID_ADDRESS)
     ),
 })
 
@@ -101,7 +107,7 @@ async function fetchViaJina(url: string): Promise<string> {
     return await res.text()
   } catch {
     clearTimeout(timeout)
-    throw new Error('Dynamic content rendering timed out. Try a different page URL.')
+    throw new Error('That website took too long to open. Try another page, or answer the questions instead.')
   }
 }
 
@@ -174,7 +180,7 @@ export async function POST(request: Request) {
         fetchMethod = 'jina' // Timeout â€” try Jina (it has its own cache)
       } else {
         return NextResponse.json(
-          { error: 'Could not reach the URL. Please check it is publicly accessible.' },
+          { error: 'We could not open that website. Check the spelling, or answer the questions instead.' },
           { status: 422 }
         )
       }
@@ -194,7 +200,7 @@ export async function POST(request: Request) {
 
     if (pageText.length < 100) {
       return NextResponse.json(
-        { error: 'Page content is too short to extract product information from. Try your homepage or a features page.' },
+        { error: 'We could not find enough text on that page. Try your home page or your services page.' },
         { status: 422 }
       )
     }
@@ -208,22 +214,22 @@ export async function POST(request: Request) {
       messages: [
         {
           role: 'system',
-          content: `You are an expert at extracting B2B SaaS product information from website content. The content may be raw text or rendered markdown from a JavaScript-heavy site.
+          content: `You read a business's website and note what it offers. It may be any kind of business, such as a shop, a trade, a clinic, a restaurant or a software company. The content may be raw text or rendered markdown from a JavaScript-heavy site.
 
 Extract the following fields from the page text. If a field cannot be confidently determined, return null for that field. Return ONLY valid JSON â€” no markdown, no explanation.
 
 {
-  "companyName": "Company or product name",
-  "industry": "Industry or market vertical (e.g. HRTech, MarTech, FinTech)",
-  "productCategory": "Type of software (e.g. AI recruitment platform, project management tool)",
-  "productDescription": "1-2 sentence description of what the product does",
-  "coreValuePromise": "The main outcome or result the product promises (e.g. reduce hiring time by 70%)",
-  "primaryCTA": "The main call-to-action on the site (e.g. Book a Demo, Start Free Trial)",
-  "targetRole": "The job titles or roles the product targets (e.g. HR Managers, Recruiters, Founders)",
-  "targetCompanyProfile": "The type of companies the product targets (e.g. fast-growing startups, staffing agencies)",
-  "corePain": "The core problem or pain point the product solves",
-  "launchAge": "Any indication of how new the product is (e.g. recently launched, beta, established)",
-  "pricing": "Pricing model if mentioned (e.g. free trial, per seat, usage-based)"
+  "companyName": "Business name",
+  "industry": "Type of business (e.g. Bakery, Plumbing, Dental clinic, Software)",
+  "productCategory": "What they mainly sell (e.g. Cakes and bread, Emergency repairs)",
+  "productDescription": "1-2 plain sentences on what the business offers",
+  "coreValuePromise": "The main thing customers get (e.g. fresh bread every morning, same-day repairs)",
+  "primaryCTA": "What the site asks visitors to do (e.g. Call now, Book online, Get a quote)",
+  "targetRole": "Who the customers are (e.g. local families, homeowners, office managers)",
+  "targetCompanyProfile": "More about those customers, such as their area or type of business",
+  "corePain": "The problem or need that brings customers in",
+  "launchAge": "How long the business has been open, if mentioned",
+  "pricing": "Prices or how they charge, if mentioned"
 }`,
         },
         {
@@ -242,7 +248,7 @@ Extract the following fields from the page text. If a field cannot be confidentl
       extracted = JSON.parse(cleaned)
     } catch {
       return NextResponse.json(
-        { error: 'Could not parse product information from the page. Try a more descriptive page URL.' },
+        { error: 'We could not work out what your business does from that page. Try your services page, or answer the questions instead.' },
         { status: 422 }
       )
     }

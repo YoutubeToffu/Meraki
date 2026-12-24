@@ -1,8 +1,8 @@
 'use client'
 
-import { Bell, Search } from 'lucide-react'
+import { usePathname, useRouter } from 'next/navigation'
+import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
 import { SectionTabs } from '@/components/layout/section-tabs'
 
 interface HeaderProps {
@@ -12,6 +12,15 @@ interface HeaderProps {
 }
 
 export function Header({ title, description, action }: HeaderProps) {
+  const router = useRouter()
+  const pathname = usePathname()
+
+  const searchLeads = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const query = String(new FormData(event.currentTarget).get('search') || '').trim()
+    if (query) router.push(`/dashboard/leads?search=${encodeURIComponent(query)}`)
+  }
+
   return (
     <header className="border-b bg-white">
       <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 sm:px-6">
@@ -25,23 +34,19 @@ export function Header({ title, description, action }: HeaderProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-          {/* Search */}
-          <div className="relative hidden md:block">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <Input
-              type="search"
-              placeholder="Search..."
-              className="w-64 pl-9"
-            />
-          </div>
-
-          {/* Notifications */}
-          <Button variant="ghost" size="icon" className="relative hidden md:inline-flex">
-            <Bell className="h-5 w-5" />
-            <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-medium text-white">
-              3
-            </span>
-          </Button>
+          {/* Search (the Leads page has its own) */}
+          {pathname !== '/dashboard/leads' && (
+            <form onSubmit={searchLeads} role="search" className="relative hidden md:block">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <Input
+                type="search"
+                name="search"
+                aria-label="Search leads"
+                placeholder="Search leads..."
+                className="w-64 pl-9"
+              />
+            </form>
+          )}
 
           {/* Action */}
           {action && (

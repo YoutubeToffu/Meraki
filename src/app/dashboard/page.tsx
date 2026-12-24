@@ -18,6 +18,7 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { outreachStepsLeft, type OutreachSetup } from '@/lib/outreach-setup'
 
 export default function DashboardPage() {
   const router = useRouter()
@@ -50,6 +51,16 @@ export default function DashboardPage() {
       return json.data as { generatedPlan?: string | null; completedAt?: string | null; activatedAt?: string | null } | null
     },
   })
+  const { data: activation } = useQuery({
+    queryKey: ['onboarding-activation'],
+    enabled: !!growthPlan?.activatedAt,
+    queryFn: async () => {
+      const res = await fetch('/api/onboarding/activate')
+      if (!res.ok) return null
+      return (await res.json()) as { setup?: OutreachSetup }
+    },
+  })
+  const stepsLeft = activation?.setup ? outreachStepsLeft(activation.setup) : null
   const hasPlan = !!(growthPlan?.generatedPlan || growthPlan?.completedAt)
 
   const totalLeads = stats?.totalLeads || 0
@@ -109,9 +120,13 @@ export default function DashboardPage() {
                 <p className={`text-sm ${hasPlan ? 'text-muted-foreground' : 'text-blue-700'}`}>
                   {hasPlan
                     ? growthPlan?.activatedAt
-                      ? 'Your plan is live. Review it or update your strategy any time.'
-                      : 'Your plan is ready. Review it and launch the outreach it suggests.'
-                    : 'Tell us about your product and market, and GrowZen AI will plan your outreach.'}
+                      ? stepsLeft === null
+                        ? 'Your emails are written. Open your plan to see what is left to set up.'
+                        : stepsLeft > 0
+                        ? `Your emails are written. ${stepsLeft} step${stepsLeft === 1 ? '' : 's'} left before they can go out.`
+                        : 'Your emails are set up. Open your plan to review it.'
+                      : 'Your plan is ready. Next, let the AI write your emails.'
+                    : 'Tell us about your business and get a simple plan to win more customers.'}
                 </p>
               </div>
               <Button className="w-full shrink-0 sm:w-auto" variant={hasPlan ? 'outline' : 'default'} onClick={() => router.push('/dashboard/onboarding')}>
@@ -149,7 +164,7 @@ export default function DashboardPage() {
             <CardHeader>
               <CardTitle>Recent Leads</CardTitle>
               <CardDescription>
-                Latest leads added to your pipeline
+                The newest people on your list
               </CardDescription>
             </CardHeader>
             <CardContent>

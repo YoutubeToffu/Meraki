@@ -8,15 +8,13 @@ const LINKEDIN_CLIENT_ID = process.env.LINKEDIN_CLIENT_ID ?? ''
 const REDIRECT_URI = `${process.env.NEXT_PUBLIC_APP_URL}/api/integrations/linkedin/callback`
 
 // GET /api/integrations/linkedin/connect â€” Initiate LinkedIn OAuth
-export async function GET(_request: Request) {
+export async function GET(request: Request) {
   try {
     await getRequiredSession()
 
     if (!LINKEDIN_CLIENT_ID) {
-      return NextResponse.json(
-        { error: 'LinkedIn OAuth is not configured. Add LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET to your environment variables.' },
-        { status: 503 }
-      )
+      console.error('LinkedIn connect is not configured: LINKEDIN_CLIENT_ID is missing')
+      return NextResponse.redirect(new URL('/dashboard/integrations?error=not_available', request.url))
     }
 
     // Sign In with LinkedIn (OpenID Connect) + posting.

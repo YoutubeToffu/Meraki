@@ -290,7 +290,24 @@ export default function SequencesPage() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['sequences'] })
-      toast({ title: data.message || 'Sequences processed' })
+      const blocked = data.details?.some((d: { action: string }) => d.action === 'email_not_configured')
+      if (blocked) {
+        toast({
+          title: 'No emails were sent',
+          description: 'Connect your email first in Settings → Email.',
+          variant: 'destructive',
+        })
+        return
+      }
+      const outsideHours = !data.emailed && data.details?.some((d: { action: string }) => d.action === 'deferred_window')
+      if (outsideHours) {
+        toast({
+          title: 'No emails were sent',
+          description: 'It is outside this sequence’s sending hours. Press the button again during those hours.',
+        })
+        return
+      }
+      toast({ title: data.message || 'Done' })
     },
     onError: (err: Error) => {
       toast({ title: 'Error', description: err.message, variant: 'destructive' })
@@ -477,7 +494,7 @@ export default function SequencesPage() {
     <>
       <Header
         title="Email Outreach"
-        description="Automate your lead nurturing with multi-step sequences"
+        description="Send a series of follow-up emails to your leads"
         action={
           <div className="flex items-center space-x-2">
             <Button
@@ -502,7 +519,7 @@ export default function SequencesPage() {
               ) : (
                 <Play className="mr-2 h-4 w-4" />
               )}
-              Process Now
+              Send due emails
             </Button>
             <Button onClick={() => setShowWizard(true)}>
               <Plus className="mr-2 h-4 w-4" />
@@ -1249,7 +1266,7 @@ export default function SequencesPage() {
               <Zap className="mx-auto h-12 w-12 text-gray-300" />
               <h3 className="mt-4 font-medium">No sequences yet</h3>
               <p className="mt-1 text-sm text-gray-500">
-                Create your first sequence to automate lead nurturing.
+                Create your first series of follow-up emails.
               </p>
               <Button className="mt-4" onClick={() => setShowWizard(true)}>
                 <Plus className="mr-2 h-4 w-4" />
@@ -1265,8 +1282,8 @@ export default function SequencesPage() {
             {sequences.map((sequence) => (
               <Card key={sequence.id} className="hover:shadow-md transition-shadow">
                 <CardContent className="p-6">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
+                  <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center space-x-3">
                         <h3 className="text-lg font-semibold">{sequence.name}</h3>
                         <span
@@ -1335,7 +1352,7 @@ export default function SequencesPage() {
                     </div>
 
                     {/* Actions */}
-                    <div className="flex items-center space-x-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
                         variant="outline"
                         size="sm"

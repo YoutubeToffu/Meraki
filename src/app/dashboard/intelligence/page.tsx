@@ -335,7 +335,7 @@ export default function IntelligencePage() {
     <div>
       <Header
         title="Content Intelligence"
-        description="Monitor feeds, get AI content ideas, then draft posts for approval"
+        description="Get ideas for posts from news in your field, then turn them into drafts"
         action={
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => refresh.mutate()} disabled={refresh.isPending}>

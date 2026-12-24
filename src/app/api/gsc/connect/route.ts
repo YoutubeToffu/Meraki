@@ -6,15 +6,13 @@ import { buildAuthUrl, isGscConfigured } from '@/lib/gsc'
 export const dynamic = 'force-dynamic'
 
 // GET /api/gsc/connect — start Google OAuth for Search Console
-export async function GET() {
+export async function GET(request: Request) {
   try {
     await getRequiredSession()
 
     if (!isGscConfigured()) {
-      return NextResponse.json(
-        { error: 'Google OAuth is not configured. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to your environment variables.' },
-        { status: 503 }
-      )
+      console.error('Search Console connect is not configured: GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is missing')
+      return NextResponse.redirect(new URL('/dashboard/search-console', request.url))
     }
 
     const state = crypto.randomBytes(16).toString('hex')

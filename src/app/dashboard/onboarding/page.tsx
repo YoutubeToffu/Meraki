@@ -21,12 +21,12 @@ import {
   MessageSquare,
   Zap,
   Layers,
-  ExternalLink,
   Mail,
-  GitBranch,
 } from 'lucide-react'
 import { useToast } from '@/components/ui/use-toast'
 import { useRouter } from 'next/navigation'
+import { OutreachNextSteps } from '@/components/onboarding/outreach-next-steps'
+import type { OutreachSetup } from '@/lib/outreach-setup'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -70,21 +70,21 @@ interface Answers {
 // ─── Stage Config ─────────────────────────────────────────────────────────────
 
 const STAGES: { id: Stage; label: string; description: string }[] = [
-  { id: 'company_basics', label: 'Company', description: 'Tell us about your business' },
-  { id: 'product_offer', label: 'Product', description: 'Your offer and value promise' },
+  { id: 'company_basics', label: 'Business', description: 'Tell us about your business' },
+  { id: 'product_offer', label: 'What you offer', description: 'What you sell and why people choose you' },
   { id: 'target_customer', label: 'Customers', description: 'Who buys from you' },
-  { id: 'funnel_state', label: 'Current State', description: 'Where your funnel stands today' },
+  { id: 'funnel_state', label: 'Today', description: 'How customers find you now' },
   { id: 'goal_timeline', label: 'Goals', description: 'What you want to achieve' },
-  { id: 'channel_preferences', label: 'Channels', description: 'How you want to reach customers' },
+  { id: 'channel_preferences', label: 'Reaching people', description: 'How you like to reach customers' },
 ]
 
 const STAGE_OPENERS: Record<Stage, string> = {
-  company_basics: "Hi! I'm your Growth Planner. I'll ask you a few questions about your business, then generate a custom acquisition plan with actionable steps.\n\nLet's start: **What's your company name**, and what industry are you in?",
-  product_offer: "Great! Now let's dig into your product. **What does it do**, and what's the core outcome or result it delivers for customers?",
-  target_customer: "Perfect. Now I want to understand your ideal buyer. **Who is your target customer** — what's their role and what kind of company do they work at?",
-  funnel_state: "Let's assess where you are today. **Do you have any paying customers yet?** If yes, how did you get them? If not, what acquisition approaches have you tried so far?",
-  goal_timeline: "Almost there. **How many customers do you want in the next 30-90 days**, and what's the revenue milestone that matters most right now?",
-  channel_preferences: "Last one! **What channels do you prefer for reaching customers** — email outreach, LinkedIn, referrals, content, paid ads? And is this founder-led or do you have someone dedicated to outreach?",
+  company_basics: "Hi! I'll ask a few quick questions about your business, then write you a simple plan to win more customers.\n\nLet's start: **what's your business called**, and what kind of business is it?",
+  product_offer: "Great! **What do you sell or do for customers**, and why do people choose you?",
+  target_customer: "**Who are your best customers?** For example, local families, homeowners or nearby offices. What usually brings them to you?",
+  funnel_state: "**How do customers find you today?** For example, word of mouth, Google, social media or walk-ins. What has worked best so far?",
+  goal_timeline: "**What would you like to achieve in the next one to three months?** For example, 10 more bookings a week, or a busier January.",
+  channel_preferences: "Last one! **How do you like to reach customers** — email, social media, Google, referrals or ads? And who will answer when people reply?",
   complete: '',
 }
 
@@ -336,6 +336,7 @@ export default function OnboardingPage() {
     aiCampaign: { id: string; name: string }
     sequence: { id: string; name: string; steps: number }
   } | null>(null)
+  const [setup, setSetup] = useState<OutreachSetup | null>(null)
 
   // ── URL scan state ─────────────────────────────────────────────────────────
   type AppView = 'landing' | 'scanning' | 'scan_preview' | 'chat' | 'complete'
@@ -368,6 +369,7 @@ export default function OnboardingPage() {
           const allStages = STAGES.map((s) => s.id) as Stage[]
           setCompletedStages(new Set(allStages))
         }
+        setSetup(activationRes.setup ?? null)
         if (activationRes.activated && activationRes.agents) {
           const m = activationRes.agents as any
           setActivationResult({
@@ -525,7 +527,7 @@ export default function OnboardingPage() {
     // Build full transcript
     const allTranscripts = Object.values(stageTranscripts)
       .flat()
-      .map((m) => `${m.role === 'user' ? 'Founder' : 'AI'}: ${m.content}`)
+      .map((m) => `${m.role === 'user' ? 'Owner' : 'AI'}: ${m.content}`)
       .join('\n')
 
     try {
@@ -562,11 +564,11 @@ export default function OnboardingPage() {
         })
         return
       }
-      if (!res.ok) throw new Error(json.error || 'Activation failed')
+      if (!res.ok) throw new Error(json.error || 'We could not write your emails')
       setActivationResult(json.agents)
-      toast({ title: 'Agent suite deployed!', description: 'Your AI agents are live and ready.' })
+      toast({ title: 'Your emails are written', description: 'Nothing has been sent. See what is left to do next.' })
     } catch (e: any) {
-      toast({ title: e.message || 'Activation failed', variant: 'destructive' })
+      toast({ title: e.message || 'We could not write your emails', variant: 'destructive' })
     } finally {
       setIsActivating(false)
     }
@@ -593,7 +595,7 @@ export default function OnboardingPage() {
     <>
       <Header
         title="Growth Planner"
-        description="Answer a few questions about your business and get a custom customer acquisition plan"
+        description="Answer a few questions and get a simple plan to win more customers"
       />
 
       <div className="p-4 sm:p-6 space-y-6">
@@ -610,15 +612,15 @@ export default function OnboardingPage() {
               </div>
               <div>
                 <p className="text-lg font-semibold text-gray-900">Building your growth plan</p>
-                <p className="text-sm text-gray-500 mt-1">Analysing your product, ICP, and market…</p>
+                <p className="text-sm text-gray-500 mt-1">Looking at your business, customers and goals…</p>
               </div>
               <div className="space-y-2 text-left">
                 {[
-                  'Defining your ideal customer profile',
-                  'Crafting your wedge offer',
-                  'Selecting demand channels',
-                  'Mapping 30-day execution steps',
-                  'Setting KPI targets',
+                  'Working out who your best customers are',
+                  'Putting your offer into one clear sentence',
+                  'Choosing where to find customers',
+                  'Planning your first 30 days',
+                  'Setting goals you can track',
                 ].map((step, i) => (
                   <div key={i} className="flex items-center gap-2 text-sm text-gray-500">
                     <div className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-pulse" style={{ animationDelay: `${i * 200}ms` }} />
@@ -640,19 +642,23 @@ export default function OnboardingPage() {
                     <Globe className="h-5 w-5 text-white" />
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-900">Scan your product website</p>
-                    <p className="text-xs text-gray-500">Paste your URL and we'll extract product info automatically</p>
+                    <p className="font-semibold text-gray-900">Start with your website</p>
+                    <p className="text-xs text-gray-500">Type your website address and we'll read what your business does</p>
                   </div>
                 </div>
                 <div className="flex gap-2">
                   <input
                     ref={scanInputRef}
-                    type="url"
+                    type="text"
+                    inputMode="url"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    aria-label="Your website address"
                     value={scanUrl}
                     onChange={(e) => setScanUrl(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && runScan()}
-                    placeholder="https://www.yourproduct.com"
-                    className="flex-1 rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                    placeholder="www.mybakery.com"
+                    className="min-w-0 flex-1 rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   />
                   <Button onClick={runScan} disabled={!scanUrl.trim() || isScanLoading}>
                     {isScanLoading ? (
@@ -663,7 +669,7 @@ export default function OnboardingPage() {
                   </Button>
                 </div>
                 <p className="text-xs text-gray-400">
-                  We only read publicly accessible pages. No login or credentials required.
+                  We only read what anyone can see on your website.
                 </p>
               </CardContent>
             </Card>
@@ -683,8 +689,8 @@ export default function OnboardingPage() {
                   <MessageSquare className="h-5 w-5 text-gray-600" />
                 </div>
                 <div>
-                  <p className="font-medium text-sm text-gray-900">Answer questions manually</p>
-                  <p className="text-xs text-gray-500">Walk through a quick chat to define your strategy</p>
+                  <p className="font-medium text-sm text-gray-900">No website? Answer a few questions</p>
+                  <p className="text-xs text-gray-500">A quick chat about your business, about 5 minutes</p>
                 </div>
               </div>
               <ChevronRight className="h-4 w-4 text-gray-400" />
@@ -703,7 +709,7 @@ export default function OnboardingPage() {
                 <p className="font-semibold text-gray-900">Scanning your website…</p>
                 <p className="text-sm text-gray-500 mt-1 truncate max-w-xs mx-auto">{scanUrl}</p>
               </div>
-              <p className="text-xs text-gray-400">Fetching &amp; rendering page — may take up to 15s for JS-heavy sites</p>
+              <p className="text-xs text-gray-400">This can take up to 30 seconds</p>
             </CardContent>
           </Card>
         )}
@@ -715,7 +721,7 @@ export default function OnboardingPage() {
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-5 w-5 text-green-600" />
-                  <CardTitle className="text-base text-green-900">Product info extracted</CardTitle>
+                  <CardTitle className="text-base text-green-900">Here's what we found</CardTitle>
                 </div>
                 <CardDescription className="text-green-700 text-xs">
                   Found {Object.keys(scannedData).length} fields from{' '}
@@ -730,13 +736,13 @@ export default function OnboardingPage() {
               </CardHeader>
               <CardContent className="space-y-2">
                 {([
-                  ['Company', scannedData.companyName],
-                  ['Industry', scannedData.industry],
-                  ['Product', scannedData.productDescription],
-                  ['Value promise', scannedData.coreValuePromise],
-                  ['Target customer', scannedData.targetRole],
-                  ['Core pain', scannedData.corePain],
-                  ['CTA', scannedData.primaryCTA],
+                  ['Business', scannedData.companyName],
+                  ['Type', scannedData.industry],
+                  ['What you offer', scannedData.productDescription],
+                  ['What customers get', scannedData.coreValuePromise],
+                  ['Your customers', scannedData.targetRole],
+                  ['What they need', scannedData.corePain],
+                  ['Next step', scannedData.primaryCTA],
                 ] as [string, string | undefined][]).filter(([, v]) => v).map(([label, value]) => (
                   <div key={label} className="flex gap-2 text-sm">
                     <span className="w-28 shrink-0 text-green-700 font-medium">{label}</span>
@@ -759,10 +765,10 @@ export default function OnboardingPage() {
                   ) : (
                     <Sparkles className="h-4 w-4" />
                   )}
-                  {isPlanLoading ? 'Building your plan…' : 'Generate plan now'}
+                  {isPlanLoading ? 'Building your plan…' : 'Create my plan now'}
                 </div>
                 <p className="text-xs text-blue-700">
-                  Use scanned info to create your growth plan instantly — no extra questions.
+                  Use what we found. No more questions.
                 </p>
               </button>
 
@@ -775,7 +781,7 @@ export default function OnboardingPage() {
                   Add more details
                 </div>
                 <p className="text-xs text-gray-500">
-                  Answer a few follow-up questions for a more precise plan.
+                  Answer a few questions for a better plan.
                 </p>
               </button>
             </div>
@@ -784,7 +790,7 @@ export default function OnboardingPage() {
               onClick={() => { setScannedData(null); setScanMethod(null); setView('landing') }}
               className="text-xs text-gray-400 hover:text-gray-600 flex items-center gap-1"
             >
-              <X className="h-3 w-3" /> Re-scan a different URL
+              <X className="h-3 w-3" /> Try a different website
             </button>
           </div>
         )}
@@ -838,7 +844,7 @@ export default function OnboardingPage() {
                       <div>
                         <CardTitle className="text-lg">Your Growth Plan</CardTitle>
                         <CardDescription>
-                          Custom acquisition strategy for {answers.companyName || 'your business'}
+                          Made for {answers.companyName || 'your business'}
                           {hasSavedPlan && ' · Saved'}
                         </CardDescription>
                       </div>
@@ -868,14 +874,14 @@ export default function OnboardingPage() {
                         <Zap className="h-4 w-4 text-white" />
                       </div>
                       <div>
-                        <p className="font-semibold text-sm text-gray-900">Deploy Agent Suite</p>
-                        <p className="text-xs text-gray-500">Approve & activate your growth plan</p>
+                        <p className="font-semibold text-sm text-gray-900">Let the AI write your emails</p>
+                        <p className="text-xs text-gray-500">Based on your plan. Nothing is sent yet.</p>
                       </div>
                     </div>
                     <div className="space-y-2">
                       {[
-                        { icon: Bot, label: 'AI Outreach Agent', desc: 'Writes & sends personalised cold emails' },
-                        { icon: GitBranch, label: 'Nurture Sequence', desc: '5-step drip cadence with AI copy' },
+                        { icon: Mail, label: 'A series of 5 emails', desc: 'A friendly first email and four follow-ups' },
+                        { icon: Bot, label: 'An AI Autopilot draft', desc: 'A goal the AI can use to write to each person' },
                       ].map(({ icon: Icon, label, desc }) => (
                         <div key={label} className="flex items-start gap-2 rounded-lg border border-blue-100 bg-white/70 px-3 py-2">
                           <Icon className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
@@ -888,9 +894,9 @@ export default function OnboardingPage() {
                     </div>
                     <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={activateAgents}>
                       <Rocket className="mr-2 h-4 w-4" />
-                      Approve &amp; Deploy Agents
+                      Write my emails
                     </Button>
-                    <p className="text-center text-xs text-gray-400">Generates AI-written email copy for each agent</p>
+                    <p className="text-center text-xs text-gray-400">You can read and change every email first</p>
                   </CardContent>
                 </Card>
               )}
@@ -908,15 +914,15 @@ export default function OnboardingPage() {
                         </div>
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-gray-900">Deploying your agents…</p>
-                        <p className="text-xs text-gray-400 mt-0.5">AI is writing your email sequences</p>
+                        <p className="text-sm font-semibold text-gray-900">Writing your emails…</p>
+                        <p className="text-xs text-gray-400 mt-0.5">This usually takes under a minute</p>
                       </div>
                       <div className="w-full space-y-1.5 text-left">
                         {[
-                          'Configuring outreach agent',
-                          'Writing personalised email copy',
-                          'Building nurture sequence',
-                          'Activating agents',
+                          'Reading your plan',
+                          'Writing your first email',
+                          'Writing the follow-ups',
+                          'Saving everything for you to check',
                         ].map((step, i) => (
                           <div key={i} className="flex items-center gap-2 text-xs text-gray-500">
                             <div className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-pulse" style={{ animationDelay: `${i * 250}ms` }} />
@@ -929,67 +935,19 @@ export default function OnboardingPage() {
                 </Card>
               )}
 
-              {/* ── Activation success ── */}
+              {/* ── Emails written: what is left before they go out ── */}
               {activationResult && (
-                <Card className="border-green-200 bg-gradient-to-br from-green-50 to-emerald-50">
-                  <CardContent className="pt-5 space-y-4">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-600">
-                        <CheckCircle2 className="h-4 w-4 text-white" />
-                      </div>
-                      <div>
-                        <p className="font-semibold text-sm text-gray-900">Agents Live</p>
-                        <p className="text-xs text-gray-500">Your growth engine is running</p>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <button
-                        onClick={() => router.push('/dashboard/autopilot')}
-                        className="flex w-full items-center justify-between rounded-lg border border-green-200 bg-white px-3 py-2.5 hover:bg-green-50 transition-colors"
-                      >
-                        <div className="flex items-center gap-2">
-                          <Bot className="h-4 w-4 text-green-600" />
-                          <div className="text-left">
-                            <p className="text-xs font-medium text-gray-800 truncate max-w-[150px]">{activationResult.aiCampaign.name}</p>
-                            <p className="text-xs text-gray-400">AI Outreach Agent</p>
-                          </div>
-                        </div>
-                        <ExternalLink className="h-3 w-3 text-gray-400 shrink-0" />
-                      </button>
-
-                      <button
-                        onClick={() => router.push('/dashboard/sequences')}
-                        className="flex w-full items-center justify-between rounded-lg border border-green-200 bg-white px-3 py-2.5 hover:bg-green-50 transition-colors"
-                      >
-                        <div className="flex items-center gap-2">
-                          <Mail className="h-4 w-4 text-green-600" />
-                          <div className="text-left">
-                            <p className="text-xs font-medium text-gray-800 truncate max-w-[150px]">{activationResult.sequence.name}</p>
-                            <p className="text-xs text-gray-400">{activationResult.sequence.steps}-step nurture sequence</p>
-                          </div>
-                        </div>
-                        <ExternalLink className="h-3 w-3 text-gray-400 shrink-0" />
-                      </button>
-                    </div>
-
-                    <p className="text-center text-xs text-gray-400">Add leads to start your outreach</p>
-                    <Button variant="outline" size="sm" className="w-full" onClick={() => router.push('/dashboard/leads')}>
-                      <ArrowRight className="mr-2 h-3 w-3" />
-                      Add Leads
-                    </Button>
-                  </CardContent>
-                </Card>
+                <OutreachNextSteps result={activationResult} setup={setup} onOpen={(href) => router.push(href)} />
               )}
 
               <Card>
                 <CardContent className="pt-5 space-y-3">
-                  <p className="font-medium text-sm text-gray-900">Explore manually</p>
+                  <p className="font-medium text-sm text-gray-900">Look around</p>
                   <div className="space-y-2">
                     {[
                       { label: 'View Leads', href: '/dashboard/leads' },
-                      { label: 'Sequences', href: '/dashboard/sequences' },
-                      { label: 'AI Assistant', href: '/dashboard/ai' },
+                      { label: 'Email Outreach', href: '/dashboard/sequences' },
+                      { label: 'Write with AI', href: '/dashboard/ai' },
                     ].map(({ label, href }) => (
                       <button
                         key={href}
@@ -1017,7 +975,7 @@ export default function OnboardingPage() {
               <div>
                 <h3 className="text-xl font-semibold text-gray-900">All done!</h3>
                 <p className="text-sm text-gray-500 mt-1">
-                  I have everything I need. Click below to generate your custom growth plan.
+                  I have everything I need. Press the button to create your plan.
                 </p>
               </div>
               <Button
@@ -1034,7 +992,7 @@ export default function OnboardingPage() {
                 ) : (
                   <>
                     <Sparkles className="mr-2 h-4 w-4" />
-                    Generate My Growth Plan
+                    Create my plan
                   </>
                 )}
               </Button>
@@ -1142,7 +1100,7 @@ export default function OnboardingPage() {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm">Progress</CardTitle>
                   <CardDescription className="text-xs">
-                    Complete all sections to generate your plan
+                    Answer each part to get your plan
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2">
@@ -1180,7 +1138,7 @@ export default function OnboardingPage() {
               <Card className="bg-gray-50">
                 <CardContent className="pt-4">
                   <p className="text-xs text-gray-500 leading-relaxed">
-                    Your answers are used to generate a personalized acquisition plan with ICP definition, outreach strategy, and 30-day execution steps.
+                    We use your answers to write your plan: who to reach, where to find them, and what to do in the first 30 days.
                   </p>
                 </CardContent>
               </Card>

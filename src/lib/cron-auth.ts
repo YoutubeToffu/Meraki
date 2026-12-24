@@ -11,6 +11,12 @@ function isScheduler(request: Request): boolean {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
+// Whether due emails go out by themselves. Without a schedule and its key, someone has to press the button.
+export function isAutomaticSendingOn(): boolean {
+  if (process.env.HAS_SEND_SCHEDULE !== 'true' || !process.env.CRON_SECRET) return false
+  return !process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production'
+}
+
 export type ProcessorScope = { scheduler: true } | { scheduler: false; organizationId: string }
 
 // Who may run a background processor: the scheduler (every organization) or a

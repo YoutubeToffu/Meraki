@@ -82,31 +82,31 @@ const settingsSections = [
     id: 'profile',
     icon: User,
     title: 'Profile',
-    description: 'Identity and contact details',
+    description: 'Your name and contact details',
   },
   {
     id: 'organization',
     icon: Building,
     title: 'Organization',
-    description: 'Workspace branding and domain',
+    description: 'Business name, website and logo',
   },
   {
     id: 'email',
     icon: Mail,
     title: 'Email',
-    description: 'Sender defaults and signature',
+    description: 'Connect your email and set your signature',
   },
   {
     id: 'notifications',
     icon: Bell,
     title: 'Notifications',
-    description: 'Digest and alert frequency',
+    description: 'How often we email you',
   },
   {
     id: 'billing',
     icon: CreditCard,
     title: 'Billing',
-    description: 'Plan and usage snapshot',
+    description: 'Your plan',
   },
 ]
 
@@ -178,6 +178,12 @@ export default function SettingsPage() {
   const { toast } = useToast()
   const { update: updateSession } = useSession()
   const [activeSection, setActiveSection] = useState('profile')
+
+  // Lets other pages link straight to a section, such as ?section=email
+  useEffect(() => {
+    const section = new URLSearchParams(window.location.search).get('section')
+    if (section && settingsSections.some((s) => s.id === section)) setActiveSection(section)
+  }, [])
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const [avatarLoading, setAvatarLoading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -315,7 +321,7 @@ export default function SettingsPage() {
       await updateSession({ organizationName: data.name })
       toast({
         title: 'Organization updated',
-        description: 'Workspace settings were saved successfully.',
+        description: 'Your business settings were saved.',
       })
     },
     onError: (error: Error) => {
@@ -400,7 +406,7 @@ export default function SettingsPage() {
     <>
       <Header
         title="Settings"
-        description="Manage your account, workspace defaults, and usage visibility"
+        description="Your account, business details and email"
       />
 
       <div className="space-y-6 p-6">
@@ -412,7 +418,7 @@ export default function SettingsPage() {
                 Settings Areas
               </CardTitle>
               <CardDescription>
-                One place for user-level preferences and workspace defaults.
+                Pick what you want to change.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
@@ -622,13 +628,13 @@ export default function SettingsPage() {
                     <CardHeader>
                       <CardTitle>Organization Settings</CardTitle>
                       <CardDescription>
-                        Manage workspace branding, domain details, and shared account identity.
+                        Your business name, website and logo.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                       {!canManageOrganization && (
                         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                          Only workspace owners and admins can edit organization settings.
+                          Only the account owner or an admin can change this.
                         </div>
                       )}
 
@@ -696,20 +702,20 @@ export default function SettingsPage() {
                 {activeSection === 'email' && (
                   <Card>
                     <CardHeader>
-                      <CardTitle>Sending Provider (Resend)</CardTitle>
+                      <CardTitle>Connect your email</CardTitle>
                       <CardDescription>
-                        Emails from your workspace are sent with your own Resend account and from address.
+                        GrowZen AI sends your emails through a service called Resend, from your own address.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       {!canManageOrganization && (
                         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                          Only workspace owners and admins can change sending settings.
+                          Only the account owner or an admin can change this.
                         </div>
                       )}
                       {!emailConfigQuery.data?.configured && (
                         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                          Not configured. Sequences, campaigns and AI outreach will not send until you add a Resend API key and from address.
+                          Not connected yet, so no outreach emails can be sent. You need a Resend account, your own web domain confirmed in Resend, and the key Resend gives you.
                         </div>
                       )}
                       <div className="grid gap-4 md:grid-cols-2">
@@ -737,7 +743,7 @@ export default function SettingsPage() {
                           />
                         </div>
                         <div className="space-y-2 md:col-span-2">
-                          <label className="text-sm font-medium">Resend API Key</label>
+                          <label className="text-sm font-medium">Resend key (API key)</label>
                           <Input
                             type="password"
                             autoComplete="off"
@@ -753,7 +759,7 @@ export default function SettingsPage() {
                             }
                           />
                           <p className="text-xs text-muted-foreground">
-                            The from address must be on a domain verified in your Resend account. The key is stored encrypted and never shown again.
+                            Your “From Email” must use the domain you confirmed in Resend. We keep the key encrypted and never show it again.
                           </p>
                         </div>
                       </div>
@@ -936,7 +942,7 @@ export default function SettingsPage() {
                       <CardHeader>
                         <CardTitle>Current Plan</CardTitle>
                         <CardDescription>
-                          Billing is read-only for now. This view reflects the data currently stored in your workspace.
+                          This shows your current plan.
                         </CardDescription>
                       </CardHeader>
                       <CardContent>
@@ -944,7 +950,7 @@ export default function SettingsPage() {
                           <div>
                             <p className="text-lg font-semibold">{formatPlanName(organization.plan)} Plan</p>
                             <p className="text-sm text-muted-foreground">
-                              Workspace billing management is not connected yet.
+                              You cannot change your plan here yet.
                             </p>
                           </div>
                           <Link href="/dashboard/integrations">

@@ -2,6 +2,7 @@
 import { prisma } from '@/lib/prisma'
 import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 import OpenAI from 'openai'
+import { isAutomaticSendingOn } from '@/lib/cron-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +26,7 @@ export async function POST(_request: Request) {
 
     if (!onboarding?.generatedPlan) {
       return NextResponse.json(
-        { error: 'No growth plan found. Generate a plan first.' },
+        { error: 'Create your growth plan first.' },
         { status: 400 },
       )
     }
@@ -33,7 +34,7 @@ export async function POST(_request: Request) {
     if (onboarding.activatedAt) {
       return NextResponse.json(
         {
-          error: 'Agents already activated.',
+          error: 'Your emails are already written.',
           agents: onboarding.agentManifest,
         },
         { status: 409 },
@@ -50,7 +51,7 @@ export async function POST(_request: Request) {
     const targetCompanyProfile = answers.targetCompanyProfile ?? ''
     const corePain = answers.corePain ?? ''
     const pricing = answers.pricing ?? ''
-    const preferredChannels = answers.preferredChannels ?? 'email, LinkedIn'
+    const preferredChannels = answers.preferredChannels ?? 'email'
     const customerGoal = answers.customerGoal ?? ''
 
     // â”€â”€ GPT-4o: generate full agent suite config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -61,23 +62,24 @@ export async function POST(_request: Request) {
       messages: [
         {
           role: 'system',
-          content: `You are a B2B SaaS growth expert who builds autonomous customer acquisition systems.
+          content: `You help small and local businesses win customers by email.
 
-Given a company's growth plan and ICP data, generate a production-ready agent suite configuration.
+Given a business's growth plan and details, write an email campaign and a follow-up email series they can use.
+The people receiving these emails are the business's own leads: people who asked about its services, past customers, or other businesses it could serve. Adapt to whichever fits this business. Do not assume it is a software company.
 
 Return a valid JSON object with this exact shape:
 {
   "aiCampaign": {
     "name": "short campaign name (max 60 chars)",
     "goal": "Specific, measurable goal this campaign achieves (2-3 sentences)",
-    "context": "Full context paragraph the AI writer uses to craft each email. Include: what the product does, the core pain it solves, the ICP role, the unique value prop, and the desired CTA.",
+    "context": "Full context paragraph the AI writer uses to craft each email. Include: what the business offers, the problem it solves, who its best customers are, why people choose it, and what the reader should do next.",
     "targetAudience": "One-line description of who to target",
-    "tone": "founder-to-founder",
+    "tone": "friendly",
     "maxEmails": 6,
     "dailyLimit": 25
   },
   "sequence": {
-    "name": "nurture sequence name",
+    "name": "plain name for the email series, e.g. New enquiry follow-up",
     "description": "What this sequence achieves",
     "steps": [
       {
@@ -93,28 +95,29 @@ Return a valid JSON object with this exact shape:
   }
 }
 
-Sequence steps must follow this exact proven B2B cold outreach cadence:
-- Step 1 (day 0): Problem-led cold intro. Name their specific pain in sentence 1. One soft CTA (15-min call or reply).
-- Step 2 (day 3): Value-led follow-up. Lead with one concrete outcome/result your product delivers. Different angle from step 1.
-- Step 3 (day 7): Social proof or credibility angle. Reference customer type or outcome. Ask if they have this problem.
-- Step 4 (day 12): Alternative-angle email. Different hook â€” ROI, risk, or competitor angle. Still conversational.
-- Step 5 (day 18): Break-up email. Short (2 sentences). Polite close. Leaves door open.
+Write exactly 5 emails on this schedule:
+- Email 1 (day 0): Friendly introduction. Mention the problem the business solves in sentence 1. One easy next step (reply, call or book).
+- Email 2 (day 3): One concrete benefit the customer gets. Different angle from email 1.
+- Email 3 (day 7): Why people trust this business. Use only facts given to you; never invent reviews, numbers or customers.
+- Email 4 (day 12): A different reason to act, such as timing, season, cost of waiting or convenience.
+- Email 5 (day 18): Short goodbye (2 sentences). Polite, leaves the door open.
 
 Rules:
 - ALL email bodies must be plain text, 3-4 sentences MAX, no lists, no bullets, no HTML
-- Each subject line must be unique, curiosity-driven, under 50 chars â€” NO spam words
-- Use these personalisation tokens where natural: {{firstName}}, {{company}}, {{jobTitle}}
+- Use everyday words. No marketing or software jargon.
+- Each subject line must be unique, under 50 characters, with no spam words
+- You may use {{firstName}}. Use {{company}} and {{jobTitle}} only if this business sells to other businesses
 - The aiPrompt for each step should give the AI 1-2 specific personalisation instructions
-- Do NOT use generic filler. Make every line specific to the ICP pain and value prop.`,
+- Do NOT use generic filler. Make every line specific to this business and its customers.`,
         },
         {
           role: 'user',
           content: `COMPANY: ${companyName}
-PRODUCT: ${productDescription}
-CORE VALUE PROMISE: ${coreValuePromise}
-TARGET ROLE: ${targetRole}
-TARGET COMPANY PROFILE: ${targetCompanyProfile}
-CORE PAIN SOLVED: ${corePain}
+WHAT THEY OFFER: ${productDescription}
+WHAT CUSTOMERS GET: ${coreValuePromise}
+BEST CUSTOMERS: ${targetRole}
+MORE ABOUT THOSE CUSTOMERS: ${targetCompanyProfile}
+PROBLEM SOLVED: ${corePain}
 PRICING: ${pricing}
 PREFERRED CHANNELS: ${preferredChannels}
 CUSTOMER GOAL: ${customerGoal}
@@ -154,7 +157,7 @@ ${plan.slice(0, 3500)}`,
       config = JSON.parse(completion.choices[0].message.content ?? '{}')
     } catch {
       return NextResponse.json(
-        { error: 'Failed to parse agent configuration from AI. Please try again.' },
+        { error: 'The AI reply could not be read. Please try again.' },
         { status: 500 },
       )
     }
@@ -163,7 +166,7 @@ ${plan.slice(0, 3500)}`,
 
     if (!campaignConfig?.goal || !sequenceConfig?.steps?.length) {
       return NextResponse.json(
-        { error: 'Incomplete agent configuration returned. Please try again.' },
+        { error: 'The AI reply was incomplete. Please try again.' },
         { status: 500 },
       )
     }
@@ -175,7 +178,7 @@ ${plan.slice(0, 3500)}`,
         goal: campaignConfig.goal,
         context: campaignConfig.context,
         targetAudience: campaignConfig.targetAudience,
-        tone: campaignConfig.tone ?? 'founder-to-founder',
+        tone: campaignConfig.tone ?? 'friendly',
         maxEmails: Math.min(Math.max(campaignConfig.maxEmails ?? 6, 1), 15),
         dailyLimit: Math.min(Math.max(campaignConfig.dailyLimit ?? 25, 1), 200),
         sendWindowStart: 9,
@@ -244,7 +247,7 @@ ${plan.slice(0, 3500)}`,
     })
 
     return NextResponse.json({
-      message: 'Agent suite activated successfully',
+      message: 'Your emails are written',
       agents: {
         aiCampaign: { id: aiCampaign.id, name: aiCampaign.name },
         sequence: { id: sequence.id, name: sequence.name, steps: sequenceConfig.steps.length },
@@ -255,7 +258,7 @@ ${plan.slice(0, 3500)}`,
       return handleAuthError(error)
     } catch {}
     console.error('[activate] Error:', error)
-    return NextResponse.json({ error: 'Failed to activate agents' }, { status: 500 })
+    return NextResponse.json({ error: 'We could not write your emails. Please try again.' }, { status: 500 })
   }
 }
 
@@ -270,14 +273,31 @@ export async function GET(_request: Request) {
       select: { activatedAt: true, agentManifest: true },
     })
 
+    // What still has to happen before any email goes out
+    const sequenceId = (onboarding?.agentManifest as { sequenceId?: string } | null)?.sequenceId
+    const [emailConfig, leadCount, enrolledCount] = await Promise.all([
+      prisma.emailConfig.findUnique({ where: { organizationId: orgId }, select: { id: true } }),
+      prisma.lead.count({ where: { organizationId: orgId } }),
+      sequenceId
+        ? prisma.sequenceEnrollment.count({ where: { sequenceId, sequence: { organizationId: orgId } } })
+        : 0,
+    ])
+    const setup = {
+      emailConnected: !!emailConfig,
+      leadCount,
+      enrolledCount,
+      automaticSending: isAutomaticSendingOn(),
+    }
+
     if (!onboarding) {
-      return NextResponse.json({ activated: false, agents: null })
+      return NextResponse.json({ activated: false, agents: null, setup })
     }
 
     return NextResponse.json({
       activated: !!onboarding.activatedAt,
       activatedAt: onboarding.activatedAt,
       agents: onboarding.agentManifest,
+      setup,
     })
   } catch (error) {
     try {

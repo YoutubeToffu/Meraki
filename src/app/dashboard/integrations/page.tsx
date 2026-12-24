@@ -44,6 +44,7 @@ function IntegrationsContent() {
     }
     if (error) {
       const messages: Record<string, string> = {
+        not_available: 'This connection is not available yet.',
         linkedin_denied: 'LinkedIn connection was denied.',
         no_code: 'No authorization code received.',
         token_exchange: 'Failed to exchange token. Check your app credentials.',
@@ -237,8 +238,8 @@ function IntegrationsContent() {
           <CardContent className="flex items-start gap-3 p-4">
             <AlertCircle className="h-4 w-4 text-yellow-600 shrink-0 mt-0.5" />
             <div className="text-sm text-yellow-800">
-              <p className="font-medium">LinkedIn API Note</p>
-              <p className="mt-0.5 text-xs">LinkedIn restricts automated messaging to Marketing Developer Platform partners. The LinkedIn connection enables OAuth and profile data. For outreach, GrowZen AI tracks your activity manually — log it under Leads → LinkedIn activity after taking action.</p>
+              <p className="font-medium">About LinkedIn</p>
+              <p className="mt-0.5 text-xs">LinkedIn does not let apps send messages for you. Send them on LinkedIn yourself, then note them under Leads → LinkedIn activity so you can keep track.</p>
             </div>
           </CardContent>
         </Card>

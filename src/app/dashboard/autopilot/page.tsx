@@ -43,7 +43,7 @@ const toneOptions = [
   { value: 'casual', label: 'Casual' },
   { value: 'friendly', label: 'Friendly' },
   { value: 'formal', label: 'Formal' },
-  { value: 'founder-to-founder', label: 'Founder-to-Founder' },
+  { value: 'founder-to-founder', label: 'Owner to owner' },
   { value: 'recruiter', label: 'Recruiter' },
   { value: 'executive', label: 'Executive' },
 ]
@@ -179,7 +179,16 @@ export default function AutopilotPage() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['autopilot-campaigns'] })
       queryClient.invalidateQueries({ queryKey: ['agent-logs'] })
-      toast({ title: data.message })
+      const blocked = data.details?.some((d: { action: string }) => d.action === 'email_not_configured')
+      if (blocked) {
+        toast({
+          title: 'No emails were sent',
+          description: 'Connect your email first in Settings → Email.',
+          variant: 'destructive',
+        })
+        return
+      }
+      toast({ title: data.message || 'Done' })
     },
     onError: (err: Error) => {
       toast({ title: 'Error', description: err.message, variant: 'destructive' })
@@ -236,7 +245,7 @@ export default function AutopilotPage() {
               <Bot className="h-7 w-7 text-purple-600" /> AI Autopilot
             </h1>
             <p className="text-sm text-gray-500 mt-1">
-              Tell AI your goal — it handles everything: picks leads, writes emails, follows up, adapts, and stops when done.
+              Tell the AI your goal and choose your leads. It writes each email and follow-up, and stops when someone replies.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -246,7 +255,7 @@ export default function AutopilotPage() {
               disabled={processMutation.isPending}
             >
               {processMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Zap className="mr-2 h-4 w-4" />}
-              Run Now
+              Send due emails
             </Button>
             <Button onClick={() => setShowWizard(true)}>
               <Plus className="mr-2 h-4 w-4" /> New Autopilot
@@ -343,7 +352,7 @@ export default function AutopilotPage() {
                     <Input
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. VP HR Outreach Q2"
+                      placeholder="e.g. Spring catering enquiries"
                     />
                   </div>
                   <div>
@@ -397,7 +406,7 @@ export default function AutopilotPage() {
                       className="w-full min-h-[80px] rounded-md border bg-white px-3 py-2 text-sm"
                       value={goal}
                       onChange={(e) => setGoal(e.target.value)}
-                      placeholder="e.g. Book demo calls with VP-level HR leaders at mid-market companies (500-5000 employees) to show them our AI recruiting platform that reduces time-to-hire by 40%"
+                      placeholder="e.g. Get local offices to book a free tasting for our catering menu"
                     />
                   </div>
                   <div>
@@ -406,7 +415,7 @@ export default function AutopilotPage() {
                       className="w-full min-h-[100px] rounded-md border bg-white px-3 py-2 text-sm"
                       value={context}
                       onChange={(e) => setContext(e.target.value)}
-                      placeholder="e.g. We are TalentPro, an AI-powered recruiting platform. Our key benefits: 40% faster time-to-hire, AI resume screening, automated interview scheduling, diversity-focused sourcing. We serve companies with 500-5000 employees. Pricing starts at $499/mo. We have case studies from Acme Corp (reduced hiring costs by 60%) and TechFlow (hired 50 engineers in 3 months)."
+                      placeholder="e.g. We are Rosa Bakery, a family bakery in Springfield. We deliver breakfast and lunch platters to offices, bake everything the same morning and can cater for 5 to 200 people."
                     />
                   </div>
                   <div>
@@ -415,7 +424,7 @@ export default function AutopilotPage() {
                       className="w-full min-h-[60px] rounded-md border bg-white px-3 py-2 text-sm"
                       value={targetAudience}
                       onChange={(e) => setTargetAudience(e.target.value)}
-                      placeholder="e.g. VP of HR, CHRO, Head of Talent Acquisition at mid-market SaaS companies in the US"
+                      placeholder="e.g. Office managers within 10 miles who order lunch for their team"
                     />
                   </div>
                 </div>
@@ -537,7 +546,7 @@ export default function AutopilotPage() {
 
                   <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800">
                     <Sparkles className="inline h-4 w-4 mr-1" />
-                    Once launched, AI will autonomously email your leads, adapt follow-ups based on engagement, and stop when it gets a reply or exhausts attempts. You can pause or stop anytime.
+                    The AI writes an email for each lead, follows up, and stops when they reply or reach the email limit. Your email must be connected in Settings first. You can pause at any time.
                   </div>
                 </div>
               )}
@@ -636,20 +645,20 @@ export default function AutopilotPage() {
                   </p>
                   <Button size="sm" className="ml-auto shrink-0 bg-orange-600 hover:bg-orange-700" onClick={() => processMutation.mutate()} disabled={processMutation.isPending}>
                     {processMutation.isPending ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Zap className="mr-1 h-3 w-3" />}
-                    Run Now
+                    Send due emails
                   </Button>
                 </div>
               )}
               {processMutation.isPending && (
                 <div className="flex items-center gap-3 rounded-lg border border-purple-200 bg-purple-50 px-4 py-3 animate-pulse">
                   <Brain className="h-4 w-4 text-purple-600 animate-pulse" />
-                  <p className="text-sm text-purple-700 font-medium">AI agents are running — processing leads and sending emails…</p>
+                  <p className="text-sm text-purple-700 font-medium">Checking your leads and sending any emails that are due…</p>
                 </div>
               )}
               <div>
                 <h3 className="text-sm font-semibold text-gray-700 mb-2">Recent Actions</h3>
                 {(!logsData?.recent || logsData.recent.length === 0) ? (
-                  <Card><CardContent className="py-10 text-center text-sm text-gray-400">No agent actions yet. Run your first campaign.</CardContent></Card>
+                  <Card><CardContent className="py-10 text-center text-sm text-gray-400">Nothing yet. Emails and replies will show up here.</CardContent></Card>
                 ) : (
                   <div className="space-y-1">
                     {logsData.recent.map((a: any) => <ActivityRow key={a.id} activity={a} />)}
@@ -695,7 +704,7 @@ export default function AutopilotPage() {
               <Bot className="h-16 w-16 text-gray-300 mb-4" />
               <h3 className="text-lg font-semibold text-gray-600">No AI Autopilot campaigns yet</h3>
               <p className="text-sm text-gray-400 mt-1 max-w-md text-center">
-                Launch your first autonomous campaign. Tell AI your goal and context — it handles everything else.
+                Tell the AI your goal and a little about your business, then choose who to email.
               </p>
               <Button className="mt-4" onClick={() => setShowWizard(true)}>
                 <Plus className="mr-2 h-4 w-4" /> Launch First Autopilot
@@ -706,6 +715,7 @@ export default function AutopilotPage() {
           <div className="space-y-4">
             {campaigns.map((campaign) => {
               const sc = statusColors[campaign.status] || statusColors.ACTIVE
+              const isEmpty = campaign.stats.totalLeads === 0
               const openRate = campaign.stats.totalSent > 0
                 ? Math.round((campaign.stats.totalOpened / campaign.stats.totalSent) * 100)
                 : 0
@@ -728,11 +738,17 @@ export default function AutopilotPage() {
                             <p className="text-xs text-gray-500 max-w-md truncate">{campaign.goal}</p>
                           </div>
                         </div>
-                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${sc.bg} ${sc.text}`}>
-                          {campaign.status === 'ACTIVE' && <span className="mr-1 h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />}
-                          {sc.label}
+                        <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${isEmpty ? 'bg-gray-100 text-gray-600' : `${sc.bg} ${sc.text}`}`}>
+                          {campaign.status === 'ACTIVE' && !isEmpty && <span className="mr-1 h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />}
+                          {isEmpty ? 'No leads' : sc.label}
                         </span>
                       </div>
+
+                      {isEmpty && (
+                        <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                          This Autopilot has no leads, so it is not sending anything. Add your leads, then press New Autopilot to choose who to email.
+                        </p>
+                      )}
 
                       {/* Stats grid */}
                       <div className="grid grid-cols-2 gap-4 mb-4 sm:grid-cols-3 md:grid-cols-5">
