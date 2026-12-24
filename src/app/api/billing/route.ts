@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
-import { isCheckoutOpen, isRunning } from '@/lib/billing'
+import { isCheckoutOpen, isRunning, refreshSubscription } from '@/lib/billing'
 import { plannerRoute } from '@/lib/planner/http'
 import { PlannerError } from '@/lib/planner/service'
 
@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic'
 // GET /api/billing - The plan and subscription of this workspace
 export async function GET() {
   return plannerRoute(async ({ organizationId, role }) => {
+    await refreshSubscription(organizationId)
     const organization = await prisma.organization.findUniqueOrThrow({
       where: { id: organizationId },
       select: { plan: true, plannerAccount: true },

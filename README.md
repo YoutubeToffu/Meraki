@@ -268,8 +268,8 @@ STRIPE_SECRET_KEY="sk_test_..."
 STRIPE_WEBHOOK_SECRET="whsec_..."
 ```
 In Stripe, add a webhook to `https://YOUR_APP_URL/api/billing/webhook` for `checkout.session.completed` and
-`customer.subscription.created`, `.updated` and `.deleted`, and turn on the customer portal.
-With a live key, checkout stays closed until approved posts go out by themselves.
+`customer.subscription.created`, `.updated` and `.deleted`.
+A test key works without the webhook, so it can be tried on a preview site. With a live key, checkout stays closed until approved posts go out by themselves.
 
 "Continue with Google" shows only with `GOOGLE_SIGN_IN="true"`. First add
 `https://YOUR_APP_URL/api/auth/callback/google` as a redirect URI of the Google app in `GOOGLE_CLIENT_ID`.

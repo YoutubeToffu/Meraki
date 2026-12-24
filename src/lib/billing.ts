@@ -1,3 +1,4 @@
+import { headers } from 'next/headers'
 import Stripe from 'stripe'
 import type { PlannerAccount } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
@@ -14,10 +15,17 @@ const getStripe = () => new Stripe(key())
 
 const isTestKey = () => /^(sk|rk)_test_/.test(key())
 
+// Where Stripe sends people back to. Preview sites share the live site's settings, so they use their own address.
+function siteUrl(): string {
+  const host = headers().get('host')
+  return process.env.VERCEL_ENV === 'preview' && host ? `https://${host}` : APP_URL
+}
+
+// Test keys need no webhook: a preview site behind a sign-in cannot receive one.
 // Real cards are charged only once posts go out by themselves, because that is what people pay for.
 export function isCheckoutOpen(): boolean {
-  if (!key() || !process.env.STRIPE_WEBHOOK_SECRET) return false
-  return isTestKey() || isAutomaticPublishingOn()
+  if (!key()) return false
+  return isTestKey() || (!!process.env.STRIPE_WEBHOOK_SECRET && isAutomaticPublishingOn())
 }
 
 // Stripe keeps retrying a failed card while past_due, so the plan stays on until it gives up.
@@ -71,20 +79,38 @@ export async function startCheckout(organizationId: string, email: string): Prom
       },
     ],
     subscription_data: { metadata: { organizationId } },
-    success_url: `${APP_URL}/dashboard/planner?checkout={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${APP_URL}/dashboard/planner`,
+    success_url: `${siteUrl()}/dashboard/planner?checkout={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${siteUrl()}/dashboard/planner`,
   })
   if (!session.url) throw new Error('Stripe did not return a checkout address')
   return session.url
+}
+
+// What customers can do on Stripe's page. Kept in code, so a new Stripe account needs no setup for it.
+async function portalSettings(stripe: Stripe): Promise<string> {
+  const saved = await stripe.billingPortal.configurations.list({ active: true, limit: 100 })
+  const ours = saved.data.find((c) => c.metadata?.app === 'growzen-planner')
+  if (ours) return ours.id
+  const created = await stripe.billingPortal.configurations.create({
+    metadata: { app: 'growzen-planner' },
+    features: {
+      invoice_history: { enabled: true },
+      payment_method_update: { enabled: true },
+      subscription_cancel: { enabled: true, mode: 'at_period_end' },
+    },
+  })
+  return created.id
 }
 
 // Stripe's own page for changing the card, seeing invoices and cancelling.
 export async function openPortal(organizationId: string): Promise<string> {
   const account = await prisma.plannerAccount.findUnique({ where: { organizationId } })
   if (!key() || !account?.stripeCustomerId) throw new PlannerError('There is no subscription to manage yet.', 404)
-  const session = await getStripe().billingPortal.sessions.create({
+  const stripe = getStripe()
+  const session = await stripe.billingPortal.sessions.create({
     customer: account.stripeCustomerId,
-    return_url: `${APP_URL}/dashboard/billing`,
+    configuration: await portalSettings(stripe),
+    return_url: `${siteUrl()}/dashboard/billing`,
   })
   return session.url
 }
@@ -132,6 +158,18 @@ export async function finishCheckout(organizationId: string, sessionId: string) 
     throw new PlannerError('We could not find that payment.', 404)
   }
   await syncSubscription(subscription)
+}
+
+// Catches up with changes Stripe could not tell us about, whenever someone opens Billing.
+export async function refreshSubscription(organizationId: string) {
+  if (!key()) return
+  const account = await prisma.plannerAccount.findUnique({ where: { organizationId } })
+  if (!account?.stripeSubscriptionId) return
+  try {
+    await syncSubscription(account.stripeSubscriptionId)
+  } catch (err) {
+    console.error('Could not refresh the subscription from Stripe:', err)
+  }
 }
 
 export async function handleStripeEvent(body: string, signature: string) {
