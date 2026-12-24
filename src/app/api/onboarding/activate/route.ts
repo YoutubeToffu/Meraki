@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 import OpenAI from 'openai'
 import { isAutomaticSendingOn } from '@/lib/cron-auth'
+import { getOrgMailer } from '@/lib/email-config'
 
 export const dynamic = 'force-dynamic'
 
@@ -275,15 +276,15 @@ export async function GET(_request: Request) {
 
     // What still has to happen before any email goes out
     const sequenceId = (onboarding?.agentManifest as { sequenceId?: string } | null)?.sequenceId
-    const [emailConfig, leadCount, enrolledCount] = await Promise.all([
-      prisma.emailConfig.findUnique({ where: { organizationId: orgId }, select: { id: true } }),
+    const [mailer, leadCount, enrolledCount] = await Promise.all([
+      getOrgMailer(orgId),
       prisma.lead.count({ where: { organizationId: orgId } }),
       sequenceId
         ? prisma.sequenceEnrollment.count({ where: { sequenceId, sequence: { organizationId: orgId } } })
         : 0,
     ])
     const setup = {
-      emailConnected: !!emailConfig,
+      emailConnected: !!mailer,
       leadCount,
       enrolledCount,
       automaticSending: isAutomaticSendingOn(),

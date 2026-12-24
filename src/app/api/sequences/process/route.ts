@@ -1,7 +1,7 @@
 ﻿import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import OpenAI from 'openai'
-import { getOrgMailer, EMAIL_NOT_CONFIGURED_MESSAGE, type OrgMailer } from '@/lib/email-config'
+import { getOrgMailer, DAILY_LIMIT_MESSAGE, EMAIL_NOT_CONFIGURED_MESSAGE, type OrgMailer } from '@/lib/email-config'
 import { getProcessorScope } from '@/lib/cron-auth'
 import { shuffle } from '@/lib/utils'
 
@@ -301,6 +301,17 @@ async function processSequences(organizationId: string, deadline = Date.now() + 
             data: { lockedAt: null },
           })
           details.push({ enrollmentId: enrollment.id, action: 'email_not_configured', error: EMAIL_NOT_CONFIGURED_MESSAGE })
+          skipped++
+          continue
+        }
+
+        // Stop before writing an AI email that could not be sent today
+        if ((await mailer.remainingToday()) === 0) {
+          await prisma.sequenceEnrollment.update({
+            where: { id: enrollment.id },
+            data: { lockedAt: null, nextStepAt: new Date(now.getTime() + RETRY_DELAY_MS) },
+          })
+          details.push({ enrollmentId: enrollment.id, action: 'throttled', error: DAILY_LIMIT_MESSAGE })
           skipped++
           continue
         }

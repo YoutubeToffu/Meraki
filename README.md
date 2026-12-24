@@ -280,6 +280,12 @@ Optional: `META_GRAPH_VERSION` (default `v25.0`), `LINKEDIN_API_VERSION` (defaul
 Before approval, each platform lets the developer app's own admins/testers connect, so you can test with your own accounts.
 WordPress and Medium still connect with an API token (Accounts → "Connect with an API token").
 
+### Connect Gmail (outreach sending)
+
+Set `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET` from a Google Cloud OAuth client (type: Web application) with the Gmail API enabled.
+Redirect address: `https://<site>/api/gmail/callback`, one per site. Scope: `gmail.send`, which Google must verify before more than 100 people can connect.
+The Connect Gmail button stays hidden until both are set. Each organization can send 50 emails per 24 hours through Gmail (`src/lib/gmail.ts`).
+
 ## Deployment
 
 ### Vercel (Recommended)

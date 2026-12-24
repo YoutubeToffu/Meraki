@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useToast } from '@/components/ui/use-toast'
+import { GmailCard } from '@/components/settings/gmail-card'
 import {
   Bell,
   Building,
@@ -75,6 +76,14 @@ type OrganizationFormState = {
   name: string
   domain: string
   logo: string
+}
+
+// Shown when Google sends the person back without a connection
+const gmailProblems: Record<string, string> = {
+  denied: 'Gmail was not connected because access was not allowed.',
+  missing_permission: 'Gmail was not connected. Please try again and tick the box that lets GrowZen AI send email for you.',
+  forbidden: 'Only the account owner or an admin can connect Gmail.',
+  unavailable: 'Connect Gmail is not available yet.',
 }
 
 const settingsSections = [
@@ -179,10 +188,18 @@ export default function SettingsPage() {
   const { update: updateSession } = useSession()
   const [activeSection, setActiveSection] = useState('profile')
 
+  const [gmailProblem, setGmailProblem] = useState<string | null>(null)
+
   // Lets other pages link straight to a section, such as ?section=email
   useEffect(() => {
     const section = new URLSearchParams(window.location.search).get('section')
     if (section && settingsSections.some((s) => s.id === section)) setActiveSection(section)
+
+    // Result of the trip to Google
+    const gmail = new URLSearchParams(window.location.search).get('gmail')
+    if (!gmail) return
+    if (gmail !== 'connected') setGmailProblem(gmailProblems[gmail] ?? 'Something went wrong. Please try again.')
+    window.history.replaceState(null, '', '/dashboard/settings?section=email')
   }, [])
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const [avatarLoading, setAvatarLoading] = useState(false)
@@ -339,6 +356,7 @@ export default function SettingsPage() {
       fetchJson<{
         configured: boolean
         config: { fromEmail: string; fromName: string | null; apiKeyLast4: string } | null
+        gmail: { available: boolean; connected: boolean; expired: boolean; email: string | null }
       }>('/api/settings/email'),
   })
   const [sendingForm, setSendingForm] = useState({ fromEmail: '', fromName: '', apiKey: '' })
@@ -699,12 +717,22 @@ export default function SettingsPage() {
                   </Card>
                 )}
 
-                {activeSection === 'email' && (
+                {activeSection === 'email' && emailConfigQuery.data && (
+                  <GmailCard
+                    gmail={emailConfigQuery.data.gmail}
+                    problem={gmailProblem}
+                    canManage={canManageOrganization}
+                    onSendTest={() => sendingTestMutation.mutate()}
+                    isSendingTest={sendingTestMutation.isPending}
+                  />
+                )}
+
+                {activeSection === 'email' && !emailConfigQuery.data?.gmail.connected && (
                   <Card>
                     <CardHeader>
-                      <CardTitle>Connect your email</CardTitle>
+                      <CardTitle>{emailConfigQuery.data?.gmail.available ? 'Or use Resend (advanced)' : 'Connect your email'}</CardTitle>
                       <CardDescription>
-                        GrowZen AI sends your emails through a service called Resend, from your own address.
+                        Sends from your own web domain through a service called Resend. Resend only allows emails to people who agreed to hear from you.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -713,7 +741,7 @@ export default function SettingsPage() {
                           Only the account owner or an admin can change this.
                         </div>
                       )}
-                      {!emailConfigQuery.data?.configured && (
+                      {emailConfigQuery.data && !emailConfigQuery.data.configured && !emailConfigQuery.data.gmail.available && (
                         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                           Not connected yet, so no outreach emails can be sent. You need a Resend account, your own web domain confirmed in Resend, and the key Resend gives you.
                         </div>

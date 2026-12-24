@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import prisma from '@/lib/prisma'
 import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
+import { getGmailStatus } from '@/lib/gmail'
 import {
   encryptSecret,
   getOrgMailer,
@@ -39,8 +40,7 @@ export async function GET() {
     })
 
     return NextResponse.json({
-      configured: Boolean(config),
-      config,
+      data: { configured: Boolean(config), config, gmail: await getGmailStatus(organizationId) },
     })
   } catch (error) {
     try { return handleAuthError(error) } catch {}
@@ -123,7 +123,7 @@ export async function POST() {
 
     const mailer = await getOrgMailer(user.organizationId)
     if (!mailer) {
-      return NextResponse.json({ error: 'Email sending is not configured' }, { status: 400 })
+      return NextResponse.json({ error: 'Connect your email first.' }, { status: 400 })
     }
 
     const { error } = await mailer.client.emails.send({

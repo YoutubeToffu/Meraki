@@ -290,11 +290,11 @@ export default function SequencesPage() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['sequences'] })
-      const blocked = data.details?.some((d: { action: string }) => d.action === 'email_not_configured')
-      if (blocked) {
+      const problem = !data.emailed && data.details?.find((d: { error?: string }) => d.error)?.error
+      if (problem) {
         toast({
           title: 'No emails were sent',
-          description: 'Connect your email first in Settings → Email.',
+          description: problem,
           variant: 'destructive',
         })
         return

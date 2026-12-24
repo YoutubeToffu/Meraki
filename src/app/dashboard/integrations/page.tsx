@@ -28,6 +28,7 @@ const INTEGRATION_META: Record<string, { icon: any; color: string }> = {
 
 const CONNECT_URLS: Record<string, string> = {
   LINKEDIN: '/api/integrations/linkedin/connect',
+  GMAIL: '/dashboard/settings?section=email',
 }
 
 function IntegrationsContent() {

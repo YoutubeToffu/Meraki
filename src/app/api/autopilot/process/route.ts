@@ -1,7 +1,7 @@
 ﻿import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import OpenAI from 'openai'
-import { getOrgMailer, EMAIL_NOT_CONFIGURED_MESSAGE } from '@/lib/email-config'
+import { getOrgMailer, DAILY_LIMIT_MESSAGE, EMAIL_NOT_CONFIGURED_MESSAGE } from '@/lib/email-config'
 import { getProcessorScope } from '@/lib/cron-auth'
 import { shuffle } from '@/lib/utils'
 
@@ -83,7 +83,13 @@ export async function POST(request: Request) {
       })
       if (todaySent >= campaign.dailyLimit) continue
 
-      let remainingToday = campaign.dailyLimit - todaySent
+      const mailboxRemaining = await mailer.remainingToday()
+      if (mailboxRemaining === 0) {
+        details.push({ campaignId: campaign.id, outreachId: '', action: 'throttled', error: DAILY_LIMIT_MESSAGE })
+        continue
+      }
+
+      let remainingToday = Math.min(campaign.dailyLimit - todaySent, mailboxRemaining ?? Infinity)
 
       // Get due outreaches for this campaign
       const outreaches = await prisma.aiOutreach.findMany({

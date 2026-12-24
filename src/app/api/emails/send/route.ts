@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import prisma from '@/lib/prisma'
 import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
-import { getOrgMailer, EMAIL_NOT_CONFIGURED_MESSAGE } from '@/lib/email-config'
+import { getOrgMailer, dailyLimitProblem, EMAIL_NOT_CONFIGURED_MESSAGE } from '@/lib/email-config'
 import { canEmailLead, withUnsubscribe, DO_NOT_CONTACT_MESSAGE } from '@/lib/outreach-email'
 
 export const dynamic = 'force-dynamic'
@@ -49,6 +49,8 @@ export async function POST(request: Request) {
     if (!mailer) {
       return NextResponse.json({ error: EMAIL_NOT_CONFIGURED_MESSAGE }, { status: 400 })
     }
+    const limitProblem = await dailyLimitProblem(mailer, recipients.length)
+    if (limitProblem) return NextResponse.json({ error: limitProblem }, { status: 400 })
     const results: { leadId: string; success: boolean; error?: string }[] = []
 
     for (const lead of recipients) {
