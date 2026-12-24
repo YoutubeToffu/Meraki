@@ -140,6 +140,10 @@ export default function RegisterPage() {
                 'Create account'
               )}
             </Button>
+            <p className="text-center text-xs text-gray-500">
+              See how we handle your information in our{' '}
+              <Link href="/privacy" className="underline underline-offset-2 hover:text-gray-700">Privacy Policy</Link>.
+            </p>
           </form>
           <p className="mt-4 text-center text-sm text-gray-500">
             Already have an account?{' '}

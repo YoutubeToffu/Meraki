@@ -60,7 +60,7 @@ export function SiteFooter() {
             </ul>
           </div>
         </div>
-        <div className={s.copyright}><span>&copy; {new Date().getFullYear()} GrowZen AI. All rights reserved.</span><span>Grow smarter. Grow faster.</span></div>
+        <div className={s.copyright}><span>&copy; {new Date().getFullYear()} GrowZen AI. All rights reserved.</span><Link href="/privacy">Privacy Policy</Link><span>Grow smarter. Grow faster.</span></div>
       </div>
     </footer>
   )

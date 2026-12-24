@@ -62,7 +62,7 @@ export function ConsultationForm({ plan }: { plan?: string }) {
       <button type="submit" disabled={status === 'sending'} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-blue-500 px-6 py-4 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-60">
         {status === 'sending' ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending...</> : <>Book a Call <ArrowRight className="h-4 w-4" /></>}
       </button>
-      <p className="text-xs leading-5 text-slate-500">By submitting, you agree that we may contact you about your inquiry.</p>
+      <p className="text-xs leading-5 text-slate-500">By submitting, you agree that we may contact you about your inquiry. See our <a href="/privacy" className="underline underline-offset-2 hover:text-slate-300">Privacy Policy</a>.</p>
     </form>
   )
 }

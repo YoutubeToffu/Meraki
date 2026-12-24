@@ -97,7 +97,10 @@ export function GmailCard({ gmail, problem, canManage, onSendTest, isSendingTest
         )}
         <p className="text-xs text-gray-500">
           GrowZen AI can send emails for you, but it cannot read your inbox. It sends up to 50 emails a day, which helps
-          keep your address out of spam folders.
+          keep your address out of spam folders.{' '}
+          <a href="/privacy#google" target="_blank" className="underline underline-offset-2 hover:text-gray-700">
+            How we handle Gmail data
+          </a>
         </p>
       </CardContent>
     </Card>
