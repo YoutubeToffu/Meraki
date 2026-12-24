@@ -109,6 +109,14 @@ updated. If client generation fails with a Windows `EPERM` error on the query
 engine DLL, stop the development server, run `npm run db:generate`, then restart
 the server.
 
+### Scheduled processing
+
+`vercel.json` runs sequences, AI Autopilot, and due social posts every 15 minutes
+(the shortest interval on Vercel's Hobby plan). Set `CRON_SECRET` to a random
+string of at least 16 letters and numbers for the Production environment only,
+then redeploy. Without it, scheduled runs are rejected, and work runs only when
+a signed-in user starts it for their own organization.
+
 ### Content Intelligence feeds
 
 In Content Intelligence > Sources, add an RSS/Atom URL, a category, and optional
@@ -365,5 +373,5 @@ Posts are created under **Dashboard > Social**, must be approved by the workspac
 
 - After pulling: stop the dev server, run `npx prisma generate` and `npm run db:push`.
 - Env: `CRON_SECRET` (scheduler auth), `ENCRYPTION_KEY` (token encryption), `OPENAI_API_KEY` (AI drafting), `NEXT_PUBLIC_APP_URL`.
-- Schedule `GET /api/social/process` every few minutes with header `Authorization: Bearer <CRON_SECRET>`.
+- Due posts are published by the schedule in `vercel.json` (see Scheduled processing).
 - Accounts are connected by pasted access token (no OAuth yet). YouTube is unsupported, Instagram is image-only, TikTok needs a video URL.
