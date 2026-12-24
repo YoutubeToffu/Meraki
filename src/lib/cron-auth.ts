@@ -1,0 +1,23 @@
+import { timingSafeEqual } from 'crypto'
+import { getSession } from '@/lib/auth-helpers'
+
+// Vercel also runs schedules on preview deployments, which can share production data and keys.
+function isScheduler(request: Request): boolean {
+  const secret = process.env.CRON_SECRET
+  if (!secret) return false
+  if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') return false
+  const a = Buffer.from(request.headers.get('authorization') || '')
+  const b = Buffer.from(`Bearer ${secret}`)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+export type ProcessorScope = { scheduler: true } | { scheduler: false; organizationId: string }
+
+// Who may run a background processor: the scheduler (every organization) or a
+// signed-in user (their own organization only). Returns null for anyone else.
+export async function getProcessorScope(request: Request): Promise<ProcessorScope | null> {
+  if (isScheduler(request)) return { scheduler: true }
+  const session = await getSession()
+  const organizationId = (session?.user as { organizationId?: string } | undefined)?.organizationId
+  return organizationId ? { scheduler: false, organizationId } : null
+}

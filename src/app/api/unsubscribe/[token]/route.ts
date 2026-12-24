@@ -35,7 +35,7 @@ export async function GET(
     // Mark lead as unsubscribed
     await prisma.lead.update({
       where: { id: email.leadId },
-      data: { status: 'UNSUBSCRIBED' },
+      data: { status: 'UNSUBSCRIBED', doNotContact: true },
     })
 
     // Pause all active sequence enrollments for this lead

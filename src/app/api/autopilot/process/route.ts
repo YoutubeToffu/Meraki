@@ -2,32 +2,32 @@
 import { prisma } from '@/lib/prisma'
 import OpenAI from 'openai'
 import { getOrgMailer, EMAIL_NOT_CONFIGURED_MESSAGE } from '@/lib/email-config'
+import { getProcessorScope } from '@/lib/cron-auth'
+import { shuffle } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 300
+
+const RUN_BUDGET_MS = 240 * 1000 // stop early enough to finish cleanly
+const RETRY_DELAY_MS = 60 * 60 * 1000 // a failed attempt waits before the next try
 
 // Created on use so the build does not need OPENAI_API_KEY
 const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 
 // POST /api/autopilot/process â€” The AI Brain
-// Processes all active AI campaigns autonomously.
-// Called via cron or manually.
+// The scheduler (CRON_SECRET) runs every organization's campaigns; a signed-in user runs their own.
 export async function POST(request: Request) {
   try {
-    const cronSecret = process.env.CRON_SECRET
-    const authHeader = request.headers.get('authorization')
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-      const { getRequiredSession } = await import('@/lib/auth-helpers')
-      try { await getRequiredSession() } catch {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-      }
-    }
+    const scope = await getProcessorScope(request)
+    if (!scope) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+    const deadline = Date.now() + RUN_BUDGET_MS
     const now = new Date()
 
     // Get all active AI campaigns
     const campaigns = await prisma.aiCampaign.findMany({
-      where: { status: 'ACTIVE' },
+      where: { status: 'ACTIVE', ...(scope.scheduler ? {} : { organizationId: scope.organizationId }) },
     })
 
     if (campaigns.length === 0) {
@@ -40,7 +40,8 @@ export async function POST(request: Request) {
     let totalErrors = 0
     const details: { campaignId: string; outreachId: string; action: string; error?: string }[] = []
 
-    for (const campaign of campaigns) {
+    for (const campaign of shuffle(campaigns)) {
+      if (Date.now() > deadline) break
       // Each tenant sends with its own Resend key and from address
       const mailer = await getOrgMailer(campaign.organizationId)
       if (!mailer) {
@@ -98,7 +99,15 @@ export async function POST(request: Request) {
       const learnings = (campaign.learnings as any) || {}
 
       for (const outreach of outreaches) {
-        if (remainingToday <= 0) break
+        if (remainingToday <= 0 || Date.now() > deadline) break
+
+        // Claim it so an overlapping run cannot email the same lead twice.
+        // If this attempt fails, it becomes due again after the retry delay.
+        const claimed = await prisma.aiOutreach.updateMany({
+          where: { id: outreach.id, status: outreach.status, nextActionAt: outreach.nextActionAt },
+          data: { nextActionAt: new Date(now.getTime() + RETRY_DELAY_MS) },
+        })
+        if (claimed.count === 0) continue
 
         // Load lead data
         const lead = await prisma.lead.findUnique({
