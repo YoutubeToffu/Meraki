@@ -15,7 +15,7 @@ interface HeaderProps {
 export function Header({ title, description, action }: HeaderProps) {
   const router = useRouter()
   const pathname = usePathname()
-  const simple = useSimpleMenu()
+  const simple = useSimpleMenu() !== null
 
   const searchLeads = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()

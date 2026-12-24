@@ -2,6 +2,6 @@
 
 import { createContext, useContext } from 'react'
 
-// True for workspaces that came only for social media and see just those pages.
-export const SimpleMenuContext = createContext(false)
+// The tools a workspace added to its short menu, or null when it uses the full menu.
+export const SimpleMenuContext = createContext<string[] | null>(null)
 export const useSimpleMenu = () => useContext(SimpleMenuContext)

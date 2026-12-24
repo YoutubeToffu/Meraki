@@ -14,6 +14,7 @@ import {
   Radar,
   CalendarDays,
   CreditCard,
+  LayoutGrid,
 } from 'lucide-react'
 
 export interface NavTab {
@@ -98,16 +99,69 @@ export const navSections: NavSection[] = [
   },
 ]
 
-// The whole menu for people who came only for social media
-export const simpleNavSections: NavSection[] = [
+export const TOOL_IDS = ['customers', 'email', 'results'] as const
+export type ToolId = (typeof TOOL_IDS)[number]
+
+export interface Tool extends NavItem {
+  id: ToolId
+  title: string
+  description: string
+}
+
+/** What people on the short menu can add. Each one is a single menu line, with its pages as tabs. */
+export const TOOLS: Tool[] = [
   {
-    items: [
-      { name: 'Planner', href: '/dashboard/planner', icon: CalendarDays },
-      { name: 'Accounts', href: '/dashboard/accounts', icon: Share2 },
-      { name: 'Billing', href: '/dashboard/billing', icon: CreditCard },
+    id: 'customers',
+    title: 'Find and track customers',
+    description: 'Keep a list of possible customers, collect new ones with a form, and book meetings.',
+    name: 'Customers',
+    href: '/dashboard/leads',
+    icon: Users,
+    tabs: [
+      { name: 'Leads', href: '/dashboard/leads' },
+      { name: 'Lead forms', href: '/dashboard/forms' },
+      { name: 'Meetings', href: '/dashboard/meetings' },
+    ],
+  },
+  {
+    id: 'email',
+    title: 'Email customers',
+    description: 'Send emails and follow-ups, and save the ones you use often.',
+    name: 'Email',
+    href: '/dashboard/sequences',
+    icon: Mail,
+    tabs: [
+      { name: 'Follow-up emails', href: '/dashboard/sequences' },
+      { name: 'One-off emails', href: '/dashboard/campaigns' },
+      { name: 'Templates', href: '/dashboard/templates' },
+      { name: 'Write with AI', href: '/dashboard/ai' },
+    ],
+  },
+  {
+    id: 'results',
+    title: "See what's working",
+    description: 'See how your leads and emails are doing, and how people find you on Google.',
+    name: 'Results',
+    href: '/dashboard/analytics',
+    icon: BarChart3,
+    tabs: [
+      { name: 'Analytics', href: '/dashboard/analytics' },
+      { name: 'Google search', href: '/dashboard/search-console' },
     ],
   },
 ]
+
+/** The menu for people who came for social media, plus the tools they added. */
+export function simpleNavItems(tools: readonly string[]): NavItem[] {
+  return [
+    { name: 'Planner', href: '/dashboard/planner', icon: CalendarDays },
+    { name: 'Accounts', href: '/dashboard/accounts', icon: Share2 },
+    ...TOOLS.filter((t) => tools.includes(t.id)),
+    { name: 'Billing', href: '/dashboard/billing', icon: CreditCard },
+  ]
+}
+
+export const moreToolsItem: NavItem = { name: 'More tools', href: '/dashboard/tools', icon: LayoutGrid }
 
 export const bottomNavItems: NavItem[] = [
   { name: 'Billing', href: '/dashboard/billing', icon: CreditCard },
@@ -126,11 +180,6 @@ export function isItemActive(pathname: string, item: NavItem) {
 }
 
 /** The menu item whose merged tabs include the current page, if any. */
-export function findTabGroup(pathname: string): NavItem | undefined {
-  for (const section of navSections) {
-    for (const item of section.items) {
-      if (item.tabs?.some((t) => matchesPath(pathname, t.href))) return item
-    }
-  }
-  return undefined
+export function findTabGroup(pathname: string, items: NavItem[] = navSections.flatMap((s) => s.items)): NavItem | undefined {
+  return items.find((item) => item.tabs?.some((t) => matchesPath(pathname, t.href)))
 }

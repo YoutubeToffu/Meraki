@@ -262,6 +262,8 @@ Enable the **Sign In with LinkedIn using OpenID Connect** and **Share on LinkedI
 
 `/start` makes a free plan before sign-up. `FREE_PLANS_PER_DAY` (default 100) caps them for all visitors together.
 
+New accounts see a short menu: Planner, Accounts, Billing and any tools they add on `/dashboard/tools`. The tools are listed in `src/lib/navigation.ts`.
+
 The $39 a month plan uses Stripe. The price is in `src/lib/planner/price.ts`.
 ```env
 STRIPE_SECRET_KEY="sk_test_..."

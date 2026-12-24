@@ -16,6 +16,7 @@ interface Billing {
   paid: boolean
   checkoutOpen: boolean
   simpleMenu: boolean
+  hadFullMenu: boolean
   subscription: { running: boolean; pastDue: boolean; endsAt: string | null; cancelled: boolean } | null
 }
 
@@ -42,7 +43,7 @@ export default function BillingPage() {
   const setMenu = async (simpleMenu: boolean) => {
     setBusy(true)
     try {
-      await sendJson('/api/billing', 'PATCH', { simpleMenu })
+      await sendJson('/api/menu', 'PATCH', { simpleMenu })
       window.location.reload() // the menu is chosen on the server
     } catch (err) {
       failed((err as Error).message)
@@ -87,17 +88,17 @@ export default function BillingPage() {
               ) : !data.paid ? <BuyButton open={data.checkoutOpen} onError={failed} /> : null}
           </CardContent>
         </Card>
-        {data.canManage && (
+        {data.canManage && data.hadFullMenu && (
           <Card>
             <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
               <div className="flex-1">
-                <h2 className="font-semibold text-gray-900">{data.simpleMenu ? 'Need more than social media?' : 'Only here for social media?'}</h2>
+                <h2 className="font-semibold text-gray-900">{data.simpleMenu ? 'Miss the full menu?' : 'Want a shorter menu?'}</h2>
                 <p className="text-sm text-gray-600">
-                  {data.simpleMenu ? 'GrowZen AI also has tools for leads, email and meetings.' : 'Hide the tools for leads, email and meetings. Nothing is deleted.'}
+                  {data.simpleMenu ? 'Go back to the menu you had before, with every tool.' : 'Show only social media, then add the tools you need one at a time. Nothing is deleted.'}
                 </p>
               </div>
               <Button variant="outline" disabled={busy} onClick={() => setMenu(!data.simpleMenu)}>
-                {data.simpleMenu ? 'Show all tools' : 'Show only social media'}
+                {data.simpleMenu ? 'Show the full menu' : 'Show only social media'}
               </Button>
             </CardContent>
           </Card>

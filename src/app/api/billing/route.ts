@@ -1,8 +1,6 @@
-import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { isCheckoutOpen, isRunning, refreshSubscription } from '@/lib/billing'
 import { plannerRoute } from '@/lib/planner/http'
-import { PlannerError } from '@/lib/planner/service'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,7 +10,7 @@ export async function GET() {
     await refreshSubscription(organizationId)
     const organization = await prisma.organization.findUniqueOrThrow({
       where: { id: organizationId },
-      select: { plan: true, plannerAccount: true },
+      select: { plan: true, createdAt: true, plannerAccount: true },
     })
     const account = organization.plannerAccount
     return {
@@ -20,6 +18,9 @@ export async function GET() {
       paid: organization.plan !== 'FREE',
       checkoutOpen: isCheckoutOpen(),
       simpleMenu: account?.simpleMenu ?? false,
+      // New workspaces get this row the moment they are made, and add tools one at a time.
+      // Only older ones used the full menu before, so only they can go back to it.
+      hadFullMenu: !account || account.createdAt.getTime() - organization.createdAt.getTime() > 60_000,
       subscription: account?.subscriptionStatus
         ? {
             running: isRunning(account),
@@ -29,18 +30,5 @@ export async function GET() {
           }
         : null,
     }
-  })
-}
-
-// PATCH /api/billing - Show only the social media tools, or everything
-export async function PATCH(request: Request) {
-  return plannerRoute(async ({ organizationId, role }) => {
-    if (role !== 'OWNER' && role !== 'ADMIN') throw new PlannerError('Only owners and admins can change this', 403)
-    const { simpleMenu } = z.object({ simpleMenu: z.boolean() }).parse(await request.json())
-    await prisma.plannerAccount.upsert({
-      where: { organizationId },
-      create: { organizationId, simpleMenu },
-      update: { simpleMenu },
-    })
   })
 }

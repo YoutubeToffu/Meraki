@@ -726,7 +726,8 @@ enum PlannerTrialStatus {
 // Menu choice and paid subscription of a workspace that uses the social planner.
 model PlannerAccount {
   organizationId       String    @id
-  simpleMenu           Boolean   @default(false) // show only the planner, accounts and billing
+  simpleMenu           Boolean   @default(false) // show only the planner, accounts, billing and added tools
+  tools                String[]  @default([]) // tools added to the short menu, ids from src/lib/navigation.ts
   stripeCustomerId     String?   @unique
   stripeSubscriptionId String?   @unique
   subscriptionStatus   String?

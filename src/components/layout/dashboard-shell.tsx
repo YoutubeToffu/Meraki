@@ -12,13 +12,13 @@ import { Sidebar } from '@/components/layout/sidebar'
  * Signed-in app frame. On desktop the sidebar is always shown on the left.
  * On phones and small tablets it is hidden behind a menu button and slides in as a drawer.
  */
-export function DashboardShell({ simple, children }: { simple: boolean; children: React.ReactNode }) {
+export function DashboardShell({ simpleTools, children }: { simpleTools: string[] | null; children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
   const router = useRouter()
 
   // The main dashboard is about leads and email, so the short menu starts at the planner
-  const leaving = simple && pathname === '/dashboard'
+  const leaving = simpleTools !== null && pathname === '/dashboard'
   useEffect(() => {
     if (leaving) router.replace('/dashboard/planner')
   }, [leaving, router])
@@ -42,7 +42,7 @@ export function DashboardShell({ simple, children }: { simple: boolean; children
   }, [open])
 
   return (
-    <SimpleMenuContext.Provider value={simple}>
+    <SimpleMenuContext.Provider value={simpleTools}>
     <div className="flex h-[100dvh] overflow-hidden">
       {/* Desktop sidebar */}
       <div className="hidden lg:flex lg:shrink-0">

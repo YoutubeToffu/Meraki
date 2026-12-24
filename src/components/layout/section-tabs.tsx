@@ -3,12 +3,14 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
-import { findTabGroup, matchesPath } from '@/lib/navigation'
+import { findTabGroup, matchesPath, simpleNavItems } from '@/lib/navigation'
+import { useSimpleMenu } from '@/components/layout/simple-menu'
 
 /** Tabs for pages that share one menu item (e.g. Sequences / Campaigns / Autopilot). */
 export function SectionTabs() {
   const pathname = usePathname() || ''
-  const group = findTabGroup(pathname)
+  const tools = useSimpleMenu()
+  const group = tools ? findTabGroup(pathname, simpleNavItems(tools)) : findTabGroup(pathname)
   if (!group?.tabs) return null
 
   return (
