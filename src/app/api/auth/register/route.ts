@@ -37,6 +37,8 @@ export async function POST(request: Request) {
       data: {
         name: organizationName,
         slug,
+        // New accounts start with the short menu; "More tools" shows the rest
+        plannerAccount: { create: { simpleMenu: true } },
         users: {
           create: {
             email,

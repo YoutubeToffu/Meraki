@@ -1,12 +1,15 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSession, signOut } from 'next-auth/react'
 import { cn } from '@/lib/utils'
-import { LogOut, Sparkles } from 'lucide-react'
+import { LayoutGrid, LogOut, Sparkles } from 'lucide-react'
 import { navSections, bottomNavItems, simpleNavSections, isItemActive, type NavItem } from '@/lib/navigation'
 import { useSimpleMenu } from '@/components/layout/simple-menu'
+import { sendJson } from '@/components/planner/types'
+import { useToast } from '@/components/ui/use-toast'
 
 function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const isActive = isItemActive(pathname, item)
@@ -26,6 +29,36 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   )
 }
 
+// Leaves the short menu for everyone in the workspace. The Billing page brings it back.
+function MoreTools() {
+  const { toast } = useToast()
+  const [busy, setBusy] = useState(false)
+  const showAll = async () => {
+    setBusy(true)
+    try {
+      await sendJson('/api/billing', 'PATCH', { simpleMenu: false })
+      window.location.href = '/dashboard' // the menu is chosen on the server
+    } catch (err) {
+      toast({ title: (err as Error).message, variant: 'destructive' })
+      setBusy(false)
+    }
+  }
+  return (
+    <button
+      type="button"
+      onClick={showAll}
+      disabled={busy}
+      className="flex w-full items-center space-x-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-400 transition-colors hover:bg-gray-800 hover:text-white disabled:opacity-50"
+    >
+      <LayoutGrid className="h-5 w-5" />
+      <span>
+        More tools
+        <span className="block text-xs font-normal text-gray-500">Leads, email and meetings</span>
+      </span>
+    </button>
+  )
+}
+
 export function Sidebar() {
   const pathname = usePathname() || ''
   const { data: session } = useSession()
@@ -33,6 +66,7 @@ export function Sidebar() {
 
   const userName = session?.user?.name || 'User'
   const orgName = (session?.user as any)?.organizationName || 'Organization'
+  const canChangeMenu = ['OWNER', 'ADMIN'].includes((session?.user as any)?.role)
   const initials = userName
     .split(' ')
     .map((n: string) => n[0])
@@ -68,6 +102,11 @@ export function Sidebar() {
         ))}
       </nav>
 
+      {simple && canChangeMenu && (
+        <div className="border-t border-gray-800 px-3 py-3">
+          <MoreTools />
+        </div>
+      )}
       {!simple && (
         <div className="space-y-1 border-t border-gray-800 px-3 py-3">
           {bottomNavItems.map((item) => (

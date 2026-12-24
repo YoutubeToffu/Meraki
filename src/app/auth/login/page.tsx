@@ -111,8 +111,8 @@ export default function LoginPage() {
           </form>
           <p className="mt-4 text-center text-sm text-gray-500">
             Don&apos;t have an account?{' '}
-            <Link href="/auth/register" className="font-medium text-blue-600 hover:text-blue-500">
-              Sign up
+            <Link href="/start" className="font-medium text-blue-600 hover:text-blue-500">
+              Start free
             </Link>
           </p>
         </CardContent>
