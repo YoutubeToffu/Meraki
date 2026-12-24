@@ -3,6 +3,7 @@ import { z } from 'zod'
 import prisma from '@/lib/prisma'
 import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 import { getOrgMailer, EMAIL_NOT_CONFIGURED_MESSAGE } from '@/lib/email-config'
+import { canEmailLead, withUnsubscribe, DO_NOT_CONTACT_MESSAGE } from '@/lib/outreach-email'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
         id: { in: leadIds },
         organizationId: orgId,
       },
-      select: { id: true, email: true, firstName: true, lastName: true },
+      select: { id: true, email: true, firstName: true, lastName: true, status: true, doNotContact: true },
     })
 
     if (leads.length === 0) {
@@ -38,19 +39,27 @@ export async function POST(request: Request) {
       )
     }
 
+    const recipients = leads.filter(canEmailLead)
+    const skipped = leads.length - recipients.length
+    if (recipients.length === 0) {
+      return NextResponse.json({ error: DO_NOT_CONTACT_MESSAGE }, { status: 400 })
+    }
+
     const mailer = await getOrgMailer(orgId)
     if (!mailer) {
       return NextResponse.json({ error: EMAIL_NOT_CONFIGURED_MESSAGE }, { status: 400 })
     }
     const results: { leadId: string; success: boolean; error?: string }[] = []
 
-    for (const lead of leads) {
+    for (const lead of recipients) {
       try {
+        const { trackingId, headers, html } = withUnsubscribe(body.replace(/\n/g, '<br>'))
         const { error: sendError } = await mailer.client.emails.send({
           from: mailer.from,
           to: lead.email,
           subject,
-          html: body.replace(/\n/g, '<br>'),
+          html,
+          headers,
         })
 
         if (sendError) {
@@ -64,6 +73,7 @@ export async function POST(request: Request) {
             subject,
             body,
             status: 'SENT',
+            trackingId,
             sentAt: new Date(),
             leadId: lead.id,
             senderId: userId,
@@ -101,7 +111,7 @@ export async function POST(request: Request) {
     const failCount = results.filter((r) => !r.success).length
 
     return NextResponse.json({
-      message: `Sent ${successCount} email(s)${failCount > 0 ? `, ${failCount} failed` : ''}`,
+      message: `Sent ${successCount} email(s)${failCount > 0 ? `, ${failCount} failed` : ''}${skipped > 0 ? `, skipped ${skipped} marked Do Not Contact` : ''}`,
       results,
     })
   } catch (error) {
