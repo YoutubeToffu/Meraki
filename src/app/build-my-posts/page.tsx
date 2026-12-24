@@ -12,8 +12,8 @@ const description = 'Enter your website. We plan a month of posts and write the 
 export const metadata: Metadata = {
   title,
   description,
-  alternates: { canonical: '/start' },
-  openGraph: { type: 'website', url: '/start', title, description },
+  alternates: { canonical: '/build-my-posts' },
+  openGraph: { type: 'website', url: '/build-my-posts', title, description },
 }
 
 export default async function StartPage() {

@@ -24,6 +24,10 @@ const nextConfig = {
       bodySizeLimit: '2mb',
     },
   },
+  async redirects() {
+    // The page's first address, which people may have saved or shared
+    return [{ source: '/start', destination: '/build-my-posts', permanent: false }]
+  },
   images: {
     domains: ['avatars.githubusercontent.com', 'lh3.googleusercontent.com'],
   },

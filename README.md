@@ -260,7 +260,7 @@ Enable the **Sign In with LinkedIn using OpenID Connect** and **Share on LinkedI
 
 ### Social planner: free plans and payment
 
-`/start` makes a free plan before sign-up. `FREE_PLANS_PER_DAY` (default 100) caps them for all visitors together.
+`/build-my-posts` makes a free plan before sign-up (its old address, `/start`, redirects there). `FREE_PLANS_PER_DAY` (default 100) caps them for all visitors together.
 
 New accounts see a short menu: Planner, Accounts, Billing and any tools they add on `/dashboard/tools`. The tools are listed in `src/lib/navigation.ts`.
 

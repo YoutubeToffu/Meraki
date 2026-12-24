@@ -140,7 +140,7 @@ function Ask({ busy, error, onBegin }: { busy: boolean; error: string; onBegin: 
         )}
         {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <button type="submit" className={`${s.btn} ${s.btnPrimary} w-full`} disabled={busy}>
-          {busy ? <><Loader2 className="h-5 w-5 animate-spin" />{hasSite ? 'Reading your website...' : 'Starting...'}</> : <>Show me my posts <ArrowRight className="h-5 w-5" /></>}
+          {busy ? <><Loader2 className="h-5 w-5 animate-spin" />{hasSite ? 'Reading your website...' : 'Starting...'}</> : <>Build my posts <ArrowRight className="h-5 w-5" /></>}
         </button>
       </form>
       <button type="button" className="mt-5 text-sm text-[#aab9ff] underline underline-offset-4" disabled={busy} onClick={() => setHasSite(!hasSite)}>
