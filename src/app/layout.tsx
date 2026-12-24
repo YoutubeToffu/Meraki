@@ -3,16 +3,16 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import './marketing-theme.css'
 import { Providers } from '@/components/providers'
-import { SITE_DESCRIPTION, SITE_EMAIL, SITE_NAME, SITE_URL } from '@/lib/site'
+import { SITE_DESCRIPTION, SITE_EMAIL, SITE_NAME, SITE_TITLE, SITE_URL } from '@/lib/site'
 
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: 'GrowZen AI | Your AI Growth Partner for SaaS', template: '%s | GrowZen AI' },
-  description: 'GrowZen AI helps SaaS and AI startups win customers with market research, positioning, outreach, content, and conversion, in a 30-day Growth Sprint.',
+  title: { default: SITE_TITLE, template: '%s | GrowZen AI' },
+  description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: ['SaaS growth agency', 'AI growth partner', 'SaaS customer acquisition', 'AI marketing for startups', 'startup positioning', '30-day growth sprint'],
+  keywords: ['local business marketing', 'AI growth partner', 'AI automation for small business', 'local SEO', 'Google Business Profile', 'customer follow-up'],
   alternates: { canonical: '/', types: { 'application/rss+xml': '/blog/rss.xml' } },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
   openGraph: {
@@ -20,10 +20,10 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     locale: 'en_US',
     url: '/',
-    title: 'GrowZen AI | Your AI Growth Partner for SaaS',
-    description: 'We help AI-native startups turn great products into paying customers.',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
-  twitter: { card: 'summary_large_image', title: 'GrowZen AI | Your AI Growth Partner for SaaS', description: 'We help AI-native startups turn great products into paying customers.' },
+  twitter: { card: 'summary_large_image', title: SITE_TITLE, description: SITE_DESCRIPTION },
 }
 
 const organizationJsonLd = [
