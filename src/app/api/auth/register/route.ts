@@ -2,7 +2,7 @@
 import bcrypt from 'bcryptjs'
 import prisma from '@/lib/prisma'
 import { z } from 'zod'
-import { generateSlug } from '@/lib/utils'
+import { freeSlug } from '@/lib/accounts'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,13 +31,7 @@ export async function POST(request: Request) {
 
     const hashedPassword = await bcrypt.hash(password, 12)
 
-    const baseSlug = generateSlug(organizationName)
-    let slug = baseSlug
-    let counter = 1
-    while (await prisma.organization.findUnique({ where: { slug } })) {
-      slug = `${baseSlug}-${counter}`
-      counter++
-    }
+    const slug = await freeSlug(organizationName)
 
     const organization = await prisma.organization.create({
       data: {

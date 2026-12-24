@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { isCheckoutOpen } from '@/lib/billing'
 import { isAutomaticPublishingOn } from '@/lib/cron-auth'
 import { canCompose } from '@/lib/social/auth'
 import { oauthPlatforms } from '@/lib/social/oauth'
@@ -50,6 +51,7 @@ export async function GET() {
       profile,
       paid: !!organization && organization.plan !== 'FREE',
       freePosts: FREE_POSTS,
+      checkoutOpen: isCheckoutOpen(),
       hasPlan: latestReady !== null,
       topics: readIdeas(latestReady?.ideas).map(({ day, theme, headline }) => ({ day, theme, headline })),
       generating:

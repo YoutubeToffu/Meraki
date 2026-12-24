@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { SectionTabs } from '@/components/layout/section-tabs'
+import { useSimpleMenu } from '@/components/layout/simple-menu'
 
 interface HeaderProps {
   title: string
@@ -14,6 +15,7 @@ interface HeaderProps {
 export function Header({ title, description, action }: HeaderProps) {
   const router = useRouter()
   const pathname = usePathname()
+  const simple = useSimpleMenu()
 
   const searchLeads = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -35,7 +37,7 @@ export function Header({ title, description, action }: HeaderProps) {
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-4">
           {/* Search (the Leads page has its own) */}
-          {pathname !== '/dashboard/leads' && (
+          {!simple && pathname !== '/dashboard/leads' && (
             <form onSubmit={searchLeads} role="search" className="relative hidden md:block">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <Input

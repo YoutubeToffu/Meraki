@@ -54,6 +54,7 @@ export interface PlannerData {
   profile: Profile | null
   paid: boolean
   freePosts: number
+  checkoutOpen: boolean
   hasPlan: boolean
   topics: { day: string; theme: string; headline: string }[]
   generating: boolean

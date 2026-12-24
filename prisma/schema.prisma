@@ -41,6 +41,7 @@ model Organization {
   trendItems     TrendItem[]
   contentIdeas   ContentIdea[]
   businessProfile BusinessProfile?
+  plannerAccount  PlannerAccount?
   mediaAssets    MediaAsset[]
   contentPlans   ContentPlan[]
 }
@@ -694,6 +695,48 @@ model SocialPostEvent {
 // ============================================
 // SOCIAL PLANNER (30 days of posts from a business profile)
 // ============================================
+
+// A free plan made before sign-up. Its content is cleared once someone saves it to an account.
+model PlannerTrial {
+  id        String             @id // random and secret; kept in the visitor's cookie
+  status    PlannerTrialStatus @default(READ)
+  site      String? // website host, to limit free plans per website
+  visitor   String // keyed hash of the visitor's address, to limit free plans per visitor
+  details   Json? // the business details, shaped like BusinessProfile
+  posts     Json? // the written posts
+  ideas     Json? // topics for the rest of the month
+  logo      Bytes?
+  attempts  Int                @default(0)
+  startedAt DateTime? // when the writing last started
+  claimedAt DateTime?
+  createdAt DateTime           @default(now())
+
+  @@index([createdAt])
+  @@index([site, createdAt])
+  @@index([visitor, createdAt])
+}
+
+enum PlannerTrialStatus {
+  READ // the website is read, nothing is written yet
+  WRITING
+  READY
+  FAILED
+}
+
+// Menu choice and paid subscription of a workspace that uses the social planner.
+model PlannerAccount {
+  organizationId       String    @id
+  simpleMenu           Boolean   @default(false) // show only the planner, accounts and billing
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?   @unique
+  subscriptionStatus   String?
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
 
 model BusinessProfile {
   id           String   @id @default(cuid())

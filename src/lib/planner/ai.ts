@@ -39,6 +39,9 @@ const scannedSchema = z.object({
 })
 export type ScannedBusiness = z.infer<typeof scannedSchema>
 
+// What posts are written from. A saved profile has it, and so does a free plan made before sign-up.
+export type BusinessDetails = Omit<BusinessProfile, 'id' | 'createdAt' | 'updatedAt' | 'organizationId'>
+
 export async function describeBusiness(url: string, pageText: string): Promise<ScannedBusiness> {
   const raw = await askForJson(
     `You read a business's website and note what it does, so posts can be written for it. It may be any kind of business.
@@ -73,7 +76,7 @@ export interface PlannedPost extends PostIdea {
   texts: PostTexts
 }
 
-function businessBrief(p: BusinessProfile): string {
+function businessBrief(p: BusinessDetails): string {
   return [
     `Business: ${p.name}`,
     p.industry && `Type: ${p.industry}`,
@@ -108,7 +111,7 @@ function numbered(list: unknown): { n: number; item: Record<string, unknown> }[]
 }
 
 // Asks a second time for the dates the first answer left out.
-export async function planIdeas(profile: BusinessProfile, days: string[], avoid: string[]): Promise<PostIdea[]> {
+export async function planIdeas(profile: BusinessDetails, days: string[], avoid: string[]): Promise<PostIdea[]> {
   const first = await askForIdeas(profile, days, avoid).catch((err) => {
     if (err instanceof AiNotConfiguredError) throw err
     console.error('Planner: the first request for ideas failed:', err)
@@ -125,7 +128,7 @@ export async function planIdeas(profile: BusinessProfile, days: string[], avoid:
   return [...first, ...second].sort((a, b) => a.day.localeCompare(b.day))
 }
 
-async function askForIdeas(profile: BusinessProfile, days: string[], avoid: string[]): Promise<PostIdea[]> {
+async function askForIdeas(profile: BusinessDetails, days: string[], avoid: string[]): Promise<PostIdea[]> {
   const dated = days.map((d, i) => {
     const weekday = new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
     return `${i + 1}. ${weekday} ${d}`
@@ -168,7 +171,7 @@ function fit(value: string, max: number): string {
   return `${space > max * 0.6 ? cut.slice(0, space) : cut}…`
 }
 
-async function writeCaptions(profile: BusinessProfile, ideas: PostIdea[], platforms: PlannerPlatform[]): Promise<PlannedPost[]> {
+async function writeCaptions(profile: BusinessDetails, ideas: PostIdea[], platforms: PlannerPlatform[]): Promise<PlannedPost[]> {
   const raw = (await askForJson(
     `You write social media captions for a small business, as the business ("we"). Write a separate caption for each network.
 ${platforms.map((p) => `- ${PLATFORM_STYLE[p]}`).join('\n')}
@@ -197,7 +200,7 @@ ${HONESTY}`,
   return written
 }
 
-export async function writePosts(profile: BusinessProfile, ideas: PostIdea[], platforms: PlannerPlatform[]): Promise<PlannedPost[]> {
+export async function writePosts(profile: BusinessDetails, ideas: PostIdea[], platforms: PlannerPlatform[]): Promise<PlannedPost[]> {
   const batches: PostIdea[][] = []
   for (let i = 0; i < ideas.length; i += CAPTION_BATCH) batches.push(ideas.slice(i, i + CAPTION_BATCH))
   const results = await Promise.all(batches.map((b) => writeBatch(profile, b, platforms)))
@@ -205,7 +208,7 @@ export async function writePosts(profile: BusinessProfile, ideas: PostIdea[], pl
 }
 
 // Asks a second time for the captions the first answer left out.
-async function writeBatch(profile: BusinessProfile, ideas: PostIdea[], platforms: PlannerPlatform[]): Promise<PlannedPost[]> {
+async function writeBatch(profile: BusinessDetails, ideas: PostIdea[], platforms: PlannerPlatform[]): Promise<PlannedPost[]> {
   const written: PlannedPost[] = []
   for (let attempt = 0; attempt < 2; attempt++) {
     const missing = ideas.filter((i) => !written.some((w) => w.day === i.day))

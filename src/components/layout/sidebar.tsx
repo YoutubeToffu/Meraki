@@ -5,7 +5,8 @@ import { usePathname } from 'next/navigation'
 import { useSession, signOut } from 'next-auth/react'
 import { cn } from '@/lib/utils'
 import { LogOut, Sparkles } from 'lucide-react'
-import { navSections, bottomNavItems, isItemActive, type NavItem } from '@/lib/navigation'
+import { navSections, bottomNavItems, simpleNavSections, isItemActive, type NavItem } from '@/lib/navigation'
+import { useSimpleMenu } from '@/components/layout/simple-menu'
 
 function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const isActive = isItemActive(pathname, item)
@@ -28,6 +29,7 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
 export function Sidebar() {
   const pathname = usePathname() || ''
   const { data: session } = useSession()
+  const simple = useSimpleMenu()
 
   const userName = session?.user?.name || 'User'
   const orgName = (session?.user as any)?.organizationName || 'Organization'
@@ -52,7 +54,7 @@ export function Sidebar() {
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-        {navSections.map((section, i) => (
+        {(simple ? simpleNavSections : navSections).map((section, i) => (
           <div key={section.title ?? i} className="space-y-1">
             {section.title && (
               <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
@@ -66,11 +68,13 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <div className="space-y-1 border-t border-gray-800 px-3 py-3">
-        {bottomNavItems.map((item) => (
-          <NavLink key={item.href} item={item} pathname={pathname} />
-        ))}
-      </div>
+      {!simple && (
+        <div className="space-y-1 border-t border-gray-800 px-3 py-3">
+          {bottomNavItems.map((item) => (
+            <NavLink key={item.href} item={item} pathname={pathname} />
+          ))}
+        </div>
+      )}
 
       {/* Footer */}
       <div className="border-t border-gray-800 p-4">

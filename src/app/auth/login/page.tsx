@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Sparkles, Loader2 } from 'lucide-react'
 import { afterSignIn } from '@/lib/after-sign-in'
+import { GoogleButton } from '@/components/google-button'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -16,6 +17,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  // Why Google sign-in sent someone back here
+  useEffect(() => {
+    const reason = new URLSearchParams(window.location.search).get('error')
+    if (reason === 'password') setError('This email already has a password. Please sign in with it.')
+    else if (reason) setError('Google sign-in did not work. Please try again or use your email.')
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -49,6 +57,7 @@ export default function LoginPage() {
           <CardDescription>Sign in to your GrowZen AI account</CardDescription>
         </CardHeader>
         <CardContent>
+          <GoogleButton callbackUrl={afterSignIn} />
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
               <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">

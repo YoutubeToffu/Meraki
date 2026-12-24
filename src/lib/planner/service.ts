@@ -1,7 +1,7 @@
 import { Prisma, type BusinessProfile } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { composePostText, validateForPlatform } from '@/lib/social/platforms'
-import { planIdeas, readIdeas, writePosts, type PlannedPost, type PostTexts } from '@/lib/planner/ai'
+import { planIdeas, readIdeas, writePosts, type BusinessDetails, type PlannedPost, type PostTexts } from '@/lib/planner/ai'
 import { CARD_LAYOUTS, type CardLayout, type CardSpec } from '@/lib/planner/card'
 import { mediaUrl } from '@/lib/planner/media'
 import { isPlannerPlatform, PLANNER_LABELS, PLANNER_PLATFORMS, type PlannerPlatform } from '@/lib/planner/platforms'
@@ -62,7 +62,7 @@ async function photoIds(organizationId: string): Promise<string[]> {
 }
 
 // Every second picture uses one of the customer's photos when there are any.
-function cardSpec(index: number, post: { headline: string; subline?: string | null }, photos: string[]): CardSpec {
+export function cardSpec(index: number, post: { headline: string; subline?: string | null }, photos: string[]): CardSpec {
   const base = { headline: post.headline, subline: post.subline || null }
   if (photos.length > 0 && index % 2 === 0) {
     return { ...base, layout: 'photo', photoId: photos[(index / 2) % photos.length] }
@@ -218,13 +218,13 @@ export async function generatePlan(organizationId: string, userId: string) {
   await syncTargets(organizationId)
 }
 
-async function createItem(
+export async function createItem(
   tx: Prisma.TransactionClient,
   o: {
     organizationId: string
     userId: string
     planId: string
-    profile: BusinessProfile
+    profile: BusinessDetails
     platforms: PlannerPlatform[]
     post: PlannedPost
     spec: CardSpec
@@ -312,6 +312,13 @@ export async function syncTargets(organizationId: string) {
 }
 
 // Connecting an account must succeed even if the planner has a problem.
+// Once a workspace stops paying, planned posts keep their place but no longer go out.
+export async function stopPlannedPosts(organizationId: string) {
+  await prisma.socialPostTarget.deleteMany({
+    where: { status: 'PENDING', attempts: 0, post: { organizationId, planItem: { isNot: null }, status: { in: [...UNAPPROVED, 'SCHEDULED'] } } },
+  })
+}
+
 export async function syncTargetsQuietly(organizationId: string) {
   try {
     await syncTargets(organizationId)

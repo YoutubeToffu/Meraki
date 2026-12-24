@@ -59,7 +59,7 @@ const reasons = [
   { title: 'Clear communication', text: 'Know what is being worked on, why it matters, and how progress will be reviewed.' },
 ]
 
-const START_FREE = '/auth/register?next=/dashboard/planner'
+const START_FREE = '/start'
 
 const number = (index: number) => String(index + 1).padStart(2, '0')
 

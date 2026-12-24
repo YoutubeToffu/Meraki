@@ -258,6 +258,22 @@ Add this redirect URL to the LinkedIn app: `https://YOUR_APP_URL/api/integration
 (and `https://YOUR_APP_URL/api/social/oauth/linkedin/callback` for Social Publishing).
 Enable the **Sign In with LinkedIn using OpenID Connect** and **Share on LinkedIn** products.
 
+### Social planner: free plans and payment
+
+`/start` makes a free plan before sign-up. `FREE_PLANS_PER_DAY` (default 100) caps them for all visitors together.
+
+The $39 a month plan uses Stripe. The price is in `src/lib/planner/price.ts`.
+```env
+STRIPE_SECRET_KEY="sk_test_..."
+STRIPE_WEBHOOK_SECRET="whsec_..."
+```
+In Stripe, add a webhook to `https://YOUR_APP_URL/api/billing/webhook` for `checkout.session.completed` and
+`customer.subscription.created`, `.updated` and `.deleted`, and turn on the customer portal.
+With a live key, checkout stays closed until approved posts go out by themselves.
+
+"Continue with Google" shows only with `GOOGLE_SIGN_IN="true"`. First add
+`https://YOUR_APP_URL/api/auth/callback/google` as a redirect URI of the Google app in `GOOGLE_CLIENT_ID`.
+
 ### Social account connections (one-click Connect)
 
 Social Publishing → Accounts shows a Connect button per platform. Users sign in on the platform and approve access;

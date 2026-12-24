@@ -13,6 +13,7 @@ import {
   Search,
   Radar,
   CalendarDays,
+  CreditCard,
 } from 'lucide-react'
 
 export interface NavTab {
@@ -97,7 +98,19 @@ export const navSections: NavSection[] = [
   },
 ]
 
+// The whole menu for people who came only for social media
+export const simpleNavSections: NavSection[] = [
+  {
+    items: [
+      { name: 'Planner', href: '/dashboard/planner', icon: CalendarDays },
+      { name: 'Accounts', href: '/dashboard/accounts', icon: Share2 },
+      { name: 'Billing', href: '/dashboard/billing', icon: CreditCard },
+    ],
+  },
+]
+
 export const bottomNavItems: NavItem[] = [
+  { name: 'Billing', href: '/dashboard/billing', icon: CreditCard },
   { name: 'Integrations', href: '/dashboard/integrations', icon: Link2 },
   { name: 'Settings', href: '/dashboard/settings', icon: Settings },
 ]

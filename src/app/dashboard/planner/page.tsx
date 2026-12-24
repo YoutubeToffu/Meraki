@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Loader2, Lock, Pencil, Sparkles } from 'lucide-react'
 import { Header } from '@/components/layout/header'
+import { BuyButton } from '@/components/planner/buy-button'
 import { BusinessForm, emptyProfile } from '@/components/planner/business-form'
 import { ConnectPanel } from '@/components/planner/connect-panel'
 import { PostEditor } from '@/components/planner/post-editor'
@@ -71,6 +71,23 @@ export default function PlannerPage() {
     }
   }
 
+  // Back from Stripe: switch the plan on, then write the rest of the month
+  useEffect(() => {
+    const session = new URLSearchParams(window.location.search).get('checkout')
+    if (!session) return
+    window.history.replaceState(null, '', window.location.pathname)
+    setWriting(true)
+    sendJson('/api/billing/checkout', 'PUT', { session })
+      .then(() => toast({ title: 'Thank you. Your plan is on.' }))
+      .then(() => writePlan())
+      .catch((err) => {
+        toast({ title: (err as Error).message, variant: 'destructive' })
+        setWriting(false)
+      })
+    // Runs once, when the page opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const approveAll = async () => {
     setApproving(true)
     try {
@@ -133,7 +150,7 @@ export default function PlannerPage() {
         </Card>
       )
     }
-    return <PlanView data={data} approving={approving} onApproveAll={approveAll} onOpen={setOpenId} onWrite={writePlan} onChooseAccounts={chooseAccounts} />
+    return <PlanView data={data} approving={approving} onApproveAll={approveAll} onOpen={setOpenId} onWrite={writePlan} onChooseAccounts={chooseAccounts} onError={(m) => message(m, true)} />
   }
 
   const open = data?.items.find((i) => i.id === openId)
@@ -152,13 +169,14 @@ export default function PlannerPage() {
   )
 }
 
-function PlanView({ data, approving, onApproveAll, onOpen, onWrite, onChooseAccounts }: {
+function PlanView({ data, approving, onApproveAll, onOpen, onWrite, onChooseAccounts, onError }: {
   data: PlannerData
   approving: boolean
   onApproveAll: () => void
   onOpen: (id: string) => void
   onWrite: () => void
   onChooseAccounts: (ids: string[]) => void
+  onError: (message: string) => void
 }) {
   const states = data.items.map((i) => postState(i, data.automaticPublishing))
   const count = (state: string) => states.filter((s) => s === state).length
@@ -182,7 +200,7 @@ function PlanView({ data, approving, onApproveAll, onOpen, onWrite, onChooseAcco
             </p>
             <p className="text-sm text-gray-600">
               {toReview > 0 ? 'Open a post to change it, or approve them all. Nothing goes out without your approval.'
-                : !data.paid ? 'Upgrade to get the rest written and start posting.'
+                : !data.paid ? 'Next, get the rest written and start posting.'
                 : unconnected.length > 0 ? `Connect ${unconnected.map((p) => PLANNER_LABELS[p]).join(', ')} so posts can go out there.`
                 : data.automaticPublishing ? 'Your posts go out by themselves on their day.'
                 : 'Automatic posting is not switched on yet. Open a post and press "Post now" on its day.'}
@@ -211,9 +229,9 @@ function PlanView({ data, approving, onApproveAll, onOpen, onWrite, onChooseAcco
           <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
             <div className="flex-1">
               <p className="font-semibold text-blue-900">Your first {data.items.length} posts are written. {data.topics.length} more are planned.</p>
-              <p className="text-sm text-blue-800">Upgrade to get every post written with its picture, connect your accounts and get a new plan each month.</p>
+              <p className="text-sm text-blue-800">Get every post written with its picture, connect your accounts and get a new plan each month.</p>
             </div>
-            <Link href="/contact" className="inline-flex h-10 items-center justify-center rounded-md bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700">Ask about upgrading</Link>
+            <BuyButton open={data.checkoutOpen} onError={onError} />
           </CardContent>
         </Card>
       )}

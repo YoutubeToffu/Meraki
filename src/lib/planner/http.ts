@@ -8,10 +8,15 @@ import { WebsiteError } from '@/lib/website'
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status })
 
-// Runs a planner route for the signed-in user and turns errors into plain messages.
-export async function plannerRoute(run: (ctx: SocialContext) => Promise<unknown>) {
+// Runs a planner route for the signed-in user.
+export function plannerRoute(run: (ctx: SocialContext) => Promise<unknown>) {
+  return openRoute(async () => run(await getSocialContext()))
+}
+
+// Runs a route anyone can call and turns errors into plain messages.
+export async function openRoute(run: () => Promise<unknown>) {
   try {
-    const data = await run(await getSocialContext())
+    const data = await run()
     return NextResponse.json({ data: data ?? null })
   } catch (error) {
     if (error instanceof AuthError) return fail('Unauthorized', 401)

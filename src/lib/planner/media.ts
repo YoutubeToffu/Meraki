@@ -24,7 +24,7 @@ export async function savePhoto(organizationId: string, input: Buffer) {
   })
 }
 
-export async function saveLogo(organizationId: string, input: Buffer) {
+export async function cleanLogo(input: Buffer): Promise<Buffer> {
   const data = await sharp(input, { ...INPUT, density: 300 })
     .trim() // empty edges would make the logo tiny
     .resize(600, 240, { fit: 'inside', withoutEnlargement: true })
@@ -32,6 +32,11 @@ export async function saveLogo(organizationId: string, input: Buffer) {
     .toBuffer()
   const { width = 0, height = 0 } = await sharp(data).metadata()
   if (width < 32 || height < 32) throw new Error('Logo is too small')
+  return data
+}
+
+export async function saveLogo(organizationId: string, input: Buffer) {
+  const data = await cleanLogo(input)
   return prisma.mediaAsset.create({
     data: { organizationId, kind: 'LOGO', mimeType: 'image/png', data },
     select: { id: true },

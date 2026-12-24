@@ -2,18 +2,26 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Menu, Sparkles, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { SimpleMenuContext } from '@/components/layout/simple-menu'
 import { Sidebar } from '@/components/layout/sidebar'
 
 /**
  * Signed-in app frame. On desktop the sidebar is always shown on the left.
  * On phones and small tablets it is hidden behind a menu button and slides in as a drawer.
  */
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export function DashboardShell({ simple, children }: { simple: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
+  const router = useRouter()
+
+  // The main dashboard is about leads and email, so the short menu starts at the planner
+  const leaving = simple && pathname === '/dashboard'
+  useEffect(() => {
+    if (leaving) router.replace('/dashboard/planner')
+  }, [leaving, router])
 
   // Close the drawer after navigating
   useEffect(() => {
@@ -34,6 +42,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }, [open])
 
   return (
+    <SimpleMenuContext.Provider value={simple}>
     <div className="flex h-[100dvh] overflow-hidden">
       {/* Desktop sidebar */}
       <div className="hidden lg:flex lg:shrink-0">
@@ -88,8 +97,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
 
-        <main className="min-w-0 flex-1 overflow-auto bg-gray-50">{children}</main>
+        <main className="min-w-0 flex-1 overflow-auto bg-gray-50">{leaving ? null : children}</main>
       </div>
     </div>
+    </SimpleMenuContext.Provider>
   )
 }
