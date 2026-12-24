@@ -11,7 +11,8 @@ export const maxDuration = 300
 const RUN_BUDGET_MS = 240 * 1000 // stop early enough to finish cleanly
 const RETRY_DELAY_MS = 60 * 60 * 1000 // a failed attempt waits before the next try
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+// Created on use so the build does not need OPENAI_API_KEY
+const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 
 // POST /api/autopilot/process â€” The AI Brain
@@ -442,7 +443,7 @@ ${learnings.avoidAngles?.length ? `ANGLES TO AVOID: ${learnings.avoidAngles.join
 
 What should I do next for this lead?`
 
-  const completion = await openai.chat.completions.create({
+  const completion = await getOpenAI().chat.completions.create({
     model: 'gpt-4o',
     messages: [
       { role: 'system', content: systemPrompt },

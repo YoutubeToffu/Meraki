@@ -4,116 +4,29 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSession, signOut } from 'next-auth/react'
 import { cn } from '@/lib/utils'
-import {
-  LayoutDashboard,
-  Users,
-  Mail,
-  MessageSquare,
-  Calendar,
-  BarChart3,
-  Settings,
-  Zap,
-  Target,
-  Sparkles,
-  Link2,
-  FileText,
-  LogOut,
-  Bot,
-  Share2,
-  Search,
-  Radar,
-} from 'lucide-react'
+import { LogOut, Sparkles } from 'lucide-react'
+import { navSections, bottomNavItems, isItemActive, type NavItem } from '@/lib/navigation'
 
-const navigation = [
-  {
-    name: 'Dashboard',
-    href: '/dashboard',
-    icon: LayoutDashboard,
-  },
-  {
-    name: 'Growth Planner',
-    href: '/dashboard/onboarding',
-    icon: Target,
-  },
-  {
-    name: 'Leads',
-    href: '/dashboard/leads',
-    icon: Users,
-  },
-  {
-    name: 'Lead Forms',
-    href: '/dashboard/forms',
-    icon: FileText,
-  },
-  {
-    name: 'Sequences',
-    href: '/dashboard/sequences',
-    icon: Zap,
-  },
-  {
-    name: 'Campaigns',
-    href: '/dashboard/campaigns',
-    icon: Target,
-  },
-  {
-    name: 'Email Templates',
-    href: '/dashboard/templates',
-    icon: Mail,
-  },
-  {
-    name: 'LinkedIn',
-    href: '/dashboard/linkedin',
-    icon: MessageSquare,
-  },
-  {
-    name: 'Meetings',
-    href: '/dashboard/meetings',
-    icon: Calendar,
-  },
-  {
-    name: 'AI Assistant',
-    href: '/dashboard/ai',
-    icon: Sparkles,
-  },
-  {
-    name: 'AI Autopilot',
-    href: '/dashboard/autopilot',
-    icon: Bot,
-  },
-  {
-    name: 'Analytics',
-    href: '/dashboard/analytics',
-    icon: BarChart3,
-  },
-  {
-    name: 'Search Console',
-    href: '/dashboard/search-console',
-    icon: Search,
-  },
-  {
-    name: 'Content Intelligence',
-    href: '/dashboard/intelligence',
-    icon: Radar,
-  },
-  {
-    name: 'Social',
-    href: '/dashboard/social',
-    icon: Share2,
-  },
-  {
-    name: 'Integrations',
-    href: '/dashboard/integrations',
-    icon: Link2,
-  },
-  {
-    name: 'Settings',
-    href: '/dashboard/settings',
-    icon: Settings,
-  },
-]
+function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
+  const isActive = isItemActive(pathname, item)
+  return (
+    <Link
+      href={item.href}
+      className={cn(
+        'flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+        isActive
+          ? 'bg-gray-800 text-white'
+          : 'text-gray-400 hover:bg-gray-800 hover:text-white'
+      )}
+    >
+      <item.icon className="h-5 w-5" />
+      <span>{item.name}</span>
+    </Link>
+  )
+}
 
 export function Sidebar() {
-  const pathname = usePathname()
+  const pathname = usePathname() || ''
   const { data: session } = useSession()
 
   const userName = session?.user?.name || 'User'
@@ -126,7 +39,7 @@ export function Sidebar() {
     .slice(0, 2)
 
   return (
-    <div className="flex h-full w-64 flex-col bg-gray-900">
+    <div className="flex h-full w-64 max-w-[85vw] flex-col bg-gray-900">
       {/* Logo */}
       <div className="flex h-16 items-center px-6">
         <Link href="/dashboard" className="flex items-center space-x-2">
@@ -138,26 +51,26 @@ export function Sidebar() {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 space-y-1 px-3 py-4">
-        {navigation.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
-          return (
-            <Link
-              key={item.name}
-              href={item.href}
-              className={cn(
-                'flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                isActive
-                  ? 'bg-gray-800 text-white'
-                  : 'text-gray-400 hover:bg-gray-800 hover:text-white'
-              )}
-            >
-              <item.icon className="h-5 w-5" />
-              <span>{item.name}</span>
-            </Link>
-          )
-        })}
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        {navSections.map((section, i) => (
+          <div key={section.title ?? i} className="space-y-1">
+            {section.title && (
+              <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                {section.title}
+              </p>
+            )}
+            {section.items.map((item) => (
+              <NavLink key={item.href} item={item} pathname={pathname} />
+            ))}
+          </div>
+        ))}
       </nav>
+
+      <div className="space-y-1 border-t border-gray-800 px-3 py-3">
+        {bottomNavItems.map((item) => (
+          <NavLink key={item.href} item={item} pathname={pathname} />
+        ))}
+      </div>
 
       {/* Footer */}
       <div className="border-t border-gray-800 p-4">

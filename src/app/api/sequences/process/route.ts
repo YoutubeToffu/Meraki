@@ -13,7 +13,8 @@ const LOCK_TIMEOUT_MS = 10 * 60 * 1000 // must outlast maxDuration
 const RETRY_DELAY_MS = 60 * 60 * 1000 // a failed step waits before the next try
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+// Created on use so the build does not need OPENAI_API_KEY
+const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
 // POST /api/sequences/process â€” Process pending sequence steps
 // The scheduler (CRON_SECRET) runs every organization; a signed-in user runs their own.
@@ -713,7 +714,7 @@ Sequence: ${sequenceName}`
     userPrompt += `\n\nAdditional context from the user:\n${customPrompt}`
   }
 
-  const completion = await openai.chat.completions.create({
+  const completion = await getOpenAI().chat.completions.create({
     model: 'gpt-4o',
     messages: [
       { role: 'system', content: systemPrompt },

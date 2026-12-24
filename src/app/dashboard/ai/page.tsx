@@ -257,13 +257,13 @@ export default function AIAssistantPage() {
   return (
     <>
       <Header
-        title="AI Assistant"
+        title="Email Templates"
         description="Generate personalized content, analyze replies, and get campaign coaching — powered by GPT-4o"
       />
 
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         {/* Tabs */}
-        <div className="flex space-x-1 bg-gray-100 p-1 rounded-lg w-fit">
+        <div className="flex flex-wrap gap-1 bg-gray-100 p-1 rounded-lg w-fit max-w-full">
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -689,7 +689,7 @@ export default function AIAssistantPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div>
                   <label className="text-sm font-medium text-gray-700">Total Sent</label>
                   <Input type="number" placeholder="500" value={coachSent} onChange={(e) => setCoachSent(e.target.value)} />

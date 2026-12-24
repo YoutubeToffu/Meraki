@@ -115,13 +115,13 @@ export default function LinkedInPage() {
   return (
     <>
       <Header
-        title="LinkedIn"
-        description="Manage LinkedIn outreach, track activities, and find leads with profiles"
+        title="Leads"
+        description="Log LinkedIn outreach and see which leads have LinkedIn profiles"
       />
 
       {/* Log Activity Modal */}
       {logModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-lg bg-white shadow-xl">
             <div className="flex items-center justify-between border-b px-5 py-4">
               <div>
@@ -169,7 +169,7 @@ export default function LinkedInPage() {
         </div>
       )}
 
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         {/* Stats */}
         <div className="grid gap-4 md:grid-cols-4">
           {[

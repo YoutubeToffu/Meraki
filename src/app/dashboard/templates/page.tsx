@@ -208,7 +208,7 @@ export default function TemplatesPage() {
 
       {/* Template Editor Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold">
@@ -279,7 +279,7 @@ export default function TemplatesPage() {
         </div>
       )}
 
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         {/* Template Categories */}
         <div className="flex space-x-2 overflow-x-auto pb-2">
           {categories.map((category) => (

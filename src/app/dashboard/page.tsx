@@ -14,6 +14,8 @@ import {
   Plus,
   Sparkles,
   Loader2,
+  Target,
+  ArrowRight,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
@@ -38,6 +40,17 @@ export default function DashboardPage() {
       return res.json()
     },
   })
+
+  const { data: growthPlan, isLoading: planLoading } = useQuery({
+    queryKey: ['onboarding-plan'],
+    queryFn: async () => {
+      const res = await fetch('/api/onboarding/plan')
+      if (!res.ok) return null
+      const json = await res.json()
+      return json.data as { generatedPlan?: string | null; completedAt?: string | null; activatedAt?: string | null } | null
+    },
+  })
+  const hasPlan = !!(growthPlan?.generatedPlan || growthPlan?.completedAt)
 
   const totalLeads = stats?.totalLeads || 0
   const recentLeads = leadsData?.data || []
@@ -81,9 +94,36 @@ export default function DashboardPage() {
         }
       />
 
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
+        {/* Growth Planner (moved here from the sidebar) */}
+        {!planLoading && (
+          <Card className={hasPlan ? '' : 'border-blue-200 bg-blue-50'}>
+            <CardContent className="flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600">
+                <Target className="h-5 w-5 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={`font-semibold ${hasPlan ? 'text-gray-900' : 'text-blue-900'}`}>
+                  {hasPlan ? 'Your growth plan' : 'Build your growth plan'}
+                </p>
+                <p className={`text-sm ${hasPlan ? 'text-muted-foreground' : 'text-blue-700'}`}>
+                  {hasPlan
+                    ? growthPlan?.activatedAt
+                      ? 'Your plan is live. Review it or update your strategy any time.'
+                      : 'Your plan is ready. Review it and launch the outreach it suggests.'
+                    : 'Tell us about your product and market, and GrowZen AI will plan your outreach.'}
+                </p>
+              </div>
+              <Button className="w-full shrink-0 sm:w-auto" variant={hasPlan ? 'outline' : 'default'} onClick={() => router.push('/dashboard/onboarding')}>
+                {hasPlan ? 'Open Growth Planner' : 'Start'}
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Stats Grid */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {statCards.map((stat) => (
             <Card key={stat.name}>
               <CardContent className="p-6">
@@ -184,7 +224,7 @@ export default function DashboardPage() {
                 </Button>
                 <Button variant="outline" className="w-full justify-start" onClick={() => router.push('/dashboard/ai')}>
                   <Sparkles className="mr-2 h-4 w-4" />
-                  AI Assistant
+                  Write with AI
                 </Button>
               </div>
             </CardContent>
@@ -200,7 +240,7 @@ export default function DashboardPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between space-x-4">
+            <div className="grid grid-cols-3 gap-4 sm:flex sm:items-center sm:justify-between sm:gap-0 sm:space-x-4">
               {[
                 { stage: 'New', count: 0, color: 'bg-gray-500' },
                 { stage: 'Contacted', count: 0, color: 'bg-blue-500' },
@@ -213,7 +253,7 @@ export default function DashboardPage() {
                   <div className="relative">
                     <div className={`h-2 ${stage.color} rounded-full`} />
                     {index < 5 && (
-                      <div className="absolute -right-2 top-1/2 -translate-y-1/2">
+                      <div className="absolute -right-2 top-1/2 hidden -translate-y-1/2 sm:block">
                         <svg
                           className="h-4 w-4 text-gray-300"
                           fill="currentColor"
@@ -228,8 +268,8 @@ export default function DashboardPage() {
                       </div>
                     )}
                   </div>
-                  <p className="mt-2 text-2xl font-bold">{stage.count}</p>
-                  <p className="text-sm text-muted-foreground">{stage.stage}</p>
+                  <p className="mt-2 text-xl font-bold sm:text-2xl">{stage.count}</p>
+                  <p className="text-xs text-muted-foreground sm:text-sm">{stage.stage}</p>
                 </div>
               ))}
             </div>

@@ -5,7 +5,8 @@ import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 
 export const dynamic = 'force-dynamic'
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+// Created on use so the build does not need OPENAI_API_KEY
+const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
 const scanSchema = z.object({
   url: z
@@ -200,7 +201,7 @@ export async function POST(request: Request) {
 
     // Ask GPT-4o to extract structured product data
     // Content may be raw plain text (static) or clean markdown (Jina-rendered)
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAI().chat.completions.create({
       model: 'gpt-4o',
       temperature: 0.2,
       max_tokens: 800,

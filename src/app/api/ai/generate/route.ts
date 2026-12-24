@@ -5,7 +5,8 @@ import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 
 export const dynamic = 'force-dynamic'
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+// Created on use so the build does not need OPENAI_API_KEY
+const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
 const generateContentSchema = z.object({
   type: z.enum([
@@ -63,7 +64,7 @@ export async function POST(request: Request) {
     const systemPrompt = buildSystemPrompt(type, context)
     const userPrompt = buildUserPrompt(type, context)
 
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAI().chat.completions.create({
       model: 'gpt-4o',
       messages: [
         { role: 'system', content: systemPrompt },

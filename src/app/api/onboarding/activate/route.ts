@@ -5,7 +5,8 @@ import OpenAI from 'openai'
 
 export const dynamic = 'force-dynamic'
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+// Created on use so the build does not need OPENAI_API_KEY
+const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
 // POST /api/onboarding/activate
 // Reads the saved growth plan + answers, calls GPT-4o to generate a full agent
@@ -53,7 +54,7 @@ export async function POST(_request: Request) {
     const customerGoal = answers.customerGoal ?? ''
 
     // â”€â”€ GPT-4o: generate full agent suite config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAI().chat.completions.create({
       model: 'gpt-4o',
       temperature: 0.6,
       response_format: { type: 'json_object' },
