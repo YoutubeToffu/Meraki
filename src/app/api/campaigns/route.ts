@@ -3,6 +3,7 @@ import { z } from 'zod'
 import prisma from '@/lib/prisma'
 import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 import { getOrgMailer, EMAIL_NOT_CONFIGURED_MESSAGE } from '@/lib/email-config'
+import { canEmailLead, withUnsubscribe, DO_NOT_CONTACT_MESSAGE } from '@/lib/outreach-email'
 
 export const dynamic = 'force-dynamic'
 
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
     // Verify leads belong to this org
     const leads = await prisma.lead.findMany({
       where: { id: { in: leadIds }, organizationId: orgId },
-      select: { id: true, email: true, firstName: true, lastName: true, company: true },
+      select: { id: true, email: true, firstName: true, lastName: true, company: true, status: true, doNotContact: true },
     })
     if (leads.length === 0) {
       return NextResponse.json({ error: 'No valid leads found' }, { status: 404 })
@@ -75,6 +76,12 @@ export async function POST(request: Request) {
     const mailer = sendNow ? await getOrgMailer(orgId) : null
     if (sendNow && !mailer) {
       return NextResponse.json({ error: EMAIL_NOT_CONFIGURED_MESSAGE }, { status: 400 })
+    }
+
+    const recipients = leads.filter(canEmailLead)
+    const skipped = leads.length - recipients.length
+    if (sendNow && recipients.length === 0) {
+      return NextResponse.json({ error: DO_NOT_CONTACT_MESSAGE }, { status: 400 })
     }
 
     // Create campaign
@@ -93,7 +100,7 @@ export async function POST(request: Request) {
     if (sendNow && mailer) {
       let sentCount = 0
 
-      for (const lead of leads) {
+      for (const lead of recipients) {
         try {
           // Personalize template
           let subject = template.subject
@@ -110,11 +117,13 @@ export async function POST(request: Request) {
             emailBody = emailBody.replace(new RegExp(`{{${key}}}`, 'gi'), val)
           }
 
+          const { trackingId, headers, html } = withUnsubscribe(emailBody.replace(/\n/g, '<br>'))
           const { error: sendError } = await mailer.client.emails.send({
             from: mailer.from,
             to: lead.email,
             subject,
-            html: emailBody.replace(/\n/g, '<br>'),
+            html,
+            headers,
           })
 
           const emailStatus = sendError ? 'FAILED' : 'SENT'
@@ -124,6 +133,7 @@ export async function POST(request: Request) {
               subject,
               body: emailBody,
               status: emailStatus,
+              trackingId,
               sentAt: sendError ? null : new Date(),
               leadId: lead.id,
               senderId: userId,
@@ -166,7 +176,7 @@ export async function POST(request: Request) {
 
       return NextResponse.json({
         data: campaign,
-        message: `Campaign sent to ${sentCount} of ${leads.length} leads`,
+        message: `Campaign sent to ${sentCount} of ${recipients.length} leads${skipped > 0 ? `, skipped ${skipped} marked Do Not Contact` : ''}`,
       }, { status: 201 })
     }
 

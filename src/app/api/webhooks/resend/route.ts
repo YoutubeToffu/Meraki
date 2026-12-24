@@ -120,7 +120,7 @@ export async function POST(request: Request) {
           if (email) {
             await prisma.lead.update({
               where: { id: email.leadId },
-              data: { status: 'UNSUBSCRIBED' },
+              data: { status: 'UNSUBSCRIBED', doNotContact: true },
             })
             await prisma.sequenceEnrollment.updateMany({
               where: { leadId: email.leadId, status: 'ACTIVE' },
