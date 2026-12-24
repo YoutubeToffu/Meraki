@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { BusinessProfile } from '@prisma/client'
-import { getOpenAI } from '@/lib/social/ai'
+import { AiNotConfiguredError, getOpenAI } from '@/lib/social/ai'
 import { PLATFORM_SPECS } from '@/lib/social/platforms'
 import { PLANNER_TONES, type PlannerPlatform } from '@/lib/planner/platforms'
 
@@ -100,7 +100,32 @@ export function readIdeas(value: unknown): PostIdea[] {
   return parsed.success ? parsed.data : []
 }
 
+// The AI sometimes leaves entries out, or leaves out their numbers. Without any numbers, the order counts.
+function numbered(list: unknown): { n: number; item: Record<string, unknown> }[] {
+  const items = (Array.isArray(list) ? list : []).filter((i): i is Record<string, unknown> => !!i && typeof i === 'object')
+  const ordered = items.every((i) => i.n === undefined)
+  return items.map((item, index) => ({ n: ordered ? index + 1 : Number(item.n), item }))
+}
+
+// Asks a second time for the dates the first answer left out.
 export async function planIdeas(profile: BusinessProfile, days: string[], avoid: string[]): Promise<PostIdea[]> {
+  const first = await askForIdeas(profile, days, avoid).catch((err) => {
+    if (err instanceof AiNotConfiguredError) throw err
+    console.error('Planner: the first request for ideas failed:', err)
+    return []
+  })
+  const missing = days.filter((d) => !first.some((i) => i.day === d))
+  if (missing.length === 0) return first
+  console.warn(`Planner: the AI gave ${first.length} of ${days.length} ideas, asking again for the rest`)
+  const second = await askForIdeas(profile, missing, [...first.map((i) => i.headline), ...avoid]).catch((err) => {
+    if (first.length === 0) throw err
+    console.error('Planner: the second request for ideas failed:', err)
+    return []
+  })
+  return [...first, ...second].sort((a, b) => a.day.localeCompare(b.day))
+}
+
+async function askForIdeas(profile: BusinessProfile, days: string[], avoid: string[]): Promise<PostIdea[]> {
   const dated = days.map((d, i) => {
     const weekday = new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
     return `${i + 1}. ${weekday} ${d}`
@@ -112,6 +137,7 @@ Return JSON: {"ideas": [{"n": 1, "theme": string, "headline": string, "subline":
 - "headline": the words printed on the picture. 3 to 8 words, no hashtags or emoji.
 - "subline": a short supporting line for the picture, at most 10 words, or "".
 - "brief": 1 or 2 sentences on what the caption should say.
+"Meet us" and "Behind the scenes" are about the business and how it works. Do not mention a chef, owner, team member or other person unless the business details name them.
 Make every idea different and useful to this business's customers. Use a holiday or season only when it falls on or just after that date and suits the business.
 ${HONESTY}`,
     `${businessBrief(profile)}\n\nDates:\n${dated.join('\n')}` +
@@ -120,8 +146,7 @@ ${HONESTY}`,
   )) as { ideas?: unknown }
 
   const byNumber = new Map<number, PostIdea>()
-  for (const item of Array.isArray(raw.ideas) ? raw.ideas : []) {
-    const n = Number((item as { n?: unknown })?.n)
+  for (const { n, item } of numbered(raw.ideas)) {
     const idea = ideaSchema.safeParse(item)
     if (idea.success && idea.data.headline && days[n - 1]) byNumber.set(n, { day: days[n - 1], ...idea.data })
   }
@@ -148,6 +173,7 @@ async function writeCaptions(profile: BusinessProfile, ideas: PostIdea[], platfo
     `You write social media captions for a small business, as the business ("we"). Write a separate caption for each network.
 ${platforms.map((p) => `- ${PLATFORM_STYLE[p]}`).join('\n')}
 Return JSON: {"posts": [{"n": 1, ${platforms.map((p) => `"${p}": string`).join(', ')}}]}
+The caption appears next to its picture, so never repeat the picture's words as the first line. Open with something new.
 Write plainly and naturally in the given tone. Avoid cliches such as "elevate" or "unlock". Do not use placeholders like [link].
 ${HONESTY}`,
     `${businessBrief(profile)}\n\nPosts:\n${ideas
@@ -157,12 +183,12 @@ ${HONESTY}`,
   )) as { posts?: unknown }
 
   const written: PlannedPost[] = []
-  for (const item of Array.isArray(raw.posts) ? raw.posts : []) {
-    const idea = ideas[Number((item as { n?: unknown })?.n) - 1]
+  for (const { n, item } of numbered(raw.posts)) {
+    const idea = ideas[n - 1]
     if (!idea) continue
     const texts: PostTexts = {}
     for (const p of platforms) {
-      const value = (item as Record<string, unknown>)[p]
+      const value = item[p]
       if (typeof value === 'string' && value.trim()) texts[p] = fit(value.trim(), PLATFORM_SPECS[p].maxChars)
     }
     // A post missing a network would silently never go out there, so leave it out entirely
@@ -174,7 +200,21 @@ ${HONESTY}`,
 export async function writePosts(profile: BusinessProfile, ideas: PostIdea[], platforms: PlannerPlatform[]): Promise<PlannedPost[]> {
   const batches: PostIdea[][] = []
   for (let i = 0; i < ideas.length; i += CAPTION_BATCH) batches.push(ideas.slice(i, i + CAPTION_BATCH))
-  const results = await Promise.allSettled(batches.map((b) => writeCaptions(profile, b, platforms)))
-  for (const r of results) if (r.status === 'rejected') console.error('Planner: a batch of captions failed:', r.reason)
-  return results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
+  const results = await Promise.all(batches.map((b) => writeBatch(profile, b, platforms)))
+  return results.flat()
+}
+
+// Asks a second time for the captions the first answer left out.
+async function writeBatch(profile: BusinessProfile, ideas: PostIdea[], platforms: PlannerPlatform[]): Promise<PlannedPost[]> {
+  const written: PlannedPost[] = []
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const missing = ideas.filter((i) => !written.some((w) => w.day === i.day))
+    if (missing.length === 0) break
+    try {
+      written.push(...(await writeCaptions(profile, missing, platforms)))
+    } catch (err) {
+      console.error('Planner: a batch of captions failed:', err)
+    }
+  }
+  return written.sort((a, b) => a.day.localeCompare(b.day))
 }

@@ -89,7 +89,7 @@ export async function drawCard(spec: CardSpec, brand: CardBrand): Promise<Buffer
         <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, width: SIZE, height: SIZE, backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.45), rgba(0,0,0,0.15) 35%, rgba(0,0,0,0.85))' }} />
       )}
       {layout === 'bold' && (
-        <div style={{ display: 'flex', position: 'absolute', right: -220, bottom: -220, width: 620, height: 620, borderRadius: 620, border: `70px solid ${accentOn}`, opacity: 0.35 }} />
+        <div style={{ display: 'flex', position: 'absolute', right: -260, bottom: -260, width: 480, height: 480, borderRadius: 480, border: `56px solid ${accentOn}`, opacity: 0.35 }} />
       )}
       {layout === 'light' && <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, width: SIZE, height: 28, background: primary }} />}
       {layout === 'band' && <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, width: 40, height: SIZE, background: primary }} />}
