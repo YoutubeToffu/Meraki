@@ -803,7 +803,7 @@ export default function LeadsPage() {
 
       {/* Add Lead Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold">Add New Lead</h2>
@@ -954,7 +954,7 @@ export default function LeadsPage() {
       )}
 
       {editingLead && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold">Edit Lead</h2>
@@ -1177,8 +1177,8 @@ export default function LeadsPage() {
         {/* Filters */}
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center space-x-4">
-              <div className="relative flex-1">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+              <div className="relative w-full flex-1 sm:w-auto sm:min-w-[200px]">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                 <Input
                   placeholder="Search leads by name, email, or company..."

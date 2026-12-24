@@ -596,7 +596,7 @@ export default function OnboardingPage() {
         description="Answer a few questions about your business and get a custom customer acquisition plan"
       />
 
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         {/* ── Plan generating loading screen ── */}
         {isPlanLoading && (
           <div className="flex items-center justify-center min-h-[420px]">

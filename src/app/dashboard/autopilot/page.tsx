@@ -227,10 +227,10 @@ export default function AutopilotPage() {
 
   return (
     <>
-      <Header title="AI Autopilot" />
-      <div className="p-6 space-y-6">
+      <Header title="Email Outreach" description="AI picks leads, writes the emails and follows up for you" />
+      <div className="p-4 sm:p-6 space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">
               <Bot className="h-7 w-7 text-purple-600" /> AI Autopilot
@@ -239,7 +239,7 @@ export default function AutopilotPage() {
               Tell AI your goal — it handles everything: picks leads, writes emails, follows up, adapts, and stops when done.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               onClick={() => processMutation.mutate()}
@@ -255,7 +255,7 @@ export default function AutopilotPage() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -304,7 +304,7 @@ export default function AutopilotPage() {
 
         {/* Wizard Modal */}
         {showWizard && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-bold flex items-center gap-2">
@@ -612,7 +612,7 @@ export default function AutopilotPage() {
           <div className="grid gap-4 lg:grid-cols-3">
             <div className="lg:col-span-2 space-y-4">
               {logsData?.stats24h && (
-                <div className="grid grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                   {[
                     { label: 'Sent (24h)', value: logsData.stats24h.emailsSent },
                     { label: 'Opened', value: logsData.stats24h.emailsOpened },
@@ -735,7 +735,7 @@ export default function AutopilotPage() {
                       </div>
 
                       {/* Stats grid */}
-                      <div className="grid grid-cols-5 gap-4 mb-4">
+                      <div className="grid grid-cols-2 gap-4 mb-4 sm:grid-cols-3 md:grid-cols-5">
                         <div className="text-center">
                           <p className="text-lg font-bold">{campaign.stats.totalLeads}</p>
                           <p className="text-[10px] text-gray-500">Leads</p>

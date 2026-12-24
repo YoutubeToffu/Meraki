@@ -221,7 +221,7 @@ export default function MeetingsPage() {
 
       {/* Create Meeting Modal */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg rounded-lg bg-white shadow-xl flex flex-col max-h-[90vh]">
             <div className="flex items-center justify-between border-b px-6 py-4">
               <h2 className="text-base font-semibold">Schedule Meeting</h2>
@@ -350,7 +350,7 @@ export default function MeetingsPage() {
         />
       )}
 
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         {/* Stats */}
         <div className="grid gap-4 md:grid-cols-5">
           {[
@@ -516,7 +516,7 @@ function MeetingDetailModal({
   const durationMins = Math.round((new Date(meeting.endTime).getTime() - new Date(meeting.startTime).getTime()) / 60000)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-md rounded-lg bg-white shadow-xl flex flex-col max-h-[90vh]">
         <div className="flex items-center justify-between border-b px-6 py-4">
           <div className="flex items-center gap-2">

@@ -476,7 +476,7 @@ export default function SequencesPage() {
   return (
     <>
       <Header
-        title="Sequences"
+        title="Email Outreach"
         description="Automate your lead nurturing with multi-step sequences"
         action={
           <div className="flex items-center space-x-2">
@@ -514,7 +514,7 @@ export default function SequencesPage() {
 
       {/* Sequence Creation Wizard */}
       {showWizard && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-2xl rounded-lg bg-white shadow-xl max-h-[90vh] overflow-hidden flex flex-col">
             {/* Header */}
             <div className="flex items-center justify-between border-b px-6 py-4">
@@ -995,7 +995,7 @@ export default function SequencesPage() {
 
       {/* Sequence Progress Modal */}
       {progressSeqId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-5xl rounded-lg bg-white shadow-xl flex flex-col max-h-[85vh]">
             <div className="flex items-center justify-between border-b px-5 py-4">
               <div>
@@ -1109,7 +1109,7 @@ export default function SequencesPage() {
 
       {/* Enroll Leads Modal */}
       {enrollSeqId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-lg bg-white shadow-xl flex flex-col max-h-[80vh]">
             <div className="flex items-center justify-between border-b px-5 py-4">
               <div>
@@ -1176,7 +1176,7 @@ export default function SequencesPage() {
         </div>
       )}
 
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         {/* Stats */}
         <div className="grid gap-4 md:grid-cols-4">
           <Card>
