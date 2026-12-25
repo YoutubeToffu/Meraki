@@ -3,22 +3,23 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { signIn } from 'next-auth/react'
-import { ArrowRight, Loader2, Lock } from 'lucide-react'
+import { ArrowRight, Loader2 } from 'lucide-react'
 import { GoogleButton } from '@/components/google-button'
 import s from '@/components/marketing/marketing.module.css'
 import { plannerApi, sendJson } from '@/components/planner/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { TrialView } from '@/lib/planner/trial'
+import { sharedPath } from '@/lib/planner/share-path'
 import { isSameWebsite, takeWebsite } from '@/lib/planner/website-handover'
+import { visitSource } from '@/lib/visit-source'
+import { PlanPosts } from './plan-posts'
+import { SharePlan } from './share-plan'
 
 const PLANNER = '/dashboard/planner'
 const FIELD = 'w-full rounded-xl border-0 bg-white px-4 py-3 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-[#6e8cff]/60'
 
-const dayLabel = (day: string) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
-
-export function StartFlow({ website = '' }: { website?: string }) {
+export function StartFlow({ owner = false, website = '' }: { owner?: boolean; website?: string }) {
   const [plan, setPlan] = useState<TrialView | null>(null)
   const [step, setStep] = useState<'loading' | 'ask' | 'reading' | 'writing' | 'failed' | 'ready'>('loading')
   const [error, setError] = useState('')
@@ -79,7 +80,7 @@ export function StartFlow({ website = '' }: { website?: string }) {
     setStep('reading')
     setError('')
     try {
-      show(await sendJson<TrialView>('/api/start', 'POST', { ...input, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }))
+      show(await sendJson<TrialView>('/api/start', 'POST', { ...input, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', source: visitSource() }))
     } catch (err) {
       setError((err as Error).message)
       setStep('ask')
@@ -93,7 +94,7 @@ export function StartFlow({ website = '' }: { website?: string }) {
     setStep('ask')
   }
 
-  if (step === 'ready' && plan) return <Result plan={plan} onStartAgain={startAgain} />
+  if (step === 'ready' && plan) return <Result plan={plan} owner={owner} onStartAgain={startAgain} />
 
   return (
     <main className={`${s.hero} flex flex-1 items-center px-5 py-16 sm:py-24`}>
@@ -158,45 +159,34 @@ function Ask({ address, busy, error, onBegin }: { address: string; busy: boolean
   )
 }
 
-function Result({ plan, onStartAgain }: { plan: TrialView; onStartAgain: () => void }) {
+function Result({ plan, owner, onStartAgain }: { plan: TrialView; owner: boolean; onStartAgain: () => void }) {
   return (
     <main className="mx-auto w-full max-w-6xl px-5 py-10 sm:py-14">
       <h1 className="text-3xl sm:text-4xl">Your next 30 days, {plan.name}</h1>
       <p className="mt-3 text-gray-600">
         Your first {plan.posts.length} posts are written. {plan.topics.length} more are planned. You can change every word after you save them.
       </p>
-      <div className="mt-8 grid items-start gap-x-8 gap-y-10 lg:grid-cols-[1fr_340px]">
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {plan.posts.map((post, i) => (
-            <article key={post.day} className="overflow-hidden rounded-2xl border">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/start/picture/${i}`} alt={post.headline} className="aspect-square w-full bg-gray-100 object-cover" />
-              <div className="space-y-2 p-4">
-                <p className="text-xs font-medium text-gray-500">{dayLabel(post.day)}</p>
-                <p className="whitespace-pre-line break-words text-sm text-gray-700">{Object.values(post.texts)[0]}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-        <div className="space-y-4 lg:sticky lg:top-6 lg:row-span-2">
-          <SaveCard />
-          <button type="button" onClick={onStartAgain} className="w-full text-center text-sm text-gray-500 underline underline-offset-4">Not your business? Start again</button>
-        </div>
-        <section>
-          <h2 className="text-xl">Coming up</h2>
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-            {plan.topics.map((topic) => (
-              <li key={topic.day} className="flex items-start gap-3 rounded-xl border p-3 text-sm">
-                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
-                <span className="min-w-0">
-                  <span className="block text-xs text-gray-500">{dayLabel(topic.day)} · {topic.theme}</span>
-                  <span className="block font-medium text-gray-800">{topic.headline}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
+      {/* Each plan has its own picture address, so the browser cannot show pictures it kept from an earlier plan */}
+      <PlanPosts plan={plan} pictures={`${sharedPath(plan.token ?? '')}/picture`}>
+        {owner ? (
+          <div className="space-y-4 rounded-2xl border border-blue-200 bg-blue-50 p-5">
+            <div>
+              <h2 className="text-xl">Send it to {plan.name}</h2>
+              <p className="mt-1 text-sm text-gray-600">They can see these posts and keep the plan with their own account. The link works for 14 days.</p>
+            </div>
+            {plan.token && <SharePlan path={sharedPath(plan.token)} name={plan.name} showLink />}
+          </div>
+        ) : (
+          <>
+            <SaveCard />
+            {plan.token && <SharePlan path={sharedPath(plan.token)} name={plan.name} />}
+          </>
+        )}
+        <button type="button" onClick={onStartAgain} className="w-full text-center text-sm text-gray-500 underline underline-offset-4">
+          {owner ? 'Make one for another business' : 'Not your business? Start again'}
+        </button>
+        {owner && <Link href="/dashboard/promotions" className="block text-center text-sm text-gray-500 underline underline-offset-4">See which promotions work</Link>}
+      </PlanPosts>
     </main>
   )
 }
