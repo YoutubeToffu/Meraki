@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { BusinessProfile } from '@prisma/client'
 import { AiNotConfiguredError, getOpenAI } from '@/lib/social/ai'
+import { MAX_SLIDES, type CardSlide } from '@/lib/planner/card'
 import { PLATFORM_SPECS } from '@/lib/social/platforms'
 import { PLANNER_TONES, type PlannerPlatform } from '@/lib/planner/platforms'
 
@@ -198,6 +199,48 @@ ${HONESTY}`,
     if (platforms.every((p) => texts[p])) written.push({ ...idea, texts })
   }
   return written
+}
+
+const slideSchema = z.object({ title: text(60), text: text(160) })
+
+// The pictures that follow the first one, by day. A post whose slides fail simply keeps its one picture.
+export async function writeSlides(profile: BusinessDetails, ideas: PostIdea[]): Promise<Map<string, CardSlide[]>> {
+  const written = new Map<string, CardSlide[]>()
+  if (ideas.length === 0) return written
+  try {
+    const raw = (await askForJson(
+      `You write picture posts that people swipe through, for a small business. The first picture is done and shows the headline.
+Write exactly ${MAX_SLIDES} more pictures for each post, in an order that explains the topic step by step.
+Return JSON: {"posts": [{"n": 1, "slides": [{"title": string, "text": string}]}]}
+- "title": 2 to 6 words, at most 40 characters. No numbering, hashtags or emoji.
+- "text": one plain sentence, at most 20 words, that adds something useful.
+The last picture ends with one simple next step for the reader. Never repeat the headline.
+${HONESTY}`,
+      `${businessBrief(profile)}\n\nPosts:\n${ideas.map((i, n) => `${n + 1}. (${i.theme}) Headline: "${i.headline}". ${i.brief}`).join('\n')}`,
+      0.7,
+    )) as { posts?: unknown }
+    for (const { n, item } of numbered(raw.posts)) {
+      const slides = z.array(slideSchema).safeParse(item.slides)
+      const full = slides.success ? slides.data.filter((s) => s.title && s.text).slice(0, MAX_SLIDES) : []
+      if (ideas[n - 1] && full.length >= 2) written.set(ideas[n - 1].day, full)
+    }
+  } catch (err) {
+    console.error('Planner: writing the slides failed:', err)
+  }
+  return written
+}
+
+// Tells the caption writer that the post has more pictures
+const withSlidesNote = (idea: PostIdea): PostIdea => ({
+  ...idea,
+  brief: `${idea.brief} This post has ${MAX_SLIDES + 1} pictures that explain the topic step by step, so invite people to look through them.`,
+})
+
+// Writes captions, plus the extra pictures for the given days.
+export async function writePostsWithSlides(profile: BusinessDetails, ideas: PostIdea[], platforms: PlannerPlatform[], slideDays: string[]) {
+  const slides = await writeSlides(profile, ideas.filter((i) => slideDays.includes(i.day)))
+  const posts = await writePosts(profile, ideas.map((i) => (slides.has(i.day) ? withSlidesNote(i) : i)), platforms)
+  return { posts, slides }
 }
 
 export async function writePosts(profile: BusinessDetails, ideas: PostIdea[], platforms: PlannerPlatform[]): Promise<PlannedPost[]> {

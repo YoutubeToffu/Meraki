@@ -5,9 +5,25 @@ import { Check, ExternalLink, Loader2, RefreshCw, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import type { CardSlide } from '@/lib/planner/card'
 import { PLATFORM_SPECS } from '@/lib/social/platforms'
 import { PLANNER_LABELS, type PlannerPlatform } from '@/lib/planner/platforms'
-import { pictureUrl, plannerApi, postState, sendJson, STATE_LABELS, type PlanItem, type PlannerData } from './types'
+import { pictureUrl, plannerApi, postPictures, postState, sendJson, STATE_LABELS, type PlanItem, type PlannerData } from './types'
+
+// The pictures side by side, to swipe or scroll through like on the network.
+function Pictures({ ids, version, alt }: { ids: string[]; version: string; alt: string }) {
+  return (
+    <div className="space-y-1">
+      <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto rounded-lg" tabIndex={ids.length > 1 ? 0 : undefined} aria-label={ids.length > 1 ? `${ids.length} pictures` : undefined}>
+        {ids.map((id, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={id} src={pictureUrl(id, version)} alt={i === 0 ? alt : `${alt}, picture ${i + 1}`} className="aspect-square w-full shrink-0 snap-center rounded-lg border bg-gray-100 object-cover" />
+        ))}
+      </div>
+      {ids.length > 1 && <p className="text-center text-xs text-gray-500">{ids.length} pictures. Swipe or scroll sideways to see them all.</p>}
+    </div>
+  )
+}
 
 const LAYOUTS = [
   { id: 'bold', label: 'Color' },
@@ -39,6 +55,7 @@ export function PostEditor({ item, data, onClose, onChanged, onMessage }: {
   const [subline, setSubline] = useState(item.subline || '')
   const [layout, setLayout] = useState(item.card?.layout || 'bold')
   const [photoId, setPhotoId] = useState(item.card?.photoId || null)
+  const [slides, setSlides] = useState(item.card?.slides ?? null)
   const [day, setDay] = useState(start.day)
   const [time, setTime] = useState(start.time)
   const [busy, setBusy] = useState<string | null>(null)
@@ -52,9 +69,12 @@ export function PostEditor({ item, data, onClose, onChanged, onMessage }: {
     ...(headline !== item.headline ? { headline } : {}),
     ...(subline !== (item.subline || '') ? { subline } : {}),
     ...(layout !== item.card?.layout || photoId !== (item.card?.photoId || null) ? { layout, photoId } : {}),
+    ...(JSON.stringify(slides) !== JSON.stringify(item.card?.slides ?? null) ? { slides } : {}),
     ...(day !== start.day || time !== start.time ? { day, time } : {}),
   }
   const changed = Object.keys(changes).length > 0
+  const setSlide = (index: number, change: Partial<CardSlide>) =>
+    setSlides((all) => all && all.map((s, i) => (i === index ? { ...s, ...change } : s)))
   const text = texts[platform] || ''
   const limit = PLATFORM_SPECS[platform].maxChars
 
@@ -105,10 +125,7 @@ export function PostEditor({ item, data, onClose, onChanged, onMessage }: {
 
         <div className="grid gap-6 md:grid-cols-2">
           <div className="space-y-4">
-            {item.cardId && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={pictureUrl(item.cardId, item.pictureVersion)} alt={item.headline} className="aspect-square w-full rounded-lg border bg-gray-100 object-cover" />
-            )}
+            {item.cardId && <Pictures ids={postPictures(item)} version={item.pictureVersion} alt={item.headline} />}
             {!locked && (
               <div className="space-y-3">
                 <label className="block space-y-1"><span className="text-sm font-medium">Words on the picture</span>
@@ -117,6 +134,14 @@ export function PostEditor({ item, data, onClose, onChanged, onMessage }: {
                 <label className="block space-y-1"><span className="text-sm font-medium">Smaller line (optional)</span>
                   <Input value={subline} onChange={(e) => setSubline(e.target.value)} maxLength={120} />
                 </label>
+                {slides?.map((slide, i) => (
+                  <fieldset key={i} className="space-y-2 rounded-md border p-3">
+                    <legend className="px-1 text-sm font-medium">Picture {i + 2}</legend>
+                    <Input aria-label={`Title on picture ${i + 2}`} value={slide.title} maxLength={60} onChange={(e) => setSlide(i, { title: e.target.value })} />
+                    <textarea aria-label={`Text on picture ${i + 2}`} className="w-full rounded-md border p-2 text-sm" rows={2} value={slide.text} maxLength={160} onChange={(e) => setSlide(i, { text: e.target.value })} />
+                  </fieldset>
+                ))}
+                {slides && <button type="button" className="text-sm text-gray-600 underline underline-offset-4" onClick={() => setSlides(null)}>Use only the first picture</button>}
                 <div className="space-y-1">
                   <span className="text-sm font-medium">Picture style</span>
                   <div className="flex flex-wrap gap-2">

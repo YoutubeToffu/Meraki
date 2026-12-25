@@ -2,7 +2,7 @@ import { headers } from 'next/headers'
 import Stripe from 'stripe'
 import type { PlannerAccount } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { isAutomaticPublishingOn } from '@/lib/cron-auth'
+import { isPlannerPostingOn } from '@/lib/cron-auth'
 import { PLANNER_PRICE } from '@/lib/planner/price'
 import { PlannerError, stopPlannedPosts, syncTargets } from '@/lib/planner/service'
 import { APP_URL } from '@/lib/social/oauth'
@@ -25,7 +25,7 @@ function siteUrl(): string {
 // Real cards are charged only once posts go out by themselves, because that is what people pay for.
 export function isCheckoutOpen(): boolean {
   if (!key()) return false
-  return isTestKey() || (!!process.env.STRIPE_WEBHOOK_SECRET && isAutomaticPublishingOn())
+  return isTestKey() || (!!process.env.STRIPE_WEBHOOK_SECRET && isPlannerPostingOn())
 }
 
 // Stripe keeps retrying a failed card while past_due, so the plan stays on until it gives up.

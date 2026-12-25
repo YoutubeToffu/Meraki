@@ -7,11 +7,18 @@ import sharp from 'sharp'
 
 export const CARD_LAYOUTS = ['bold', 'light', 'band', 'photo'] as const
 export type CardLayout = (typeof CARD_LAYOUTS)[number]
+// The pictures after the first one, for a post people swipe through. X shows at most 4 pictures.
+export const MAX_SLIDES = 3
+export interface CardSlide {
+  title: string
+  text: string
+}
 export interface CardSpec {
   layout: CardLayout
   headline: string
   subline?: string | null
   photoId?: string | null
+  slides?: CardSlide[] | null
 }
 export interface CardBrand {
   name: string
@@ -61,8 +68,14 @@ const siteLabel = (url: string | null) => {
   try { return url ? new URL(url).hostname.replace(/^www\./, '') : '' } catch { return '' }
 }
 
-export async function drawCard(spec: CardSpec, brand: CardBrand): Promise<Buffer> {
-  const layout = spec.layout === 'photo' && !brand.photo ? 'bold' : spec.layout
+// `page` 0 is the first picture, and 1 and up are the slides after it.
+export async function drawCard(spec: CardSpec, brand: CardBrand, page = 0): Promise<Buffer> {
+  const slide = page > 0 ? spec.slides?.[page - 1] : null
+  if (page > 0 && !slide) throw new Error('This post has no such picture')
+  // A slide has more to read, so it never sits on a photo
+  const layout = spec.layout === 'photo' && (slide || !brand.photo) ? 'bold' : spec.layout
+  const headline = slide?.title ?? spec.headline
+  const subline = slide ? slide.text : spec.subline
   const { primaryColor: primary, accentColor: accent } = brand
   const site = siteLabel(brand.website)
 
@@ -94,11 +107,14 @@ export async function drawCard(spec: CardSpec, brand: CardBrand): Promise<Buffer
       {layout === 'light' && <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, width: SIZE, height: 28, background: primary }} />}
       {layout === 'band' && <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, width: 40, height: SIZE, background: primary }} />}
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: SIZE, height: SIZE, padding: PAD }}>
-        <div style={{ display: 'flex', color: ink }}>{logo}</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: ink }}>
+          {logo}
+          {spec.slides?.length ? <div style={{ display: 'flex', fontSize: 36, fontWeight: 800, opacity: 0.85 }}>{`${page + 1} / ${spec.slides.length + 1}`}</div> : null}
+        </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', width: 120, height: 14, borderRadius: 14, background: accentOn, marginBottom: 40 }} />
-          <div style={{ display: 'flex', fontSize: headlineSize(spec.headline), fontWeight: 800, lineHeight: 1.08, letterSpacing: -2, color: headlineInk }}>{spec.headline}</div>
-          {spec.subline ? <div style={{ display: 'flex', fontSize: 42, lineHeight: 1.35, marginTop: 32, opacity: 0.9 }}>{spec.subline}</div> : null}
+          <div style={{ display: 'flex', fontSize: slide ? 84 : headlineSize(headline), fontWeight: 800, lineHeight: 1.08, letterSpacing: -2, color: headlineInk }}>{headline}</div>
+          {subline ? <div style={{ display: 'flex', fontSize: slide ? 48 : 42, lineHeight: 1.35, marginTop: 32, opacity: 0.9 }}>{subline}</div> : null}
         </div>
         <div style={{ display: 'flex', fontSize: 34, opacity: 0.85 }}>{site || (brand.logo ? brand.name.slice(0, 40) : ' ')}</div>
       </div>

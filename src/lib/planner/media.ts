@@ -8,7 +8,10 @@ export const MAX_PHOTOS = 30
 const INPUT = { limitInputPixels: 50_000_000, failOn: 'error' as const }
 
 // Social networks download pictures from this public address, so it must not need a sign-in.
-export const mediaUrl = (id: string) => `${APP_URL}/api/media/${id}.jpg`
+// A post people swipe through has more pictures at ID-2.jpg, ID-3.jpg and so on.
+export const mediaUrl = (name: string) => `${APP_URL}/api/media/${name}.jpg`
+export const pictureUrls = (id: string, spec: CardSpec) =>
+  [id, ...(spec.slides ?? []).map((_, i) => `${id}-${i + 2}`)].map(mediaUrl)
 
 // Re-encoding also strips hidden details such as where a photo was taken.
 export async function savePhoto(organizationId: string, input: Buffer) {
@@ -49,7 +52,7 @@ async function assetBytes(organizationId: string, id: string | null | undefined)
   return asset?.data ? Buffer.from(asset.data) : null
 }
 
-async function drawAsset(asset: MediaAsset, profile: BusinessProfile): Promise<Buffer> {
+async function drawAsset(asset: MediaAsset, profile: BusinessProfile, page: number): Promise<Buffer> {
   const spec = asset.spec as unknown as CardSpec
   const [logo, photo] = await Promise.all([
     assetBytes(asset.organizationId, profile.logoId),
@@ -62,17 +65,23 @@ async function drawAsset(asset: MediaAsset, profile: BusinessProfile): Promise<B
     accentColor: profile.accentColor,
     logo,
     photo,
-  })
+  }, page)
 }
 
-export async function getMedia(id: string): Promise<{ data: Buffer; mimeType: string } | null> {
+export async function getMedia(name: string): Promise<{ data: Buffer; mimeType: string } | null> {
+  const [id, number] = name.split('-')
+  const page = number ? Number(number) - 1 : 0
   const asset = await prisma.mediaAsset.findUnique({ where: { id } })
   if (!asset) return null
-  if (asset.data) return { data: Buffer.from(asset.data), mimeType: asset.mimeType }
+  if (page === 0 && asset.data) return { data: Buffer.from(asset.data), mimeType: asset.mimeType }
 
   const profile = await prisma.businessProfile.findUnique({ where: { organizationId: asset.organizationId } })
   if (asset.kind !== 'CARD' || !profile) return null
-  const data = await drawAsset(asset, profile)
+  if (page > 0) {
+    if (!(asset.spec as unknown as CardSpec).slides?.[page - 1]) return null
+    return { data: await drawAsset(asset, profile, page), mimeType: asset.mimeType }
+  }
+  const data = await drawAsset(asset, profile, 0)
   await prisma.mediaAsset.updateMany({ where: { id }, data: { data } })
   return { data, mimeType: asset.mimeType }
 }

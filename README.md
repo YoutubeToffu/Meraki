@@ -278,6 +278,16 @@ In Stripe, add a webhook to `https://YOUR_APP_URL/api/billing/webhook` for `chec
 `customer.subscription.created`, `.updated` and `.deleted`.
 A test key works without the webhook, so it can be tried on a preview site. With a live key, checkout stays closed until approved posts go out by themselves.
 
+**Automatic posting.** `vercel.json` calls `/api/planner/process` every 15 minutes, but it does nothing until these are set for
+the Production environment and the site is redeployed. This switch covers planner posts only, not emails, sequences or Autopilot.
+```env
+PLANNER_AUTO_POSTING="true"
+CRON_SECRET="at least 16 random letters and numbers"
+```
+A planner post more than a day late waits for its owner to pick a new date, so switching this on never posts a backlog.
+
+One post a week in a paid plan has four pictures. The slides are stored in the picture's `spec` and served at `/api/media/ID-2.jpg` and up.
+
 "Continue with Google" shows only with `GOOGLE_SIGN_IN="true"`. First add
 `https://YOUR_APP_URL/api/auth/callback/google` as a redirect URI of the Google app in `GOOGLE_CLIENT_ID`.
 
@@ -304,15 +314,15 @@ platform's developer app keys are set. Register this redirect URL in each develo
 | Platform | Env vars | `<provider>` | Developer app / approval |
 |---|---|---|---|
 | LinkedIn profiles | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | `linkedin` | Self-serve products: Sign In with OpenID Connect + Share on LinkedIn |
-| LinkedIn Company Pages | also `LINKEDIN_ORG_ACCESS=true` | `linkedin` | Community Management API (LinkedIn review) |
-| Facebook Pages, Instagram | `META_APP_ID`, `META_APP_SECRET` | `meta` | Meta app with Facebook Login for Business; App Review + Business & Access Verification for `pages_manage_posts`, `instagram_content_publish` |
+| LinkedIn Company Pages | `LINKEDIN_PAGES_CLIENT_ID`, `LINKEDIN_PAGES_CLIENT_SECRET` | `linkedin` | A second app whose only product is the Community Management API (LinkedIn review). Replaces the profile app for posting |
+| Facebook Pages, Instagram | `META_APP_ID`, `META_APP_SECRET` | `meta` | Meta app with Facebook Login for Business; App Review + Business Verification for `pages_manage_posts`, `instagram_content_publish` |
 | Threads | `THREADS_APP_ID`, `THREADS_APP_SECRET` | `threads` | Threads use case in a Meta app; App Review for `threads_content_publish` |
 | X | `X_CLIENT_ID`, `X_CLIENT_SECRET` | `x` | X developer app, OAuth 2.0 "Web App" type; pay-per-use API credits |
 | Pinterest | `PINTEREST_APP_ID`, `PINTEREST_APP_SECRET` | `pinterest` | Trial access, then apply for Standard access |
 | TikTok | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` | `tiktok` | Content Posting API; posts are private until TikTok audits the app |
 | YouTube | `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (or `YOUTUBE_CLIENT_ID`/`YOUTUBE_CLIENT_SECRET`) | `youtube` | YouTube Data API v3; uploads stay private until Google verifies the app |
 
-Optional: `META_GRAPH_VERSION` (default `v25.0`), `LINKEDIN_API_VERSION` (default `202511`).
+Optional: `META_LOGIN_CONFIG_ID` (a Facebook Login for Business configuration, which replaces the permission list), `META_GRAPH_VERSION` (default `v25.0`), `LINKEDIN_API_VERSION` (default `202611`).
 Before approval, each platform lets the developer app's own admins/testers connect, so you can test with your own accounts.
 WordPress and Medium still connect with an API token (Accounts → "Connect with an API token").
 
