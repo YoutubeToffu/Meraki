@@ -1,7 +1,7 @@
 import { Prisma, type BusinessProfile } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { composePostText, validateForPlatform } from '@/lib/social/platforms'
-import { planIdeas, readIdeas, writePosts, type BusinessDetails, type PlannedPost, type PostTexts } from '@/lib/planner/ai'
+import { planIdeas, readIdeas, writePosts, type BusinessDetails, type PlannedPost, type PostIdea, type PostTexts } from '@/lib/planner/ai'
 import { CARD_LAYOUTS, type CardLayout, type CardSpec } from '@/lib/planner/card'
 import { mediaUrl } from '@/lib/planner/media'
 import { isPlannerPlatform, PLANNER_LABELS, PLANNER_PLATFORMS, type PlannerPlatform } from '@/lib/planner/platforms'
@@ -216,6 +216,22 @@ export async function generatePlan(organizationId: string, userId: string) {
     throw err
   }
   await syncTargets(organizationId)
+}
+
+// Adds one post on the next free day, next to the ones already planned.
+export async function addPost(organizationId: string, userId: string, idea: Omit<PostIdea, 'day'>): Promise<string> {
+  const profile = await requireProfile(organizationId)
+  const platforms = platformsOf(profile.platforms)
+  const plan = await prisma.contentPlan.findFirst({ where: { organizationId, status: 'READY' }, orderBy: { createdAt: 'desc' }, select: { id: true } })
+  if (!plan || platforms.length === 0) throw new PlannerError('Make your plan in the planner first', 409)
+  const taken = await takenDays(organizationId, profile.timezone, { approvedOnly: false })
+  const day = nextFreeDay({ now: new Date(), timezone: profile.timezone, taken })
+  const [post] = await writePosts(profile, [{ ...idea, day }], platforms)
+  if (!post) throw new PlannerError('We could not write the post just now. Please try again.', 502)
+  const spec = cardSpec(Math.floor(Math.random() * 12), post, await photoIds(organizationId))
+  await prisma.$transaction((tx) => createItem(tx, { organizationId, userId, planId: plan.id, profile, platforms, post, spec }))
+  await syncTargets(organizationId)
+  return day
 }
 
 export async function createItem(

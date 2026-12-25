@@ -169,6 +169,7 @@ function useToast() {
 
   React.useEffect(() => {
     listeners.push(setState)
+    setState(memoryState) // a page can show a message while it is still loading, before this runs
     return () => {
       const index = listeners.indexOf(setState)
       if (index > -1) {

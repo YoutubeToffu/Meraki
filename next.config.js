@@ -13,6 +13,7 @@ const nextConfig = {
   env: {
     HAS_SEND_SCHEDULE: hasSchedule('/api/sequences/process') ? 'true' : 'false',
     HAS_VISIBILITY_SCHEDULE: hasSchedule('/api/visibility/process') ? 'true' : 'false',
+    HAS_GOOGLE_BUSINESS: process.env.GOOGLE_BUSINESS_CLIENT_ID && process.env.GOOGLE_BUSINESS_CLIENT_SECRET ? 'true' : 'false',
     HAS_SOCIAL_SCHEDULE: hasSchedule('/api/social/process') ? 'true' : 'false',
   },
   experimental: {

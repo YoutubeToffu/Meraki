@@ -322,6 +322,20 @@ Set `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET` from a Google Cloud OAuth client
 Redirect address: `https://<site>/api/gmail/callback`, one per site. Scope: `gmail.send`, which Google must verify before more than 100 people can connect.
 The Connect Gmail button stays hidden until both are set. Each organization can send 50 emails per 24 hours through Gmail (`src/lib/gmail.ts`).
 
+### Google Business Profile (reviews and updates)
+
+`/dashboard/google-business` is a tab of "Get found on Google". It stays hidden until `GOOGLE_BUSINESS_CLIENT_ID` and
+`GOOGLE_BUSINESS_CLIENT_SECRET` are set, and the site must be redeployed after they are added.
+
+1. Google must first approve the Google Cloud project ([requirements and form](https://developers.google.com/my-business/content/prereqs)).
+   Approved projects show a quota of 300 requests a minute for the Business Profile APIs, others show 0.
+2. Enable these APIs in that project: Google My Business API, My Business Account Management API, My Business Business Information API.
+3. Create an OAuth client (type: Web application) with the redirect address `https://<site>/api/google-business/callback`, one per site.
+   Scope: `business.manage`. While the app is in testing, only its listed test users can connect.
+
+Google allows its content to be kept for at most 30 days, so reviews and updates are read live and never saved. Social posts made
+from a review use its theme only, never its words or the reviewer's name.
+
 ## Deployment
 
 ### Vercel (Recommended)
