@@ -23,6 +23,12 @@ export function isAutomaticPublishingOn(): boolean {
   return !process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production'
 }
 
+// Whether paying customers' checks run again every week by themselves.
+export function areWeeklyChecksOn(): boolean {
+  if (process.env.HAS_VISIBILITY_SCHEDULE !== 'true' || !process.env.CRON_SECRET) return false
+  return !process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production'
+}
+
 export type ProcessorScope = { scheduler: true } | { scheduler: false; organizationId: string }
 
 // Who may run a background processor: the scheduler (every organization) or a

@@ -281,6 +281,19 @@ A test key works without the webhook, so it can be tried on a preview site. With
 "Continue with Google" shows only with `GOOGLE_SIGN_IN="true"`. First add
 `https://YOUR_APP_URL/api/auth/callback/google` as a redirect URI of the Google app in `GOOGLE_CLIENT_ID`.
 
+### Website check and "Where you show up"
+
+`/dashboard/website-check` reads a customer's website and lists fixes. `/dashboard/visibility` shows what ChatGPT answers when asked for a business like theirs, and their place on Google Maps.
+
+| Check | Uses | Cost |
+|---|---|---|
+| Website | nothing extra, plus one `OPENAI_API_KEY` request for suggested texts | under 1 cent |
+| ChatGPT | `OPENAI_API_KEY` with web search. `OPENAI_SEARCH_MODEL` changes the model (default `gpt-6.1-terra`, or `gpt-4o` if the account lacks it) | about 10 to 20 cents |
+| Google Maps | DataForSEO: `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD`. Hidden until both are set | about 2 cents |
+
+Free accounts can run the ChatGPT and Maps checks once a month, paid ones once a week. `VISIBILITY_CHECKS_PER_DAY` (default 100) caps those two for all customers together.
+For weekly checks by themselves, schedule `/api/visibility/process` in `vercel.json`, every hour, with `CRON_SECRET` set. It repeats the checks paying customers have run before.
+
 ### Social account connections (one-click Connect)
 
 Social Publishing → Accounts shows a Connect button per platform. Users sign in on the platform and approve access;

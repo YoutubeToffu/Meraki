@@ -12,6 +12,7 @@ function hasSchedule(processorPath) {
 const nextConfig = {
   env: {
     HAS_SEND_SCHEDULE: hasSchedule('/api/sequences/process') ? 'true' : 'false',
+    HAS_VISIBILITY_SCHEDULE: hasSchedule('/api/visibility/process') ? 'true' : 'false',
     HAS_SOCIAL_SCHEDULE: hasSchedule('/api/social/process') ? 'true' : 'false',
   },
   experimental: {

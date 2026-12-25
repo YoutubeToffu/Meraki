@@ -79,6 +79,8 @@ export async function fetchPublic(rawUrl: string, opts: { accept: string; maxByt
     }
     return {
       ok: res.ok,
+      status: res.status,
+      headers: res.headers,
       url: url.toString(),
       contentType: res.headers.get('content-type') || '',
       body: await readLimited(res, opts.maxBytes),
@@ -100,7 +102,7 @@ export function htmlToText(html: string): string {
     .trim()
 }
 
-function attr(tag: string, name: string): string | null {
+export function attr(tag: string, name: string): string | null {
   const m = tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))
   return m ? decode(m[1] ?? m[2] ?? m[3] ?? '') : null
 }
@@ -147,13 +149,13 @@ export function findColours(html: string): string[] {
   return Array.from(new Set(all)).slice(0, 2)
 }
 
-function needsBrowser(html: string, text: string): boolean {
+export function needsBrowser(html: string, text: string): boolean {
   const scripts = (html.match(/<script/gi) || []).length
   return text.length < 300 || (scripts >= 5 && text.length / Math.max(html.length, 1) < 0.02)
 }
 
 // Jina Reader opens the page in a real browser, for sites that only draw themselves with JavaScript.
-async function readRendered(url: string): Promise<string> {
+export async function readRendered(url: string): Promise<string> {
   try {
     const res = await fetch(`https://r.jina.ai/${url}`, {
       signal: AbortSignal.timeout(20_000),
