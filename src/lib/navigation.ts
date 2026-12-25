@@ -15,6 +15,7 @@ import {
   CalendarDays,
   CreditCard,
   LayoutGrid,
+  Globe,
 } from 'lucide-react'
 
 export interface NavTab {
@@ -37,6 +38,9 @@ export interface NavSection {
   title?: string
   items: NavItem[]
 }
+
+/** Everything that helps customers be found on Google shares one menu line. A new page needs only a tab here. */
+const GET_FOUND_TABS: NavTab[] = [{ name: 'Blog articles', href: '/dashboard/articles' }]
 
 export const navSections: NavSection[] = [
   {
@@ -87,6 +91,7 @@ export const navSections: NavSection[] = [
     items: [
       { name: 'Social Planner', href: '/dashboard/planner', icon: CalendarDays },
       { name: 'Social Publishing', href: '/dashboard/social', icon: Share2 },
+      { name: 'Get Found on Google', href: '/dashboard/articles', icon: Globe, tabs: GET_FOUND_TABS },
       { name: 'Content Intelligence', href: '/dashboard/intelligence', icon: Radar },
     ],
   },
@@ -99,7 +104,7 @@ export const navSections: NavSection[] = [
   },
 ]
 
-export const TOOL_IDS = ['customers', 'email', 'results'] as const
+export const TOOL_IDS = ['google', 'customers', 'email', 'results'] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
 export interface Tool extends NavItem {
@@ -110,6 +115,15 @@ export interface Tool extends NavItem {
 
 /** What people on the short menu can add. Each one is a single menu line, with its pages as tabs. */
 export const TOOLS: Tool[] = [
+  {
+    id: 'google',
+    title: 'Get found on Google',
+    description: 'Publish helpful articles on your blog, so people searching for what you do find you.',
+    name: 'Get found',
+    href: '/dashboard/articles',
+    icon: Globe,
+    tabs: GET_FOUND_TABS,
+  },
   {
     id: 'customers',
     title: 'Find and track customers',

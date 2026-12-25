@@ -37,7 +37,7 @@ export default function ToolsPage() {
   return (
     <>
       <Header title="More tools" description="Add only what you need. You can remove it at any time." />
-      <div className="mx-auto grid max-w-5xl gap-4 p-4 sm:p-6 md:grid-cols-3">
+      <div className="mx-auto grid max-w-4xl gap-4 p-4 sm:p-6 md:grid-cols-2">
         {TOOLS.map((tool) => {
           // The full menu already shows every tool
           const on = added === null || added.includes(tool.id)
