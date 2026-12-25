@@ -22,7 +22,7 @@ async function handle(request: Request) {
     if (validCronSecret(request)) {
       return NextResponse.json({ data: await refreshSources() })
     }
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     if (!canCompose(ctx)) return forbidden()
     return NextResponse.json({ data: await refreshSources({ organizationId: ctx.organizationId }) })
   } catch (error) {

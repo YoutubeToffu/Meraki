@@ -2,13 +2,13 @@
 import bcrypt from 'bcryptjs'
 import prisma from '@/lib/prisma'
 import { z } from 'zod'
-import { generateSlug } from '@/lib/utils'
+import { findUserByEmail, freeSlug } from '@/lib/accounts'
 
 export const dynamic = 'force-dynamic'
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Invalid email address'),
+  email: z.string().trim().toLowerCase().email('Invalid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
   organizationName: z.string().min(2, 'Organization name must be at least 2 characters'),
 })
@@ -18,9 +18,7 @@ export async function POST(request: Request) {
     const body = await request.json()
     const { name, email, password, organizationName } = registerSchema.parse(body)
 
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    })
+    const existingUser = await findUserByEmail(email)
 
     if (existingUser) {
       return NextResponse.json(
@@ -31,18 +29,14 @@ export async function POST(request: Request) {
 
     const hashedPassword = await bcrypt.hash(password, 12)
 
-    const baseSlug = generateSlug(organizationName)
-    let slug = baseSlug
-    let counter = 1
-    while (await prisma.organization.findUnique({ where: { slug } })) {
-      slug = `${baseSlug}-${counter}`
-      counter++
-    }
+    const slug = await freeSlug(organizationName)
 
     const organization = await prisma.organization.create({
       data: {
         name: organizationName,
         slug,
+        // New accounts start with the short menu; "More tools" shows the rest
+        plannerAccount: { create: { simpleMenu: true } },
         users: {
           create: {
             email,

@@ -17,7 +17,7 @@ const schema = z.object({
 // POST /api/social/generate - Draft a master post plus per-platform variants
 export async function POST(request: Request) {
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     if (!canCompose(ctx)) return forbidden()
 
     const input = schema.parse(await request.json())

@@ -91,3 +91,5 @@ export function applyOutreachRules(existing: OutreachState | null, data: Record<
 
   return out
 }
+
+export const DUPLICATE_LEAD_MESSAGE = 'A lead with this email address is already on your list.'

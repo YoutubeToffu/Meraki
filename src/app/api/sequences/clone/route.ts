@@ -4,10 +4,10 @@ import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 
 export const dynamic = 'force-dynamic'
 
-// POST /api/sequences/clone â€” Duplicate a sequence with all its steps
+// POST /api/sequences/clone — Duplicate a sequence with all its steps
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const { sequenceId } = await request.json()

@@ -5,22 +5,23 @@ import type { ChangeEvent } from 'react'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from 'next-auth/react'
+import { canOpen } from '@/lib/products'
+import { useAccess } from '@/components/layout/access'
 import { Header } from '@/components/layout/header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useToast } from '@/components/ui/use-toast'
+import { DeleteAccountCard } from '@/components/settings/delete-account-card'
+import { GmailCard } from '@/components/settings/gmail-card'
 import {
-  Bell,
   Building,
   Camera,
-  CheckCircle2,
   ChevronRight,
   CreditCard,
   Loader2,
   Mail,
   Settings2,
-  Shield,
   Trash2,
   User,
 } from 'lucide-react'
@@ -77,36 +78,44 @@ type OrganizationFormState = {
   logo: string
 }
 
+// Shown when Google sends the person back without a connection
+const gmailProblems: Record<string, string> = {
+  denied: 'Gmail was not connected because access was not allowed.',
+  missing_permission: 'Gmail was not connected. Please try again and tick the box that lets GrowZen AI send email for you.',
+  forbidden: 'Only the account owner or an admin can connect Gmail.',
+  unavailable: 'Connect Gmail is not available yet.',
+}
+
 const settingsSections = [
   {
     id: 'profile',
     icon: User,
     title: 'Profile',
-    description: 'Identity and contact details',
+    description: 'Your name and contact details',
   },
   {
     id: 'organization',
     icon: Building,
     title: 'Organization',
-    description: 'Workspace branding and domain',
+    description: 'Business name, website and logo',
   },
   {
     id: 'email',
     icon: Mail,
     title: 'Email',
-    description: 'Sender defaults and signature',
-  },
-  {
-    id: 'notifications',
-    icon: Bell,
-    title: 'Notifications',
-    description: 'Digest and alert frequency',
+    description: 'Connect your email and set your signature',
   },
   {
     id: 'billing',
     icon: CreditCard,
     title: 'Billing',
-    description: 'Plan and usage snapshot',
+    description: 'Your plan',
+  },
+  {
+    id: 'delete',
+    icon: Trash2,
+    title: 'Delete account',
+    description: 'Remove your account and data',
   },
 ]
 
@@ -154,21 +163,6 @@ function getInitials(name: string | null | undefined) {
     .slice(0, 2)
 }
 
-function formatPlanName(plan: OrganizationSettings['plan']) {
-  switch (plan) {
-    case 'FREE':
-      return 'Free'
-    case 'STARTER':
-      return 'Starter'
-    case 'GROWTH':
-      return 'Growth'
-    case 'ENTERPRISE':
-      return 'Enterprise'
-    default:
-      return plan
-  }
-}
-
 function getInputValue(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
   return event.target.value
 }
@@ -178,6 +172,23 @@ export default function SettingsPage() {
   const { toast } = useToast()
   const { update: updateSession } = useSession()
   const [activeSection, setActiveSection] = useState('profile')
+  // Outreach email settings belong to Customers and email
+  const hasEmail = canOpen(useAccess(), 'crm')
+  const sections = settingsSections.filter((s) => s.id !== 'email' || hasEmail)
+
+  const [gmailProblem, setGmailProblem] = useState<string | null>(null)
+
+  // Lets other pages link straight to a section, such as ?section=email
+  useEffect(() => {
+    const section = new URLSearchParams(window.location.search).get('section')
+    if (section && settingsSections.some((s) => s.id === section)) setActiveSection(section)
+
+    // Result of the trip to Google
+    const gmail = new URLSearchParams(window.location.search).get('gmail')
+    if (!gmail) return
+    if (gmail !== 'connected') setGmailProblem(gmailProblems[gmail] ?? 'Something went wrong. Please try again.')
+    window.history.replaceState(null, '', '/dashboard/settings?section=email')
+  }, [])
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const [avatarLoading, setAvatarLoading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -315,7 +326,7 @@ export default function SettingsPage() {
       await updateSession({ organizationName: data.name })
       toast({
         title: 'Organization updated',
-        description: 'Workspace settings were saved successfully.',
+        description: 'Your business settings were saved.',
       })
     },
     onError: (error: Error) => {
@@ -333,6 +344,7 @@ export default function SettingsPage() {
       fetchJson<{
         configured: boolean
         config: { fromEmail: string; fromName: string | null; apiKeyLast4: string } | null
+        gmail: { available: boolean; connected: boolean; expired: boolean; email: string | null }
       }>('/api/settings/email'),
   })
   const [sendingForm, setSendingForm] = useState({ fromEmail: '', fromName: '', apiKey: '' })
@@ -400,7 +412,7 @@ export default function SettingsPage() {
     <>
       <Header
         title="Settings"
-        description="Manage your account, workspace defaults, and usage visibility"
+        description="Your account, business details and email"
       />
 
       <div className="space-y-6 p-6">
@@ -412,11 +424,11 @@ export default function SettingsPage() {
                 Settings Areas
               </CardTitle>
               <CardDescription>
-                One place for user-level preferences and workspace defaults.
+                Pick what you want to change.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
-              {settingsSections.map((section) => {
+              {sections.map((section) => {
                 const isActive = activeSection === section.id
 
                 return (
@@ -622,13 +634,13 @@ export default function SettingsPage() {
                     <CardHeader>
                       <CardTitle>Organization Settings</CardTitle>
                       <CardDescription>
-                        Manage workspace branding, domain details, and shared account identity.
+                        Your business name, website and logo.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                       {!canManageOrganization && (
                         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                          Only workspace owners and admins can edit organization settings.
+                          Only the account owner or an admin can change this.
                         </div>
                       )}
 
@@ -693,23 +705,33 @@ export default function SettingsPage() {
                   </Card>
                 )}
 
-                {activeSection === 'email' && (
+                {hasEmail && activeSection === 'email' && emailConfigQuery.data && (
+                  <GmailCard
+                    gmail={emailConfigQuery.data.gmail}
+                    problem={gmailProblem}
+                    canManage={canManageOrganization}
+                    onSendTest={() => sendingTestMutation.mutate()}
+                    isSendingTest={sendingTestMutation.isPending}
+                  />
+                )}
+
+                {hasEmail && activeSection === 'email' && !emailConfigQuery.data?.gmail.connected && (
                   <Card>
                     <CardHeader>
-                      <CardTitle>Sending Provider (Resend)</CardTitle>
+                      <CardTitle>{emailConfigQuery.data?.gmail.available ? 'Or use Resend (advanced)' : 'Connect your email'}</CardTitle>
                       <CardDescription>
-                        Emails from your workspace are sent with your own Resend account and from address.
+                        Sends from your own web domain through a service called Resend. Resend only allows emails to people who agreed to hear from you.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       {!canManageOrganization && (
                         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                          Only workspace owners and admins can change sending settings.
+                          Only the account owner or an admin can change this.
                         </div>
                       )}
-                      {!emailConfigQuery.data?.configured && (
+                      {emailConfigQuery.data && !emailConfigQuery.data.configured && !emailConfigQuery.data.gmail.available && (
                         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                          Not configured. Sequences, campaigns and AI outreach will not send until you add a Resend API key and from address.
+                          Not connected yet, so no outreach emails can be sent. You need a Resend account, your own web domain confirmed in Resend, and the key Resend gives you.
                         </div>
                       )}
                       <div className="grid gap-4 md:grid-cols-2">
@@ -737,7 +759,7 @@ export default function SettingsPage() {
                           />
                         </div>
                         <div className="space-y-2 md:col-span-2">
-                          <label className="text-sm font-medium">Resend API Key</label>
+                          <label className="text-sm font-medium">Resend key (API key)</label>
                           <Input
                             type="password"
                             autoComplete="off"
@@ -753,7 +775,7 @@ export default function SettingsPage() {
                             }
                           />
                           <p className="text-xs text-muted-foreground">
-                            The from address must be on a domain verified in your Resend account. The key is stored encrypted and never shown again.
+                            Your “From Email” must use the domain you confirmed in Resend. We keep the key encrypted and never show it again.
                           </p>
                         </div>
                       </div>
@@ -789,12 +811,12 @@ export default function SettingsPage() {
                   </Card>
                 )}
 
-                {activeSection === 'email' && (
+                {hasEmail && activeSection === 'email' && (
                   <Card>
                     <CardHeader>
                       <CardTitle>Email Preferences</CardTitle>
                       <CardDescription>
-                        Set the sender identity used across outreach and follow-up workflows.
+                        Added to every email you send to your leads. Emails that go out by themselves use the account owner’s details.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
@@ -843,14 +865,6 @@ export default function SettingsPage() {
                         />
                       </div>
 
-                      <div className="rounded-lg border bg-gray-50 p-4 text-sm text-muted-foreground">
-                        Provider connections stay in{' '}
-                        <Link href="/dashboard/integrations" className="font-medium text-blue-600 hover:text-blue-700">
-                          Integrations
-                        </Link>
-                        . This section only controls your default sender identity.
-                      </div>
-
                       <div className="flex justify-end">
                         <Button
                           onClick={() => profileMutation.mutate(profileForm)}
@@ -864,97 +878,31 @@ export default function SettingsPage() {
                   </Card>
                 )}
 
-                {activeSection === 'notifications' && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Notification Preferences</CardTitle>
-                      <CardDescription>
-                        Control how often GrowZen AI sends operational updates and alerts.
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                      <div className="space-y-2">
-                        <label className="text-sm font-medium">Email Notification Frequency</label>
-                        <select
-                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                          value={profileForm.notificationFrequency}
-                          onChange={(event: ChangeEvent<HTMLSelectElement>) =>
-                            setProfileForm((current) => ({
-                              ...current,
-                              notificationFrequency: getInputValue(event) as NotificationFrequency,
-                            }))
-                          }
-                        >
-                          <option value="ALL">All activity</option>
-                          <option value="IMPORTANT">Important only</option>
-                          <option value="DAILY">Daily digest</option>
-                          <option value="NONE">Do not send email updates</option>
-                        </select>
-                      </div>
-
-                      <div className="grid gap-4 md:grid-cols-2">
-                        <div className="rounded-lg border p-4">
-                          <div className="flex items-center gap-3">
-                            <CheckCircle2 className="h-5 w-5 text-green-600" />
-                            <div>
-                              <p className="font-medium text-gray-900">Included in MVP</p>
-                              <p className="text-sm text-muted-foreground">
-                                One clear preference that can be persisted today.
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="rounded-lg border p-4">
-                          <div className="flex items-center gap-3">
-                            <Shield className="h-5 w-5 text-gray-500" />
-                            <div>
-                              <p className="font-medium text-gray-900">Deferred</p>
-                              <p className="text-sm text-muted-foreground">
-                                Channel-specific alerts and team routing rules can come later.
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex justify-end">
-                        <Button
-                          onClick={() => profileMutation.mutate(profileForm)}
-                          disabled={profileMutation.isPending}
-                        >
-                          {profileMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                          Save Notifications
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-
                 {activeSection === 'billing' && organization && (
                   <div className="space-y-6">
                     <Card>
                       <CardHeader>
-                        <CardTitle>Current Plan</CardTitle>
+                        <CardTitle>Billing</CardTitle>
                         <CardDescription>
-                          Billing is read-only for now. This view reflects the data currently stored in your workspace.
+                          What you pay for.
                         </CardDescription>
                       </CardHeader>
                       <CardContent>
                         <div className="flex flex-col gap-4 rounded-lg border p-4 md:flex-row md:items-center md:justify-between">
                           <div>
-                            <p className="text-lg font-semibold">{formatPlanName(organization.plan)} Plan</p>
+                            <p className="text-lg font-semibold">Plan and payments</p>
                             <p className="text-sm text-muted-foreground">
-                              Workspace billing management is not connected yet.
+                              See what you have, change your card or find invoices on the Billing page.
                             </p>
                           </div>
-                          <Link href="/dashboard/integrations">
-                            <Button variant="outline">Review Integrations</Button>
+                          <Link href="/dashboard/billing">
+                            <Button variant="outline">Open Billing</Button>
                           </Link>
                         </div>
                       </CardContent>
                     </Card>
 
-                    <div className="grid gap-4 md:grid-cols-3">
+                    <div className="grid gap-4 md:grid-cols-2">
                       <Card>
                         <CardContent className="p-5">
                           <p className="text-sm text-muted-foreground">Team Members</p>
@@ -967,28 +915,11 @@ export default function SettingsPage() {
                           <p className="mt-2 text-3xl font-bold">{organization.usage.leads.toLocaleString()}</p>
                         </CardContent>
                       </Card>
-                      <Card>
-                        <CardContent className="p-5">
-                          <p className="text-sm text-muted-foreground">AI Credits</p>
-                          <p className="mt-2 text-3xl font-bold">{organization.usage.aiCredits.toLocaleString()}</p>
-                        </CardContent>
-                      </Card>
                     </div>
-
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>What Comes Next</CardTitle>
-                        <CardDescription>
-                          The billing page is intentionally narrow until payment workflows exist.
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-3 text-sm text-muted-foreground">
-                        <p>When Stripe or another billing provider is added, this section can expand to invoices, payment methods, and seat limits.</p>
-                        <p>Security tooling such as API keys and token rotation should stay separate from billing and land with a dedicated security settings phase.</p>
-                      </CardContent>
-                    </Card>
                   </div>
                 )}
+
+                {activeSection === 'delete' && <DeleteAccountCard />}
               </>
             )}
           </div>

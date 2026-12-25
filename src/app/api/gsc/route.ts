@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 // GET /api/gsc — connection status and the verified sites available
 export async function GET() {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('search')
     const organizationId = (session.user as { organizationId?: string }).organizationId
     if (!organizationId) return NextResponse.json({ error: 'Organization not found' }, { status: 400 })
 
@@ -41,7 +41,7 @@ export async function GET() {
 // DELETE /api/gsc — disconnect
 export async function DELETE() {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('search')
     const user = session.user as { organizationId?: string; role?: string }
     if (!user.organizationId) return NextResponse.json({ error: 'Organization not found' }, { status: 400 })
     if (user.role !== 'OWNER' && user.role !== 'ADMIN') {

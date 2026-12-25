@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server'
+import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import prisma from '@/lib/prisma'
 import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
-import { ALL_LEAD_STATUSES, applyOutreachRules, parseDateInput } from '@/lib/lead-outreach'
+import { ALL_LEAD_STATUSES, applyOutreachRules, DUPLICATE_LEAD_MESSAGE, parseDateInput } from '@/lib/lead-outreach'
+import { startTriggeredSequences } from '@/lib/sequence-triggers'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,12 +39,10 @@ const updateLeadSchema = z.object({
 })
 
 // GET /api/leads/[id]
-export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const lead = await prisma.lead.findFirst({
@@ -66,12 +66,10 @@ export async function GET(
 }
 
 // PUT /api/leads/[id]
-export async function PUT(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function PUT(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
     const userId = (session.user as any).id
 
@@ -84,6 +82,14 @@ export async function PUT(
 
     const body = await request.json()
     const validatedData = updateLeadSchema.parse(body)
+
+    if (validatedData.email) {
+      const same = await prisma.lead.findFirst({
+        where: { email: { equals: validatedData.email, mode: 'insensitive' }, organizationId: orgId, id: { not: existing.id } },
+        select: { id: true },
+      })
+      if (same) return NextResponse.json({ error: DUPLICATE_LEAD_MESSAGE }, { status: 409 })
+    }
 
     const { nextFollowUp, lastContactedAt, ...rest } = validatedData
     const data = applyOutreachRules(existing, {
@@ -110,11 +116,16 @@ export async function PUT(
       })
     }
 
+    await startTriggeredSequences(orgId, lead.id, { type: 'LEAD_CHANGED', before: existing, after: lead })
+
     return NextResponse.json({ data: lead })
   } catch (error) {
     try { return handleAuthError(error) } catch {}
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: 'Validation error', details: error.issues }, { status: 400 })
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      return NextResponse.json({ error: DUPLICATE_LEAD_MESSAGE }, { status: 409 })
     }
     console.error('Error updating lead:', error)
     return NextResponse.json({ error: 'Failed to update lead' }, { status: 500 })
@@ -122,12 +133,10 @@ export async function PUT(
 }
 
 // DELETE /api/leads/[id]
-export async function DELETE(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function DELETE(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const existing = await prisma.lead.findFirst({

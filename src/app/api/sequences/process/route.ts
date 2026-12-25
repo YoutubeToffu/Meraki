@@ -1,7 +1,8 @@
 ﻿import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import OpenAI from 'openai'
-import { getOrgMailer, EMAIL_NOT_CONFIGURED_MESSAGE, type OrgMailer } from '@/lib/email-config'
+import { getOrgMailer, DAILY_LIMIT_MESSAGE, EMAIL_NOT_CONFIGURED_MESSAGE, type OrgMailer } from '@/lib/email-config'
+import { buildOutreachEmail, getEmailSender, type EmailSender } from '@/lib/outreach-email'
 import { getProcessorScope } from '@/lib/cron-auth'
 import { shuffle } from '@/lib/utils'
 
@@ -12,11 +13,10 @@ const RUN_BUDGET_MS = 240 * 1000 // stop early enough to finish cleanly
 const LOCK_TIMEOUT_MS = 10 * 60 * 1000 // must outlast maxDuration
 const RETRY_DELAY_MS = 60 * 60 * 1000 // a failed step waits before the next try
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 // Created on use so the build does not need OPENAI_API_KEY
 const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
-// POST /api/sequences/process â€” Process pending sequence steps
+// POST /api/sequences/process — Process pending sequence steps
 // The scheduler (CRON_SECRET) runs every organization; a signed-in user runs their own.
 export async function POST(request: Request) {
   try {
@@ -136,6 +136,8 @@ async function processSequences(organizationId: string, deadline = Date.now() + 
     if (!mailers.has(orgId)) mailers.set(orgId, await getOrgMailer(orgId))
     return mailers.get(orgId) ?? null
   }
+  let sender: EmailSender | null = null
+  const getSender = async (mailer: OrgMailer) => (sender ??= await getEmailSender(organizationId, mailer))
   for (const seqId of sequenceIds) {
     const count = await prisma.email.count({
       where: {
@@ -202,6 +204,23 @@ async function processSequences(organizationId: string, deadline = Date.now() + 
       }
     }
 
+    // === MEETING CHECK ===
+    if (sequence.exitOnMeeting) {
+      const meeting = await prisma.meeting.findFirst({
+        where: { leadId: lead.id, createdAt: { gte: enrollment.enrolledAt }, status: { not: 'CANCELLED' } },
+        select: { id: true },
+      })
+      if (meeting) {
+        await prisma.sequenceEnrollment.update({
+          where: { id: enrollment.id },
+          data: { status: 'COMPLETED', completedAt: now, nextStepAt: null, lockedAt: null },
+        })
+        details.push({ enrollmentId: enrollment.id, action: 'meeting_stop' })
+        skipped++
+        continue
+      }
+    }
+
     // === BOUNCED LEAD FILTER ===
     // If the last email to this lead bounced, stop emailing them
     const lastBounce = await prisma.email.findFirst({
@@ -257,7 +276,7 @@ async function processSequences(organizationId: string, deadline = Date.now() + 
       const isAllowedDay = sequence.sendDays.includes(currentDay)
 
       if (!inWindow || !isAllowedDay) {
-        // Defer â€” unlock and don't advance
+        // Defer — unlock and don't advance
         await prisma.sequenceEnrollment.update({
           where: { id: enrollment.id },
           data: { lockedAt: null },
@@ -301,6 +320,17 @@ async function processSequences(organizationId: string, deadline = Date.now() + 
             data: { lockedAt: null },
           })
           details.push({ enrollmentId: enrollment.id, action: 'email_not_configured', error: EMAIL_NOT_CONFIGURED_MESSAGE })
+          skipped++
+          continue
+        }
+
+        // Stop before writing an AI email that could not be sent today
+        if ((await mailer.remainingToday()) === 0) {
+          await prisma.sequenceEnrollment.update({
+            where: { id: enrollment.id },
+            data: { lockedAt: null, nextStepAt: new Date(now.getTime() + RETRY_DELAY_MS) },
+          })
+          details.push({ enrollmentId: enrollment.id, action: 'throttled', error: DAILY_LIMIT_MESSAGE })
           skipped++
           continue
         }
@@ -352,35 +382,8 @@ async function processSequences(organizationId: string, deadline = Date.now() + 
             error: 'Email step missing subject or body',
           })
         } else {
-          const personalizedSubject = personalize(subject, lead)
-          let personalizedBody = personalize(body, lead)
-
-          // === SANITIZE HTML ===
-          personalizedBody = sanitizeHtml(personalizedBody)
-
-          // Generate tracking ID for this email
-          const trackingId = generateTrackingId()
-
-          // === ADD TRACKING PIXEL + UNSUBSCRIBE LINK ===
-          const trackingPixel = `<img src="${appUrl}/api/track/open/${trackingId}" width="1" height="1" style="display:none" alt="" />`
-          const unsubscribeLink = `${appUrl}/api/unsubscribe/${trackingId}`
-
-          // Wrap links for click tracking
-          const bodyWithTracking = wrapLinks(personalizedBody, trackingId)
-
-          const htmlBody = bodyWithTracking.replace(/\n/g, '<br>')
-            + trackingPixel
-            + `<br><p style="font-size:11px;color:#999;margin-top:20px;">If you no longer wish to receive these emails, <a href="${unsubscribeLink}" style="color:#999;">unsubscribe here</a>.</p>`
-
-          const { data: sendData, error: sendError } = await mailer.client.emails.send({
-            from: mailer.from,
-            to: lead.email,
-            subject: personalizedSubject,
-            html: htmlBody,
-            headers: {
-              'List-Unsubscribe': `<${unsubscribeLink}>`,
-            },
-          })
+          const { message, record } = buildOutreachEmail({ subject, body, lead, sender: await getSender(mailer) })
+          const { data: sendData, error: sendError } = await mailer.client.emails.send(message)
 
           if (sendError) {
             details.push({ enrollmentId: enrollment.id, action: 'email_failed', error: sendError.message })
@@ -396,12 +399,10 @@ async function processSequences(organizationId: string, deadline = Date.now() + 
           // Create Email record with tracking + sequence link
           await prisma.email.create({
             data: {
-              subject: personalizedSubject,
-              body: personalizedBody,
+              ...record,
               status: 'SENT',
               sentAt: now,
               leadId: lead.id,
-              trackingId,
               messageId: sendData?.id || null,
               sequenceEnrollmentId: enrollment.id,
             },
@@ -410,7 +411,7 @@ async function processSequences(organizationId: string, deadline = Date.now() + 
           await prisma.activity.create({
             data: {
               type: 'EMAIL_SENT',
-              title: `Sequence email: ${personalizedSubject}`,
+              title: `Sequence email: ${record.subject}`,
               description: `Step ${currentStepIndex + 1} of "${sequence.name}"`,
               leadId: lead.id,
             },
@@ -529,71 +530,6 @@ async function processSequences(organizationId: string, deadline = Date.now() + 
   }
 }
 
-// === PERSONALIZATION WITH FALLBACKS ===
-// Supports {{variable}} and {{variable | fallback}}
-function personalize(text: string, lead: {
-  firstName: string | null
-  lastName: string | null
-  email: string
-  company: string | null
-  jobTitle: string | null
-}): string {
-  const vars: Record<string, string> = {
-    firstname: lead.firstName || '',
-    lastname: lead.lastName || '',
-    email: lead.email,
-    company: lead.company || '',
-    jobtitle: lead.jobTitle || '',
-    fullname: `${lead.firstName || ''} ${lead.lastName || ''}`.trim(),
-  }
-
-  // Handle {{var | fallback}} syntax
-  return text.replace(/\{\{(\w+)(?:\s*\|\s*([^}]+))?\}\}/gi, (_, varName, fallback) => {
-    const value = vars[varName.toLowerCase()]
-    if (value) return value
-    if (fallback) return fallback.trim()
-    return ''
-  })
-}
-
-// === HTML SANITIZATION ===
-function sanitizeHtml(text: string): string {
-  // Strip dangerous tags but keep safe formatting
-  return text
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')
-    .replace(/<object\b[^<]*(?:(?!<\/object>)<[^<]*)*<\/object>/gi, '')
-    .replace(/<embed\b[^>]*\/?>/gi, '')
-    .replace(/<form\b[^<]*(?:(?!<\/form>)<[^<]*)*<\/form>/gi, '')
-    .replace(/\bon\w+\s*=/gi, 'data-blocked=')
-    .replace(/javascript:/gi, 'blocked:')
-}
-
-// === LINK WRAPPING FOR CLICK TRACKING ===
-function wrapLinks(html: string, trackingId: string): string {
-  // Match href="..." in anchor tags, skip unsubscribe and tracking URLs
-  return html.replace(
-    /href=["'](https?:\/\/[^"']+)["']/gi,
-    (match, url) => {
-      // Don't wrap our own tracking/unsubscribe URLs
-      if (url.includes('/api/track/') || url.includes('/api/unsubscribe/')) {
-        return match
-      }
-      const trackUrl = `${appUrl}/api/track/click/${trackingId}?url=${encodeURIComponent(url)}`
-      return `href="${trackUrl}"`
-    }
-  )
-}
-
-function generateTrackingId(): string {
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
-  let id = ''
-  for (let i = 0; i < 24; i++) {
-    id += chars[Math.floor(Math.random() * chars.length)]
-  }
-  return id
-}
-
 // === CONDITION EVALUATION ENGINE ===
 // Checks lead activity data to determine if a condition step passes
 async function evaluateCondition(
@@ -650,7 +586,7 @@ async function evaluateCondition(
       return freshLead?.status === (step.conditionValue || '').toUpperCase()
     }
     default:
-      // Unknown condition â†’ treat as true (continue)
+      // Unknown condition → treat as true (continue)
       return true
   }
 }
@@ -678,11 +614,11 @@ async function generateAiEmail(
 
 Rules:
 - Keep emails short (3-5 sentences for the body)
-- Be conversational and human â€” no corporate jargon
+- Be conversational and human — no corporate jargon
 - Include a clear, soft call-to-action
 - Never use generic openings like "I hope this email finds you well"
 - Reference the lead's company and role naturally
-- Do NOT include the sender's name/signature â€” that's added automatically
+- Do NOT include the sender's name/signature — that's added automatically
 - Respond in valid JSON format: {"subject": "...", "body": "..."}`
 
   let userPrompt = ''

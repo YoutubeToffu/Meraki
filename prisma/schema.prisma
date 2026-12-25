@@ -40,6 +40,13 @@ model Organization {
   contentSources ContentSource[]
   trendItems     TrendItem[]
   contentIdeas   ContentIdea[]
+  businessProfile BusinessProfile?
+  plannerAccount  PlannerAccount?
+  googleBusiness  GoogleBusinessConnection?
+  mediaAssets    MediaAsset[]
+  contentPlans   ContentPlan[]
+  visibilityChecks VisibilityCheck[]
+  articles       Article[]
 }
 
 model EmailConfig {
@@ -648,6 +655,7 @@ model SocialPost {
 
   targets SocialPostTarget[]
   events  SocialPostEvent[]
+  planItem PlanItem?
 
   @@index([organizationId, status])
   @@index([status, scheduledAt])
@@ -685,6 +693,214 @@ model SocialPostEvent {
   user   User?      @relation(fields: [userId], references: [id])
 
   @@index([postId, createdAt])
+}
+
+// ============================================
+// SOCIAL PLANNER (30 days of posts from a business profile)
+// ============================================
+
+// A free plan made before sign-up. Its content is cleared once someone saves it to an account.
+model PlannerTrial {
+  id        String             @id // random and secret; kept in the visitor's cookie
+  status    PlannerTrialStatus @default(READ)
+  site      String? // website host, to limit free plans per website
+  visitor   String // keyed hash of the visitor's address, to limit free plans per visitor
+  details   Json? // the business details, shaped like BusinessProfile
+  posts     Json? // the written posts
+  ideas     Json? // topics for the rest of the month
+  logo      Bytes?
+  attempts  Int                @default(0)
+  startedAt DateTime? // when the writing last started
+  claimedAt DateTime?
+  createdAt DateTime           @default(now())
+
+  @@index([createdAt])
+  @@index([site, createdAt])
+  @@index([visitor, createdAt])
+}
+
+enum PlannerTrialStatus {
+  READ // the website is read, nothing is written yet
+  WRITING
+  READY
+  FAILED
+}
+
+// Daily totals of visits, free plans and sign-ups for each promotion. Holds nothing about a person.
+model PromotionCount {
+  day    DateTime @db.Date
+  source String // ?ref= in the link, or the site that linked here
+  event  String // visit, plan or signup
+  count  Int      @default(0)
+
+  @@id([day, source, event])
+}
+
+// Menu choice and paid subscription of a workspace that uses the social planner.
+model PlannerAccount {
+  organizationId       String    @id
+  simpleMenu           Boolean   @default(false) // show only the planner, accounts, billing and added tools
+  tools                String[]  @default([]) // tools added to the short menu, ids from src/lib/navigation.ts
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?   @unique
+  subscriptionStatus   String?
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model BusinessProfile {
+  id           String   @id @default(cuid())
+  website      String?
+  name         String
+  industry     String?
+  description  String   @db.Text
+  services     String[]
+  area         String?
+  audience     String?
+  tone         String   @default("friendly")
+  promotions   String?  @db.Text // current offers, in the customer's own words
+  primaryColor String   @default("#1d4ed8")
+  accentColor  String   @default("#f59e0b")
+  logoId       String? // MediaAsset id
+  platforms    String[] // SocialPlatform values to write for
+  accountIds   String[] // SocialAccount ids picked when a platform has several
+  postsPerWeek Int      @default(5)
+  postTime     String   @default("10:00") // local time, HH:mm
+  timezone     String   @default("UTC")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+enum MediaAssetKind {
+  LOGO
+  PHOTO
+  CARD
+}
+
+model MediaAsset {
+  id        String         @id @default(cuid())
+  kind      MediaAssetKind
+  mimeType  String
+  data      Bytes? // for a CARD this is a cache; null = draw it again from spec
+  spec      Json? // CARD only: layout, headline, subline, photoId
+  createdAt DateTime       @default(now())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, kind])
+}
+
+enum ContentPlanStatus {
+  GENERATING
+  READY
+  FAILED
+}
+
+model ContentPlan {
+  id        String            @id @default(cuid())
+  status    ContentPlanStatus @default(GENERATING)
+  ideas     Json? // topics not written yet: on the free plan, everything after the first posts
+  createdAt DateTime          @default(now())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  items PlanItem[]
+
+  @@index([organizationId, createdAt])
+}
+
+model PlanItem {
+  id        String   @id @default(cuid())
+  theme     String
+  headline  String
+  subline   String?
+  platforms String[]
+  texts     Json // caption per platform; copied to a target once an account is connected
+  cardId    String? // MediaAsset id of the drawn image
+
+  planId String
+  plan   ContentPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  postId String      @unique
+  post   SocialPost  @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
+}
+
+enum ArticleStatus {
+  IDEA
+  DRAFT
+  PUBLISHED // includes a publishAt that is still to come
+  REMOVED // hidden from the customer; kept so the idea does not return and limits still count it
+}
+
+// A blog article for a customer's website: first an idea, then written, approved and published.
+model Article {
+  id              String        @id @default(cuid())
+  status          ArticleStatus @default(IDEA)
+  keyword         String // what people type into Google
+  title           String
+  summary         String // what an idea covers; once written, the description shown on Google
+  body            String?       @db.Text // Markdown, see src/lib/articles/markdown.ts
+  slug            String?
+  imageId         String?
+  imageAlt        String?
+  pictures        Int           @default(0) // AI pictures made, to limit them
+  startedAt       DateTime? // set while it is being written or published
+  writtenAt       DateTime?
+  publishAt       DateTime?
+  site            String? // WordPress address it went to; null = the blog hosted here
+  url             String? // its address on that site
+  externalId      Int? // WordPress post
+  externalImageId Int? // WordPress picture
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, slug])
+  @@index([organizationId, status])
+}
+
+// ============================================
+// VISIBILITY (website check, ChatGPT answers, Google Maps)
+// ============================================
+
+enum VisibilityCheckKind {
+  WEBSITE
+  AI
+  MAPS
+  PLACE // finding the business on Google Maps, before the first MAPS check
+}
+
+enum VisibilityCheckStatus {
+  RUNNING
+  DONE
+  FAILED
+}
+
+model VisibilityCheck {
+  id        String                @id @default(cuid())
+  kind      VisibilityCheckKind
+  status    VisibilityCheckStatus @default(RUNNING)
+  target    String // the website, business or search it was about
+  result    Json? // shaped by src/lib/visibility, one shape per kind
+  createdAt DateTime              @default(now())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, kind, createdAt])
+  @@index([kind, createdAt])
 }
 
 // ============================================
@@ -1069,4 +1285,23 @@ model PasswordResetToken {
   createdAt DateTime @default(now())
 
   @@index([email])
+}
+
+// ── Google Business Profile ──────────────────────────────────────────
+
+// Google's rules limit how long its content may be kept, so reviews and updates are read live and never saved here.
+model GoogleBusinessConnection {
+  organizationId  String    @id
+  email           String
+  accessTokenEnc  String    @db.Text
+  refreshTokenEnc String    @db.Text
+  expiresAt       DateTime
+  expired         Boolean   @default(false) // the customer has to connect again
+  location        String? // "accounts/1/locations/2"; null until one is chosen
+  draftDay        String? // the day draftCount is for, YYYY-MM-DD in UTC
+  draftCount      Int       @default(0) // AI requests that day
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }

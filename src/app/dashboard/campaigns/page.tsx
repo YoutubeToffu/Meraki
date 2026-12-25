@@ -55,6 +55,7 @@ interface Campaign {
   startDate: string | null
   endDate: string | null
   createdAt: string
+  settings: { templateId?: string; leadIds?: string[] } | null
 }
 
 interface Template {
@@ -79,6 +80,7 @@ export default function CampaignsPage() {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const [showWizard, setShowWizard] = useState(false)
+  const [draftId, setDraftId] = useState<string | null>(null) // the draft being edited
   const [wizardStep, setWizardStep] = useState(1) // 1: details, 2: template, 3: leads, 4: review
   const [campaignName, setCampaignName] = useState('')
   const [campaignDesc, setCampaignDesc] = useState('')
@@ -86,6 +88,8 @@ export default function CampaignsPage() {
   const [selectedTemplateId, setSelectedTemplateId] = useState('')
   const [selectedLeadIds, setSelectedLeadIds] = useState<string[]>([])
   const [leadSearch, setLeadSearch] = useState('')
+
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
   const { data: campaignsData, isLoading } = useQuery({
     queryKey: ['campaigns'],
@@ -119,8 +123,8 @@ export default function CampaignsPage() {
 
   const createMutation = useMutation({
     mutationFn: async (sendNow: boolean) => {
-      const res = await fetch('/api/campaigns', {
-        method: 'POST',
+      const res = await fetch(draftId ? `/api/campaigns/${draftId}` : '/api/campaigns', {
+        method: draftId ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: campaignName,
@@ -133,7 +137,7 @@ export default function CampaignsPage() {
       })
       if (!res.ok) {
         const err = await res.json()
-        throw new Error(err.error || 'Failed to create campaign')
+        throw new Error(err.error || 'Failed to save campaign')
       }
       return res.json()
     },
@@ -148,8 +152,35 @@ export default function CampaignsPage() {
     },
   })
 
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/campaigns/${id}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Failed to delete draft')
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['campaigns'] })
+      setConfirmDeleteId(null)
+      toast({ title: 'Draft deleted' })
+    },
+    onError: (err: Error) => toast({ title: 'Error', description: err.message, variant: 'destructive' }),
+  })
+
+  const openDraft = (campaign: Campaign) => {
+    const { templateId = '', leadIds = [] } = campaign.settings ?? {}
+    setDraftId(campaign.id)
+    setCampaignName(campaign.name)
+    setCampaignDesc(campaign.description || '')
+    setCampaignType(campaign.type)
+    setSelectedTemplateId(templateId)
+    setSelectedLeadIds(leadIds)
+    // Open at the first thing still missing, or at the review
+    setWizardStep(!templateId ? 2 : leadIds.length === 0 ? 3 : 4)
+    setShowWizard(true)
+  }
+
   const closeWizard = () => {
     setShowWizard(false)
+    setDraftId(null)
     setWizardStep(1)
     setCampaignName('')
     setCampaignDesc('')
@@ -180,12 +211,14 @@ export default function CampaignsPage() {
     return true
   }
 
+  // Works on the leads listed now, and keeps people chosen in an earlier search
+  const allListedSelected = leads.length > 0 && leads.every((l) => selectedLeadIds.includes(l.id))
   const toggleAllLeads = () => {
-    if (selectedLeadIds.length === leads.length) {
-      setSelectedLeadIds([])
-    } else {
-      setSelectedLeadIds(leads.map((l) => l.id))
-    }
+    const listed = leads.map((l) => l.id)
+    setSelectedLeadIds((prev) => {
+      const others = prev.filter((id) => !listed.includes(id))
+      return allListedSelected ? others : [...others, ...listed]
+    })
   }
 
   const toggleLead = (id: string) => {
@@ -214,7 +247,7 @@ export default function CampaignsPage() {
             {/* Header */}
             <div className="flex items-center justify-between border-b px-6 py-4">
               <div>
-                <h2 className="text-lg font-semibold">Create Campaign</h2>
+                <h2 className="text-lg font-semibold">{draftId ? 'Edit draft' : 'Create Campaign'}</h2>
                 <p className="text-sm text-gray-500">Step {wizardStep} of 4</p>
               </div>
               <Button variant="ghost" size="icon" onClick={closeWizard}>
@@ -331,7 +364,7 @@ export default function CampaignsPage() {
                       Select recipients ({selectedLeadIds.length} selected)
                     </p>
                     <Button variant="outline" size="sm" onClick={toggleAllLeads}>
-                      {selectedLeadIds.length === leads.length ? 'Deselect All' : 'Select All'}
+                      {allListedSelected ? 'Deselect All' : 'Select All'}
                     </Button>
                   </div>
                   <Input
@@ -347,9 +380,8 @@ export default function CampaignsPage() {
                   ) : (
                     <div className="max-h-[300px] overflow-y-auto space-y-1">
                       {leads.map((lead) => (
-                        <div
+                        <label
                           key={lead.id}
-                          onClick={() => toggleLead(lead.id)}
                           className={`flex items-center space-x-3 rounded-lg border p-3 cursor-pointer transition-colors ${
                             selectedLeadIds.includes(lead.id)
                               ? 'border-blue-500 bg-blue-50'
@@ -372,7 +404,7 @@ export default function CampaignsPage() {
                             )}
                           </div>
                           <span className="text-xs text-gray-400">{lead.status}</span>
-                        </div>
+                        </label>
                       ))}
                     </div>
                   )}
@@ -455,7 +487,7 @@ export default function CampaignsPage() {
                     </Button>
                     <Button
                       onClick={() => createMutation.mutate(true)}
-                      disabled={createMutation.isPending}
+                      disabled={createMutation.isPending || !selectedTemplate}
                     >
                       {createMutation.isPending ? (
                         <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Sending...</>
@@ -630,6 +662,32 @@ export default function CampaignsPage() {
                       <span>Ended: {new Date(campaign.endDate).toLocaleDateString()}</span>
                     )}
                   </div>
+                  {campaign.status === 'DRAFT' && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {confirmDeleteId === campaign.id ? (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            disabled={deleteMutation.isPending}
+                            onClick={() => deleteMutation.mutate(campaign.id)}
+                          >
+                            Yes, delete this draft
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => setConfirmDeleteId(null)}>
+                            Keep it
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <Button size="sm" onClick={() => openDraft(campaign)}>Open draft</Button>
+                          <Button size="sm" variant="outline" onClick={() => setConfirmDeleteId(campaign.id)}>
+                            Delete
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))}

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Header } from '@/components/layout/header'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { STATUS_LABELS } from '@/lib/lead-outreach'
 import {
   Users,
   Mail,
@@ -46,6 +47,46 @@ const statusColors: Record<string, string> = {
   WON: 'bg-green-600',
   LOST: 'bg-red-500',
   UNSUBSCRIBED: 'bg-gray-400',
+}
+
+// Names typed by leads or customers must not run as formulas when the file opens in a spreadsheet
+const csvCell = (value: string | number) => {
+  const text = typeof value === 'string' && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value)
+  return `"${text.replace(/"/g, '""')}"`
+}
+
+function downloadReport({ keyMetrics: m, channelPerformance, sequencePerformance, monthlyTrend, pipelineSummary }: Analytics) {
+  const rows: (string | number)[][] = [
+    ['Last 30 days'],
+    ['New leads', m.totalLeads.value],
+    ['Emails sent', m.emailsSent.value],
+    ['Meetings', m.meetings.value],
+    ['Conversion rate %', m.conversionRate.value],
+    ['Open rate %', m.openRate.value],
+    ['Click rate %', m.clickRate.value],
+    ['Reply rate %', m.replyRate.value],
+    ['Bounce rate %', m.bounceRate.value],
+    [],
+    ['New leads by month'],
+    ...monthlyTrend.map((t) => [t.month, t.value]),
+    [],
+    ['Where leads come from'],
+    ...channelPerformance.map((ch) => [ch.channel, ch.leads]),
+    [],
+    ['Leads by status'],
+    ...pipelineSummary.map((p) => [STATUS_LABELS[p.status] ?? p.status, p.count]),
+    [],
+    ['Sequence', 'Enrolled', 'Completed', 'Completed %'],
+    ...sequencePerformance.map((q) => [q.name, q.enrolled, q.completed, q.completionRate]),
+  ]
+  // The first character tells Excel the file is UTF-8
+  const csv = '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n')
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `growzen-report-${new Date().toISOString().slice(0, 10)}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
 }
 
 interface BestTimeData {
@@ -131,7 +172,7 @@ export default function AnalyticsPage() {
         title="Analytics"
         description="Real-time metrics from your outreach — last 30 days"
         action={
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => downloadReport(data)}>
             <Download className="mr-2 h-4 w-4" />
             Export Report
           </Button>

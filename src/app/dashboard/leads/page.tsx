@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Header } from '@/components/layout/header'
 import { Button } from '@/components/ui/button'
@@ -140,6 +140,12 @@ export default function LeadsPage() {
   const queryClient = useQueryClient()
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+
+  // The search box on other pages links here with ?search=
+  useEffect(() => {
+    const search = new URLSearchParams(window.location.search).get('search')
+    if (search) setSearchQuery(search)
+  }, [])
   const [sourceFilter, setSourceFilter] = useState('')
   const [followUpDueOnly, setFollowUpDueOnly] = useState(false)
   const [page, setPage] = useState(1)
@@ -767,7 +773,7 @@ export default function LeadsPage() {
     <>
       <Header
         title="Leads"
-        description="Manage and nurture your prospects"
+        description="Everyone who has asked about your business, or might"
         action={
           <div className="flex items-center space-x-2">
             <input
@@ -1821,7 +1827,7 @@ export default function LeadsPage() {
             <div>
               <label className="text-xs font-medium text-gray-600">Job Titles (comma-separated)</label>
               <Input
-                placeholder="e.g. CEO, Founder, VP Sales"
+                placeholder="e.g. Owner, Office Manager"
                 value={apolloFilters.jobTitles}
                 onChange={(e) => setApolloFilters({ ...apolloFilters, jobTitles: e.target.value })}
               />
@@ -1845,7 +1851,7 @@ export default function LeadsPage() {
             <div>
               <label className="text-xs font-medium text-gray-600">Keywords</label>
               <Input
-                placeholder="e.g. B2B SaaS growth"
+                placeholder="e.g. catering, property management"
                 value={apolloFilters.keywords}
                 onChange={(e) => setApolloFilters({ ...apolloFilters, keywords: e.target.value })}
               />

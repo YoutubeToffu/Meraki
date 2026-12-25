@@ -23,7 +23,7 @@ const sourceSchema = z.object({
 // GET /api/intelligence/sources - List feed sources
 export async function GET() {
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     const sources = await prisma.contentSource.findMany({
       where: { organizationId: ctx.organizationId },
       orderBy: [{ category: 'asc' }, { name: 'asc' }],
@@ -40,7 +40,7 @@ export async function GET() {
 // POST /api/intelligence/sources - Add a feed source and fetch it once
 export async function POST(request: Request) {
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     if (!canCompose(ctx)) return forbidden()
 
     const { addGoogleNews, ...data } = sourceSchema.parse(await request.json())

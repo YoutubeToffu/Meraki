@@ -8,6 +8,7 @@ import {
   Users,
   Mail,
   Calendar,
+  CalendarDays,
   TrendingUp,
   ArrowUpRight,
   ArrowDownRight,
@@ -18,6 +19,9 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { PIPELINE_STAGES } from '@/lib/pipeline'
+import { STATUS_LABELS } from '@/lib/lead-outreach'
+import { outreachStepsLeft, type OutreachSetup } from '@/lib/outreach-setup'
 
 export default function DashboardPage() {
   const router = useRouter()
@@ -25,10 +29,15 @@ export default function DashboardPage() {
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['dashboard-stats'],
     queryFn: async () => {
-      const res = await fetch('/api/leads?limit=1')
+      const res = await fetch('/api/dashboard')
       if (!res.ok) throw new Error('Failed')
-      const data = await res.json()
-      return { totalLeads: data.pagination?.total || 0 }
+      return (await res.json()).data as {
+        totalLeads: number
+        emailsSent: number
+        meetings: number
+        templates: number
+        pipeline: { stage: string; count: number }[]
+      }
     },
   })
 
@@ -50,32 +59,43 @@ export default function DashboardPage() {
       return json.data as { generatedPlan?: string | null; completedAt?: string | null; activatedAt?: string | null } | null
     },
   })
+  const { data: activation } = useQuery({
+    queryKey: ['onboarding-activation'],
+    enabled: !!growthPlan?.activatedAt,
+    queryFn: async () => {
+      const res = await fetch('/api/onboarding/activate')
+      if (!res.ok) return null
+      return (await res.json()) as { setup?: OutreachSetup }
+    },
+  })
+  const stepsLeft = activation?.setup ? outreachStepsLeft(activation.setup) : null
   const hasPlan = !!(growthPlan?.generatedPlan || growthPlan?.completedAt)
 
-  const totalLeads = stats?.totalLeads || 0
+  // A dash means the number could not be loaded, which is not the same as 0
+  const show = (value?: number) => value?.toLocaleString() ?? '—'
   const recentLeads = leadsData?.data || []
   const statCards = [
     {
       name: 'Total Leads',
-      value: totalLeads.toLocaleString(),
+      value: show(stats?.totalLeads),
       icon: Users,
       color: 'bg-blue-500',
     },
     {
       name: 'Emails Sent',
-      value: '0',
+      value: show(stats?.emailsSent),
       icon: Mail,
       color: 'bg-green-500',
     },
     {
       name: 'Meetings Booked',
-      value: '0',
+      value: show(stats?.meetings),
       icon: Calendar,
       color: 'bg-purple-500',
     },
     {
       name: 'Templates',
-      value: '—',
+      value: show(stats?.templates),
       icon: TrendingUp,
       color: 'bg-orange-500',
     },
@@ -95,6 +115,22 @@ export default function DashboardPage() {
       />
 
       <div className="p-4 sm:p-6 space-y-6">
+        <Card>
+          <CardContent className="flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-600">
+              <CalendarDays className="h-5 w-5 text-white" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-gray-900">Plan a month of social media posts</p>
+              <p className="text-sm text-muted-foreground">Enter your website and get posts with pictures, ready for you to approve.</p>
+            </div>
+            <Button className="w-full shrink-0 sm:w-auto" variant="outline" onClick={() => router.push('/dashboard/planner')}>
+              Open Social Planner
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </CardContent>
+        </Card>
+
         {/* Growth Planner (moved here from the sidebar) */}
         {!planLoading && (
           <Card className={hasPlan ? '' : 'border-blue-200 bg-blue-50'}>
@@ -109,9 +145,13 @@ export default function DashboardPage() {
                 <p className={`text-sm ${hasPlan ? 'text-muted-foreground' : 'text-blue-700'}`}>
                   {hasPlan
                     ? growthPlan?.activatedAt
-                      ? 'Your plan is live. Review it or update your strategy any time.'
-                      : 'Your plan is ready. Review it and launch the outreach it suggests.'
-                    : 'Tell us about your product and market, and GrowZen AI will plan your outreach.'}
+                      ? stepsLeft === null
+                        ? 'Your emails are written. Open your plan to see what is left to set up.'
+                        : stepsLeft > 0
+                        ? `Your emails are written. ${stepsLeft} step${stepsLeft === 1 ? '' : 's'} left before they can go out.`
+                        : 'Your emails are set up. Open your plan to review it.'
+                      : 'Your plan is ready. Next, let the AI write your emails.'
+                    : 'Tell us about your business and get a simple plan to win more customers.'}
                 </p>
               </div>
               <Button className="w-full shrink-0 sm:w-auto" variant={hasPlan ? 'outline' : 'default'} onClick={() => router.push('/dashboard/onboarding')}>
@@ -149,7 +189,7 @@ export default function DashboardPage() {
             <CardHeader>
               <CardTitle>Recent Leads</CardTitle>
               <CardDescription>
-                Latest leads added to your pipeline
+                The newest people on your list
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -187,7 +227,7 @@ export default function DashboardPage() {
                           lead.status === 'QUALIFIED' ? 'bg-yellow-100 text-yellow-700' :
                           'bg-gray-100 text-gray-700'
                         }`}>
-                          {lead.status}
+                          {STATUS_LABELS[lead.status] ?? lead.status}
                         </span>
                       </div>
                     </div>
@@ -241,18 +281,11 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-3 gap-4 sm:flex sm:items-center sm:justify-between sm:gap-0 sm:space-x-4">
-              {[
-                { stage: 'New', count: 0, color: 'bg-gray-500' },
-                { stage: 'Contacted', count: 0, color: 'bg-blue-500' },
-                { stage: 'Qualified', count: 0, color: 'bg-yellow-500' },
-                { stage: 'Proposal', count: 0, color: 'bg-purple-500' },
-                { stage: 'Negotiation', count: 0, color: 'bg-orange-500' },
-                { stage: 'Won', count: 0, color: 'bg-green-500' },
-              ].map((stage, index) => (
+              {PIPELINE_STAGES.map((stage, index) => (
                 <div key={stage.stage} className="flex-1 text-center">
                   <div className="relative">
                     <div className={`h-2 ${stage.color} rounded-full`} />
-                    {index < 5 && (
+                    {index < PIPELINE_STAGES.length - 1 && (
                       <div className="absolute -right-2 top-1/2 hidden -translate-y-1/2 sm:block">
                         <svg
                           className="h-4 w-4 text-gray-300"
@@ -268,7 +301,7 @@ export default function DashboardPage() {
                       </div>
                     )}
                   </div>
-                  <p className="mt-2 text-xl font-bold sm:text-2xl">{stage.count}</p>
+                  <p className="mt-2 text-xl font-bold sm:text-2xl">{show(stats?.pipeline.find((p) => p.stage === stage.stage)?.count)}</p>
                   <p className="text-xs text-muted-foreground sm:text-sm">{stage.stage}</p>
                 </div>
               ))}

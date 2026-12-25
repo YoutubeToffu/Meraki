@@ -1,8 +1,10 @@
 ﻿import { NextResponse } from 'next/server'
+import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import prisma from '@/lib/prisma'
 import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
-import { ALL_LEAD_STATUSES, applyOutreachRules, parseDateInput, endOfToday } from '@/lib/lead-outreach'
+import { ALL_LEAD_STATUSES, applyOutreachRules, DUPLICATE_LEAD_MESSAGE, parseDateInput, endOfToday } from '@/lib/lead-outreach'
+import { startTriggeredSequences } from '@/lib/sequence-triggers'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,7 +48,7 @@ const createLeadSchema = z.object({
 // GET /api/leads - Get all leads with filtering
 export async function GET(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const { searchParams } = new URL(request.url)
@@ -132,7 +134,7 @@ export async function GET(request: Request) {
 // POST /api/leads - Create a new lead
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
     const userId = (session.user as any).id
 
@@ -145,12 +147,12 @@ export async function POST(request: Request) {
       ...(lastContactedAt !== undefined ? { lastContactedAt: parseDateInput(lastContactedAt) } : {}),
     }) as Omit<typeof parsedRest, never> & { nextFollowUp?: Date | null; lastContactedAt?: Date | null }
 
-    // Import mode: update an existing lead (matched by email) with the provided non-empty values
-    if (new URL(request.url).searchParams.get('upsert') === 'true') {
-      const existing = await prisma.lead.findFirst({
-        where: { email: { equals: validatedData.email, mode: 'insensitive' }, organizationId: orgId },
-      })
-      if (existing) {
+    const existing = await prisma.lead.findFirst({
+      where: { email: { equals: validatedData.email, mode: 'insensitive' }, organizationId: orgId },
+    })
+    if (existing) {
+      // Import mode: update the existing lead with the provided non-empty values
+      if (new URL(request.url).searchParams.get('upsert') === 'true') {
         const { email: _email, source, tags, ...rest } = validatedData
         const updated = await prisma.lead.update({
           where: { id: existing.id },
@@ -160,8 +162,10 @@ export async function POST(request: Request) {
             ...(tags ? { tags } : {}),
           },
         })
+        await startTriggeredSequences(orgId, updated.id, { type: 'LEAD_CHANGED', before: existing, after: updated })
         return NextResponse.json({ data: updated, message: 'Lead updated successfully' })
       }
+      return NextResponse.json({ error: DUPLICATE_LEAD_MESSAGE }, { status: 409 })
     }
 
     const lead = await prisma.lead.create({
@@ -182,6 +186,7 @@ export async function POST(request: Request) {
         userId,
       },
     })
+    await startTriggeredSequences(orgId, lead.id, { type: 'LEAD_CHANGED', before: null, after: lead })
 
     return NextResponse.json(
       { data: lead, message: 'Lead created successfully' },
@@ -194,6 +199,9 @@ export async function POST(request: Request) {
         { error: 'Validation error', details: error.issues },
         { status: 400 }
       )
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      return NextResponse.json({ error: DUPLICATE_LEAD_MESSAGE }, { status: 409 })
     }
     console.error('Error creating lead:', error)
     return NextResponse.json(

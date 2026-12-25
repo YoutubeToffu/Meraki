@@ -5,10 +5,8 @@ export const dynamic = 'force-dynamic'
 
 // GET /api/unsubscribe/[token] — Handle unsubscribe link clicks
 // token = Email.trackingId (cuid, not guessable)
-export async function GET(
-  request: Request,
-  { params }: { params: { token: string } }
-) {
+export async function GET(request: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params
   try {
     const { token } = params
 

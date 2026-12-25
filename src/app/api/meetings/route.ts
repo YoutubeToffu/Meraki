@@ -25,10 +25,10 @@ const updateSchema = z.object({
   meetingUrl: z.string().url().optional().nullable(),
 })
 
-// GET /api/meetings â€” List meetings for org
+// GET /api/meetings — List meetings for org
 export async function GET(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
     const userId = (session.user as any).id
 
@@ -93,10 +93,10 @@ export async function GET(request: Request) {
   }
 }
 
-// POST /api/meetings â€” Create meeting
+// POST /api/meetings — Create meeting
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
     const userId = (session.user as any).id
 
@@ -153,10 +153,10 @@ export async function POST(request: Request) {
   }
 }
 
-// PATCH /api/meetings â€” Update meeting status / outcome / notes
+// PATCH /api/meetings — Update meeting status / outcome / notes
 export async function PATCH(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
     const userId = (session.user as any).id
 
@@ -206,10 +206,10 @@ export async function PATCH(request: Request) {
   }
 }
 
-// DELETE /api/meetings â€” Delete meeting
+// DELETE /api/meetings — Delete meeting
 export async function DELETE(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const { searchParams } = new URL(request.url)

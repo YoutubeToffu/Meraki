@@ -14,12 +14,10 @@ const updateTemplateSchema = z.object({
 })
 
 // GET /api/templates/[id]
-export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const template = await prisma.emailTemplate.findFirst({
@@ -38,12 +36,10 @@ export async function GET(
 }
 
 // PUT /api/templates/[id]
-export async function PUT(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function PUT(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const existing = await prisma.emailTemplate.findFirst({
@@ -72,12 +68,10 @@ export async function PUT(
 }
 
 // DELETE /api/templates/[id]
-export async function DELETE(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function DELETE(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const existing = await prisma.emailTemplate.findFirst({

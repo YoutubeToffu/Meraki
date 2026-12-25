@@ -180,7 +180,7 @@ export default function FormsPage() {
     <>
       <Header
         title="Lead Forms"
-        description="Capture leads with embeddable forms. Each submission creates a lead and can auto-enroll them in a sequence."
+        description="Put a contact form on your website. Everyone who fills it in becomes a lead."
         action={
           <Button onClick={() => setShowBuilder(true)}>
             <Plus className="mr-2 h-4 w-4" /> Create Form

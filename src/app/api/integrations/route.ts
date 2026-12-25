@@ -4,10 +4,10 @@ import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 
 export const dynamic = 'force-dynamic'
 
-// GET /api/integrations â€” list all integrations for the org
+// GET /api/integrations — list all integrations for the org
 export async function GET(_request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('earlier')
     const orgId = (session.user as any).organizationId
 
     const integrations = await prisma.integration.findMany({
@@ -23,7 +23,7 @@ export async function GET(_request: Request) {
     // Return all known integration types with connected ones merged in
     const ALL_TYPES = [
       { type: 'LINKEDIN', name: 'LinkedIn', category: 'Social', description: 'Connect your LinkedIn account for outreach and activity tracking' },
-      { type: 'GMAIL', name: 'Gmail', category: 'Email', description: 'Send and track emails through your Gmail account' },
+      { type: 'GMAIL', name: 'Gmail', category: 'Email', description: 'Send your outreach emails from your own Gmail address' },
       { type: 'OUTLOOK', name: 'Microsoft Outlook', category: 'Email', description: 'Integrate with Outlook for email and calendar' },
       { type: 'GOOGLE_CALENDAR', name: 'Google Calendar', category: 'Calendar', description: 'Sync meetings and schedule demos automatically' },
       { type: 'CALENDLY', name: 'Calendly', category: 'Calendar', description: 'Automate demo scheduling with Calendly links' },
@@ -57,10 +57,10 @@ export async function GET(_request: Request) {
   }
 }
 
-// DELETE /api/integrations â€” disconnect an integration
+// DELETE /api/integrations — disconnect an integration
 export async function DELETE(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('earlier')
     const orgId = (session.user as any).organizationId
 
     const { searchParams } = new URL(request.url)

@@ -6,9 +6,10 @@ import { canCompose, forbidden, getSocialContext } from '@/lib/social/auth'
 export const dynamic = 'force-dynamic'
 
 // DELETE /api/intelligence/ideas/[id] - Dismiss an unused idea
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     if (!canCompose(ctx)) return forbidden()
     const result = await prisma.contentIdea.updateMany({
       where: { id: params.id, organizationId: ctx.organizationId, status: 'NEW' },

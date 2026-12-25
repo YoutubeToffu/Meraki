@@ -38,70 +38,72 @@ const answersSchema = z.object({
   rawTranscript: z.string().optional(),
 })
 
-// POST /api/onboarding/plan â€” Generate structured growth plan from collected answers
+// POST /api/onboarding/plan — Generate structured growth plan from collected answers
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('earlier')
     const orgId = (session.user as any).organizationId
 
     const body = await request.json()
     const { answers, rawTranscript } = answersSchema.parse(body)
 
-    const systemPrompt = `You are an expert B2B SaaS growth strategist. Based on a founder's intake answers, generate a clear, specific, and actionable customer acquisition plan.
+    const systemPrompt = `You are a practical growth advisor for small and local businesses. Based on the owner's answers, write a clear plan to win more customers that a busy, non-technical owner can follow alone.
 
-Structure your response in exactly this order using these section headers:
+Use short, everyday words. Never use jargon such as ICP, funnel, CTA, KPI, wedge, demand channel or value proposition. Do not assume they sell software or sell to companies. Do not use emojis.
 
-## ðŸŽ¯ ICP Definition
-One precise ideal customer profile â€” role, company type, size, industry, specific pain, buying trigger.
+Use exactly these section headers, in this order:
 
-## ðŸ’¡ Wedge Offer
-One sharp offer statement (problem + solution + proof point + CTA). Under 50 words.
+## Your best customers
+Who they are, where they are, what they need, and what makes them decide to buy.
 
-## ðŸš€ 30-Day Demand Channels
-3-4 specific channels ranked by expected ROI for this business. For each: channel name, why it fits, and the first concrete action to take.
+## Your offer in one sentence
+One simple sentence they could put on a sign or a website, under 30 words. Do not invent facts, reviews or numbers.
 
-## ðŸ¤– Recommended Agents to Activate
-Which GrowZen AI agents to launch first and why. Choose from: Demand Sourcing Agent, Messaging Agent, Deliverability Agent, Qualification Agent, Demo Acceleration Agent, Deal Recovery Agent.
+## Where to find customers this month
+3-4 ways, best first. For each: why it suits this business and the first thing to do.
 
-## ðŸ“‹ First 30-Day Execution Steps
-Exactly 10 numbered steps. Each step must be concrete, assigned to a time window (Day 1-3, Day 4-7, Week 2, Week 3-4), and actionable without ambiguity.
+## What to set up in GrowZen AI
+The 2-4 most useful features for this business and why. Choose only from: Leads, Lead Forms, Meetings, Email Outreach, Email Templates, Social Publishing, Content Intelligence, Analytics.
 
-## ðŸ“Š KPI Targets
-A table with: Stage | Target | Timeline. Cover: New contacts/day, Positive reply rate, Qualified meetings/week, Demo-to-close rate, First customer date.
+## Your first 30 days
+Exactly 10 numbered steps. Each one is a single clear task with a time (Day 1-3, Day 4-7, Week 2, Week 3-4).
 
-## âš ï¸ Top 3 Risks
-The 3 most likely failure modes for this specific business and how to mitigate each.
+## Numbers to watch
+A table with: What to count | Goal | By when. Use 4-5 rows with realistic goals for a business this size.
 
-Be specific to this company â€” no generic advice. Use their actual product, ICP, and constraints in every section.`
+## What could go wrong
+The 3 most likely problems for this business and how to avoid each.
 
-    const userPrompt = `Here are the founder's intake answers:
+Be specific to this business. Only suggest emailing people who asked about the business, past customers, or other businesses it could serve.`
 
-Company: ${answers.companyName || 'Not provided'}
+    const userPrompt = `Here are the owner's answers:
+
+Business: ${answers.companyName || 'Not provided'}
 Industry: ${answers.industry || 'Not provided'}
-Product Category: ${answers.productCategory || 'Not provided'}
-Time Since Launch: ${answers.launchAge || 'Not provided'}
+What kind of business: ${answers.productCategory || 'Not provided'}
+How long open: ${answers.launchAge || 'Not provided'}
 Team Size: ${answers.teamSize || 'Not provided'}
 
-Product: ${answers.productDescription || 'Not provided'}
-Core Value Promise: ${answers.coreValuePromise || 'Not provided'}
-Pricing / CTA: ${answers.pricing || 'Not provided'} / ${answers.primaryCTA || 'Not provided'}
+What they offer: ${answers.productDescription || 'Not provided'}
+What customers get: ${answers.coreValuePromise || 'Not provided'}
+Prices / first step for customers: ${answers.pricing || 'Not provided'} / ${answers.primaryCTA || 'Not provided'}
 
-Target Role: ${answers.targetRole || 'Not provided'}
-Target Company Profile: ${answers.targetCompanyProfile || 'Not provided'}
-Core Pain They Solve: ${answers.corePain || 'Not provided'}
+Best customers: ${answers.targetRole || 'Not provided'}
+More about those customers: ${answers.targetCompanyProfile || 'Not provided'}
+Problem they solve: ${answers.corePain || 'Not provided'}
 Existing Customers: ${answers.existingCustomers || 'None yet'}
 
-Current Acquisition Activity: ${answers.currentAcquisition || 'None yet'}
+How customers find them today: ${answers.currentAcquisition || 'None yet'}
 What Has Worked: ${answers.whatWorked || 'Nothing tested yet'}
-Inbound Traffic: ${answers.inboundTraffic || 'None'}
+Enquiries they get now: ${answers.inboundTraffic || 'None'}
 
 Goal: ${answers.customerGoal || 'Not provided'} customers
 Revenue Target: ${answers.revenueTarget || 'Not provided'}
 Urgency / Deadline: ${answers.urgency || 'Not provided'} / ${answers.deadline || 'None'}
 
-Preferred Channels: ${answers.preferredChannels || 'Not specified'}
-Channels to Avoid: ${answers.channelsToAvoid || 'None'}
-Outreach Owner: ${answers.outreachOwner || 'Not specified'}
+Preferred ways to reach people: ${answers.preferredChannels || 'Not specified'}
+Ways to avoid: ${answers.channelsToAvoid || 'None'}
+Who handles replies: ${answers.outreachOwner || 'Not specified'}
 
 ${rawTranscript ? `\nFull conversation transcript for additional context:\n${rawTranscript}` : ''}`
 
@@ -148,10 +150,10 @@ ${rawTranscript ? `\nFull conversation transcript for additional context:\n${raw
   }
 }
 
-// GET /api/onboarding/plan â€” Load saved plan for this org
+// GET /api/onboarding/plan — Load saved plan for this org
 export async function GET() {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('earlier')
     const orgId = (session.user as any).organizationId
 
     const saved = await prisma.onboardingSession.findUnique({

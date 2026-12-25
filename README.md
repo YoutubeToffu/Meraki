@@ -41,7 +41,7 @@ AI, email, scheduled processing, and social publishing require the relevant conf
 
 ## Tech Stack
 
-- **Frontend**: Next.js 14, React 18, TypeScript
+- **Frontend**: Next.js 16, React 19, TypeScript
 - **Styling**: Tailwind CSS, Radix UI
 - **Auth**: NextAuth.js v4 (credentials provider, JWT sessions)
 - **Database**: PostgreSQL (Neon) with Prisma ORM
@@ -81,6 +81,9 @@ Edit `.env` with your configuration:
 DATABASE_URL="postgresql://..."
 OPENAI_API_KEY="sk-..."
 RESEND_API_KEY="re_..."
+# Only for Resend webhooks (delivered, bounced and spam reports). Add https://<site>/api/webhooks/resend in Resend.
+# Several Resend accounts: separate their signing secrets with commas.
+# RESEND_WEBHOOK_SECRET="whsec_..."
 # ... other variables
 ```
 
@@ -149,7 +152,7 @@ meraki/
 ├── prisma/
 │   └── schema.prisma          # Database schema (17 models)
 ├── src/
-│   ├── middleware.ts           # Auth middleware (protects /dashboard/*)
+│   ├── proxy.ts                # Sign-in check (protects /dashboard/*)
 │   ├── app/
 │   │   ├── api/
 │   │   │   ├── auth/
@@ -224,8 +227,6 @@ All `/api/leads` and `/api/templates` routes require authentication and are org-
 - `POST /api/forms/submit` — Public lead capture form submission
 
 ### Webhooks (Phase 4)
-- `POST /api/webhooks` — Handle incoming webhooks
-- `GET /api/webhooks` — List configured webhooks
 
 ## Configuration
 
@@ -258,6 +259,72 @@ Add this redirect URL to the LinkedIn app: `https://YOUR_APP_URL/api/integration
 (and `https://YOUR_APP_URL/api/social/oauth/linkedin/callback` for Social Publishing).
 Enable the **Sign In with LinkedIn using OpenID Connect** and **Share on LinkedIn** products.
 
+### Social planner: free plans and payment
+
+`/build-my-posts` makes a free plan before sign-up (its old address, `/start`, redirects there). `FREE_PLANS_PER_DAY` (default 100) caps them for all visitors together.
+
+Every free plan has a link that others can open for 14 days (`/build-my-posts/shared/...`). `/dashboard/promotions` shows visits, plans and
+sign-ups for each promotion, counted from `?ref=` or `?utm_source=` in links, or else the site that linked here.
+`SITE_OWNER_EMAILS` (sign-in emails, separated by commas) lists who can open that page. The same people can make plans on
+`/build-my-posts` while signed in, without the visitor limits, to send to businesses. Add only emails that already have an account.
+
+### Products and payment
+
+Three products are sold one by one, each a monthly Stripe subscription: Social Planner, "Get found on Google" and "Customers and email".
+Their names, prices and pages are in `src/lib/products.ts`. New accounts see Planner, Accounts and Billing, and each product adds its lines
+to the menu once it is paid for. `/dashboard/tools` is the shop. The pages and their APIs check what a workspace has bought (`src/lib/access.ts`).
+Accounts made before December 25, 2026 keep everything they had. A plan set by hand in the database (`Organization.plan`) includes every product.
+
+Only the planner is on sale. The others say "Coming soon" until they are listed here, followed by a redeploy:
+```env
+PRODUCTS_ON_SALE="search,crm"
+```
+Once "Get found on Google" is on sale, everyone can try one article and the checks for free.
+
+Payment uses Stripe. Nothing has to be set up there for each product.
+```env
+STRIPE_SECRET_KEY="sk_test_..."
+STRIPE_WEBHOOK_SECRET="whsec_..."
+```
+In Stripe, add a webhook to `https://YOUR_APP_URL/api/billing/webhook` for `checkout.session.completed` and
+`customer.subscription.created`, `.updated` and `.deleted`.
+A test key works without the webhook, so it can be tried on a preview site. With a live key, checkout stays closed until approved posts go out by themselves.
+
+**Automatic posting.** `vercel.json` calls `/api/planner/process` every 15 minutes, but it does nothing until these are set for
+the Production environment and the site is redeployed. This switch covers planner posts only, not emails, sequences or Autopilot.
+```env
+PLANNER_AUTO_POSTING="true"
+CRON_SECRET="at least 16 random letters and numbers"
+```
+A planner post more than a day late waits for its owner to pick a new date, so switching this on never posts a backlog.
+
+One post a week in a paid plan has four pictures. The slides are stored in the picture's `spec` and served at `/api/media/ID-2.jpg` and up.
+
+"Continue with Google" shows only with `GOOGLE_SIGN_IN="true"`. First add
+`https://YOUR_APP_URL/api/auth/callback/google` as a redirect URI of the Google app in `GOOGLE_CLIENT_ID`.
+
+### Website check and "Where you show up"
+
+`/dashboard/website-check` reads a customer's website and lists fixes. `/dashboard/visibility` shows what ChatGPT answers when asked for a business like theirs, and their place on Google Maps.
+
+| Check | Uses | Cost |
+|---|---|---|
+| Website | nothing extra, plus one `OPENAI_API_KEY` request for suggested texts | under 1 cent |
+| ChatGPT | `OPENAI_API_KEY` with web search. `OPENAI_SEARCH_MODEL` changes the model (default `gpt-6.1-terra`, or `gpt-4o` if the account lacks it) | about 10 to 20 cents |
+| Google Maps | DataForSEO: `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD`. Hidden until both are set | about 2 cents |
+
+Free accounts can run the ChatGPT and Maps checks once a month, paid ones once a week. `VISIBILITY_CHECKS_PER_DAY` (default 100) caps those two for all customers together.
+For weekly checks by themselves, schedule `/api/visibility/process` in `vercel.json`, every hour, with `CRON_SECRET` set. It repeats the checks paying customers have run before.
+
+### Blog articles
+
+`/dashboard/articles` (the "Get found on Google" tool) suggests topics, writes articles with a picture, and publishes the ones the owner approves:
+- **WordPress:** the customer approves access on their own site (WordPress "Application Passwords", version 5.6 or later, https only). No developer app is needed. WordPress itself publishes scheduled articles on time.
+- **Hosted blog:** `/blogs/<workspace slug>`, for any other website. A scheduled article appears once its time has come, so no scheduler is needed.
+
+One article is free; more articles and publishing need the "Get found on Google" product. The limits are in `src/lib/articles/service.ts`. The picture model is in `src/lib/articles/ai.ts`; if it is not available, the article gets a picture with its title.
+The table is in `prisma/sql/2026-12-25-articles.sql`.
+
 ### Social account connections (one-click Connect)
 
 Social Publishing → Accounts shows a Connect button per platform. Users sign in on the platform and approve access;
@@ -268,17 +335,37 @@ platform's developer app keys are set. Register this redirect URL in each develo
 | Platform | Env vars | `<provider>` | Developer app / approval |
 |---|---|---|---|
 | LinkedIn profiles | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | `linkedin` | Self-serve products: Sign In with OpenID Connect + Share on LinkedIn |
-| LinkedIn Company Pages | also `LINKEDIN_ORG_ACCESS=true` | `linkedin` | Community Management API (LinkedIn review) |
-| Facebook Pages, Instagram | `META_APP_ID`, `META_APP_SECRET` | `meta` | Meta app with Facebook Login for Business; App Review + Business & Access Verification for `pages_manage_posts`, `instagram_content_publish` |
+| LinkedIn Company Pages | `LINKEDIN_PAGES_CLIENT_ID`, `LINKEDIN_PAGES_CLIENT_SECRET` | `linkedin` | A second app whose only product is the Community Management API (LinkedIn review). Replaces the profile app for posting |
+| Facebook Pages, Instagram | `META_APP_ID`, `META_APP_SECRET` | `meta` | Meta app with Facebook Login for Business; App Review + Business Verification for `pages_manage_posts`, `instagram_content_publish` |
 | Threads | `THREADS_APP_ID`, `THREADS_APP_SECRET` | `threads` | Threads use case in a Meta app; App Review for `threads_content_publish` |
 | X | `X_CLIENT_ID`, `X_CLIENT_SECRET` | `x` | X developer app, OAuth 2.0 "Web App" type; pay-per-use API credits |
 | Pinterest | `PINTEREST_APP_ID`, `PINTEREST_APP_SECRET` | `pinterest` | Trial access, then apply for Standard access |
 | TikTok | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` | `tiktok` | Content Posting API; posts are private until TikTok audits the app |
 | YouTube | `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (or `YOUTUBE_CLIENT_ID`/`YOUTUBE_CLIENT_SECRET`) | `youtube` | YouTube Data API v3; uploads stay private until Google verifies the app |
 
-Optional: `META_GRAPH_VERSION` (default `v25.0`), `LINKEDIN_API_VERSION` (default `202511`).
+Optional: `META_LOGIN_CONFIG_ID` (a Facebook Login for Business configuration, which replaces the permission list), `META_GRAPH_VERSION` (default `v25.0`), `LINKEDIN_API_VERSION` (default `202611`).
 Before approval, each platform lets the developer app's own admins/testers connect, so you can test with your own accounts.
 WordPress and Medium still connect with an API token (Accounts → "Connect with an API token").
+
+### Connect Gmail (outreach sending)
+
+Set `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET` from a Google Cloud OAuth client (type: Web application) with the Gmail API enabled.
+Redirect address: `https://<site>/api/gmail/callback`, one per site. Scope: `gmail.send`, which Google must verify before more than 100 people can connect.
+The Connect Gmail button stays hidden until both are set. Each organization can send 50 emails per 24 hours through Gmail (`src/lib/gmail.ts`).
+
+### Google Business Profile (reviews and updates)
+
+`/dashboard/google-business` is a tab of "Get found on Google". It stays hidden until `GOOGLE_BUSINESS_CLIENT_ID` and
+`GOOGLE_BUSINESS_CLIENT_SECRET` are set, and the site must be redeployed after they are added.
+
+1. Google must first approve the Google Cloud project ([requirements and form](https://developers.google.com/my-business/content/prereqs)).
+   Approved projects show a quota of 300 requests a minute for the Business Profile APIs, others show 0.
+2. Enable these APIs in that project: Google My Business API, My Business Account Management API, My Business Business Information API.
+3. Create an OAuth client (type: Web application) with the redirect address `https://<site>/api/google-business/callback`, one per site.
+   Scope: `business.manage`. While the app is in testing, only its listed test users can connect.
+
+Google allows its content to be kept for at most 30 days, so reviews and updates are read live and never saved. Social posts made
+from a review use its theme only, never its words or the reviewer's name.
 
 ## Deployment
 
@@ -302,7 +389,7 @@ docker run -p 3000:3000 meraki
 - [x] **Authentication** — NextAuth.js with credentials provider, JWT sessions, bcrypt password hashing
 - [x] **Registration** — `/api/auth/register` creates Organization + User in a single transaction
 - [x] **Login / Logout** — `/auth/login`, `/auth/register` pages with auto-redirect
-- [x] **Auth Middleware** — All `/dashboard/*` routes protected via `next-auth/middleware`
+- [x] **Sign-in check** — All `/dashboard/*` routes protected via `next-auth/middleware`
 - [x] **Leads CRUD** — Full REST API (`GET`, `POST`, `PUT`, `DELETE`) with org-scoped Prisma queries, pagination, search, filtering, sorting
 - [x] **Leads UI** — Real data via React Query, add/delete modals, status & source filters, loading/error/empty states
 - [x] **Templates CRUD** — Full REST API + UI with create/edit modal, category filtering

@@ -1,7 +1,8 @@
 ﻿import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import OpenAI from 'openai'
-import { getOrgMailer, EMAIL_NOT_CONFIGURED_MESSAGE } from '@/lib/email-config'
+import { getOrgMailer, DAILY_LIMIT_MESSAGE, EMAIL_NOT_CONFIGURED_MESSAGE } from '@/lib/email-config'
+import { buildOutreachEmail, getEmailSender } from '@/lib/outreach-email'
 import { getProcessorScope } from '@/lib/cron-auth'
 import { shuffle } from '@/lib/utils'
 
@@ -13,9 +14,8 @@ const RETRY_DELAY_MS = 60 * 60 * 1000 // a failed attempt waits before the next 
 
 // Created on use so the build does not need OPENAI_API_KEY
 const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 
-// POST /api/autopilot/process â€” The AI Brain
+// POST /api/autopilot/process — The AI Brain
 // The scheduler (CRON_SECRET) runs every organization's campaigns; a signed-in user runs their own.
 export async function POST(request: Request) {
   try {
@@ -83,7 +83,13 @@ export async function POST(request: Request) {
       })
       if (todaySent >= campaign.dailyLimit) continue
 
-      let remainingToday = campaign.dailyLimit - todaySent
+      const mailboxRemaining = await mailer.remainingToday()
+      if (mailboxRemaining === 0) {
+        details.push({ campaignId: campaign.id, outreachId: '', action: 'throttled', error: DAILY_LIMIT_MESSAGE })
+        continue
+      }
+
+      let remainingToday = Math.min(campaign.dailyLimit - todaySent, mailboxRemaining ?? Infinity)
 
       // Get due outreaches for this campaign
       const outreaches = await prisma.aiOutreach.findMany({
@@ -94,6 +100,8 @@ export async function POST(request: Request) {
         },
         take: Math.min(remainingToday, 20), // Process max 20 per run
       })
+
+      const sender = await getEmailSender(campaign.organizationId, mailer)
 
       // Load campaign learnings
       const learnings = (campaign.learnings as any) || {}
@@ -165,7 +173,7 @@ export async function POST(request: Request) {
           select: { subject: true, body: true, status: true, sentAt: true, openedAt: true, clickedAt: true, repliedAt: true },
         })
 
-        // Check if lead already replied â€” if so, stop
+        // Check if lead already replied — if so, stop
         const hasReplied = previousEmails.some((e) => e.repliedAt != null)
         if (hasReplied) {
           await prisma.aiOutreach.update({
@@ -228,28 +236,14 @@ export async function POST(request: Request) {
           }
 
           if (aiDecision.action === 'SEND_EMAIL') {
-            // AI generated the email â€” send it
-            const trackingId = generateTrackingId()
-            const subject = aiDecision.subject!
-            let body = aiDecision.body!
-
-            // Sanitize
-            body = sanitizeHtml(body)
-
-            const trackingPixel = `<img src="${appUrl}/api/track/open/${trackingId}" width="1" height="1" style="display:none" alt="" />`
-            const unsubscribeLink = `${appUrl}/api/unsubscribe/${trackingId}`
-            const bodyWithTracking = wrapLinks(body, trackingId)
-            const htmlBody = bodyWithTracking.replace(/\n/g, '<br>')
-              + trackingPixel
-              + `<br><p style="font-size:11px;color:#999;margin-top:20px;">If you no longer wish to receive these emails, <a href="${unsubscribeLink}" style="color:#999;">unsubscribe here</a>.</p>`
-
-            const { data: sendData, error: sendError } = await mailer.client.emails.send({
-              from: mailer.from,
-              to: lead.email,
-              subject,
-              html: htmlBody,
-              headers: { 'List-Unsubscribe': `<${unsubscribeLink}>` },
+            // AI generated the email — send it
+            const { message, record } = buildOutreachEmail({
+              subject: aiDecision.subject!,
+              body: aiDecision.body!,
+              lead,
+              sender,
             })
+            const { data: sendData, error: sendError } = await mailer.client.emails.send(message)
 
             if (sendError) {
               details.push({ campaignId: campaign.id, outreachId: outreach.id, action: 'send_failed', error: sendError.message })
@@ -260,12 +254,10 @@ export async function POST(request: Request) {
             // Record email
             await prisma.email.create({
               data: {
-                subject,
-                body,
+                ...record,
                 status: 'SENT',
                 sentAt: now,
                 leadId: lead.id,
-                trackingId,
                 messageId: sendData?.id || null,
               },
             })
@@ -273,8 +265,8 @@ export async function POST(request: Request) {
             await prisma.activity.create({
               data: {
                 type: 'EMAIL_SENT',
-                title: `AI Autopilot: ${subject}`,
-                description: `Campaign "${campaign.name}" â€” Step ${outreach.stepNumber + 1}. AI reasoning: ${aiDecision.reasoning}`,
+                title: `AI Autopilot: ${record.subject}`,
+                description: `Campaign "${campaign.name}" — Step ${outreach.stepNumber + 1}. AI reasoning: ${aiDecision.reasoning}`,
                 leadId: lead.id,
               },
             })
@@ -353,7 +345,7 @@ export async function POST(request: Request) {
 }
 
 // ================================================================
-// THE AI BRAIN â€” Decides what to do for each lead
+// THE AI BRAIN — Decides what to do for each lead
 // ================================================================
 interface AiDecision {
   action: 'SEND_EMAIL' | 'WAIT_MONTHS' | 'STOP'
@@ -388,21 +380,21 @@ async function getAiDecision(params: {
   const systemPrompt = `You are an expert AI sales development representative (SDR). You autonomously manage email outreach campaigns.
 
 Your job: Decide the BEST next action for reaching this specific lead. You can:
-1. SEND_EMAIL â€” Write and send a personalized email
-2. WAIT_MONTHS â€” Pause outreach and revisit in X days (use when timing isn't right)
-3. STOP â€” Stop outreach to this lead entirely (use when it's clearly not a fit or you've exhausted attempts)
+1. SEND_EMAIL — Write and send a personalized email
+2. WAIT_MONTHS — Pause outreach and revisit in X days (use when timing isn't right)
+3. STOP — Stop outreach to this lead entirely (use when it's clearly not a fit or you've exhausted attempts)
 
 RULES:
 - Keep emails SHORT (3-5 sentences). Be human, conversational, no corporate jargon.
-- NEVER use "I hope this email finds you well" or similar clichÃ©s
-- Each follow-up must take a DIFFERENT angle â€” don't repeat yourself
+- NEVER use "I hope this email finds you well" or similar clichés
+- Each follow-up must take a DIFFERENT angle — don't repeat yourself
 - If the lead hasn't opened any of 3+ emails, try a completely different subject line style
 - If the lead opened but didn't reply after 2+ emails, try a shorter/more direct ask
 - After ${campaign.maxEmails} emails with no engagement, recommend STOP
 - Suggest follow-up timing: 2-3 days for warm leads, 4-7 for cold, 60-90 days for WAIT_MONTHS
-- Use the campaign's overall performance data to improve â€” if certain angles work better, lean into those
+- Use the campaign's overall performance data to improve — if certain angles work better, lean into those
 - Tone: ${campaign.tone}
-- Do NOT include sender name/signature â€” that's added separately
+- Do NOT include sender name/signature — that's added separately
 
 IMPORTANT: Respond in valid JSON format ONLY:
 {
@@ -466,37 +458,4 @@ What should I do next for this lead?`
   }
 
   return decision
-}
-
-// === Utility functions (same as sequence processor) ===--
-
-function sanitizeHtml(text: string): string {
-  return text
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')
-    .replace(/<object\b[^<]*(?:(?!<\/object>)<[^<]*)*<\/object>/gi, '')
-    .replace(/<embed\b[^>]*\/?>/gi, '')
-    .replace(/<form\b[^<]*(?:(?!<\/form>)<[^<]*)*<\/form>/gi, '')
-    .replace(/\bon\w+\s*=/gi, 'data-blocked=')
-    .replace(/javascript:/gi, 'blocked:')
-}
-
-function wrapLinks(html: string, trackingId: string): string {
-  return html.replace(
-    /href=["'](https?:\/\/[^"']+)["']/gi,
-    (match, url) => {
-      if (url.includes('/api/track/') || url.includes('/api/unsubscribe/')) return match
-      const trackUrl = `${appUrl}/api/track/click/${trackingId}?url=${encodeURIComponent(url)}`
-      return `href="${trackUrl}"`
-    }
-  )
-}
-
-function generateTrackingId(): string {
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
-  let id = ''
-  for (let i = 0; i < 24; i++) {
-    id += chars[Math.floor(Math.random() * chars.length)]
-  }
-  return id
 }

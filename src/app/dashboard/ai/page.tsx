@@ -47,7 +47,7 @@ const toneOptions = [
   { value: 'casual', label: 'Casual' },
   { value: 'formal', label: 'Formal' },
   { value: 'friendly', label: 'Friendly' },
-  { value: 'founder-to-founder', label: 'Founder-to-Founder' },
+  { value: 'founder-to-founder', label: 'Owner to owner' },
   { value: 'recruiter', label: 'Recruiter' },
   { value: 'executive', label: 'Executive' },
 ]
@@ -258,7 +258,7 @@ export default function AIAssistantPage() {
     <>
       <Header
         title="Email Templates"
-        description="Generate personalized content, analyze replies, and get campaign coaching — powered by GPT-4o"
+        description="Write emails and messages, understand replies and improve your campaigns"
       />
 
       <div className="p-4 sm:p-6 space-y-6">
@@ -318,15 +318,15 @@ export default function AIAssistantPage() {
                   </div>
                   <div>
                     <label className="text-sm font-medium text-gray-700">Company</label>
-                    <Input placeholder="TechCorp" value={leadCompany} onChange={(e) => setLeadCompany(e.target.value)} />
+                    <Input placeholder="Smith Property Group" value={leadCompany} onChange={(e) => setLeadCompany(e.target.value)} />
                   </div>
                   <div>
                     <label className="text-sm font-medium text-gray-700">Job Title</label>
-                    <Input placeholder="VP of Engineering" value={leadTitle} onChange={(e) => setLeadTitle(e.target.value)} />
+                    <Input placeholder="Office Manager" value={leadTitle} onChange={(e) => setLeadTitle(e.target.value)} />
                   </div>
                   <div>
                     <label className="text-sm font-medium text-gray-700">Industry</label>
-                    <Input placeholder="SaaS / FinTech" value={industry} onChange={(e) => setIndustry(e.target.value)} />
+                    <Input placeholder="Property management" value={industry} onChange={(e) => setIndustry(e.target.value)} />
                   </div>
                 </div>
 
@@ -355,7 +355,7 @@ export default function AIAssistantPage() {
                   <label className="text-sm font-medium text-gray-700">Additional Context (optional)</label>
                   <textarea
                     className="w-full h-20 rounded-md border border-input bg-background px-3 py-2 text-sm resize-none"
-                    placeholder="Any additional context: their pain points, your product, what you're selling..."
+                    placeholder="Any additional context: what they need, what you offer, any special deal..."
                     value={customPrompt}
                     onChange={(e) => setCustomPrompt(e.target.value)}
                   />
@@ -363,7 +363,7 @@ export default function AIAssistantPage() {
 
                 <Button onClick={handleGenerate} disabled={isGenerating} className="w-full">
                   {isGenerating ? (
-                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Generating with GPT-4o...</>
+                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Writing...</>
                   ) : (
                     <><Sparkles className="mr-2 h-4 w-4" />Generate</>
                   )}
@@ -379,11 +379,11 @@ export default function AIAssistantPage() {
               </CardHeader>
               <CardContent className="space-y-2">
                 {[
-                  { type: 'EMAIL_BODY', label: 'Cold email for HR leaders', ctx: { leadJobTitle: 'VP of People', industry: 'Technology' } },
-                  { type: 'FOLLOW_UP', label: 'Follow-up for demo no-show', ctx: { customPrompt: 'Lead attended demo signup but did not show up' } },
-                  { type: 'LINKEDIN_MESSAGE', label: 'LinkedIn DM to startup founder', ctx: { leadJobTitle: 'CEO & Co-Founder', industry: 'SaaS' } },
-                  { type: 'EMAIL_SUBJECT', label: 'Subject lines for recruiters', ctx: { leadJobTitle: 'Talent Acquisition Manager', industry: 'Staffing' } },
-                  { type: 'LEAD_SUMMARY', label: 'Summarize a qualified lead', ctx: { customPrompt: 'Opened 3 emails, clicked pricing, visited demo page' } },
+                  { type: 'EMAIL_BODY', label: 'First email to a local business', ctx: { leadJobTitle: 'Office Manager', industry: 'Local business' } },
+                  { type: 'FOLLOW_UP', label: 'Follow up a missed appointment', ctx: { customPrompt: 'They booked an appointment but did not come' } },
+                  { type: 'LINKEDIN_MESSAGE', label: 'LinkedIn message to a business owner', ctx: { leadJobTitle: 'Owner', industry: 'Local business' } },
+                  { type: 'EMAIL_SUBJECT', label: 'Subject lines for past customers', ctx: { customPrompt: 'They bought from us before but not for a while' } },
+                  { type: 'LEAD_SUMMARY', label: 'Summarize an interested lead', ctx: { customPrompt: 'Opened 3 emails and asked about prices' } },
                 ].map((q, i) => (
                   <button
                     key={i}
@@ -423,11 +423,11 @@ export default function AIAssistantPage() {
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-700">Company *</label>
-                  <Input placeholder="TechCorp" value={flCompany} onChange={(e) => setFlCompany(e.target.value)} />
+                  <Input placeholder="Smith Property Group" value={flCompany} onChange={(e) => setFlCompany(e.target.value)} />
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-700">Job Title</label>
-                  <Input placeholder="VP of Engineering" value={flTitle} onChange={(e) => setFlTitle(e.target.value)} />
+                  <Input placeholder="Office Manager" value={flTitle} onChange={(e) => setFlTitle(e.target.value)} />
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-700">Tone</label>
@@ -450,7 +450,7 @@ export default function AIAssistantPage() {
                     <label className="text-xs font-medium text-amber-700">Recent LinkedIn post or activity</label>
                     <textarea
                       className="w-full h-16 rounded-md border border-amber-200 bg-white px-3 py-2 text-sm resize-none"
-                      placeholder="e.g., Posted about their team's AI hiring initiative, spoke at SaaStr about scaling..."
+                      placeholder="e.g., Posted about opening a second location, or moving to a new office..."
                       value={flRecentPost}
                       onChange={(e) => setFlRecentPost(e.target.value)}
                     />
@@ -681,11 +681,11 @@ export default function AIAssistantPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-sm font-medium text-gray-700">Campaign / Sequence Name</label>
-                  <Input placeholder="Enterprise Outreach Q1" value={coachSequenceName} onChange={(e) => setCoachSequenceName(e.target.value)} />
+                  <Input placeholder="Spring catering offer" value={coachSequenceName} onChange={(e) => setCoachSequenceName(e.target.value)} />
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-700">Target Persona</label>
-                  <Input placeholder="VP of Engineering at SaaS companies" value={coachPersona} onChange={(e) => setCoachPersona(e.target.value)} />
+                  <Input placeholder="Office managers at local companies" value={coachPersona} onChange={(e) => setCoachPersona(e.target.value)} />
                 </div>
               </div>
 
@@ -803,7 +803,7 @@ export default function AIAssistantPage() {
                 <option value="follow-up">Follow-up</option>
                 <option value="linkedin">LinkedIn</option>
                 <option value="objection">Objection Handling</option>
-                <option value="nurture">Nurture</option>
+                <option value="nurture">Keep in touch</option>
               </select>
             </div>
             <div>

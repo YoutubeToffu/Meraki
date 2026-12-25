@@ -1,5 +1,7 @@
 ﻿import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { canEmailLead } from '@/lib/outreach-email'
+import { startTriggeredSequences } from '@/lib/sequence-triggers'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +16,7 @@ const formSubmissionSchema = z.object({
   }).optional(),
 })
 
-// POST /api/forms/submit â€” Public: creates/updates a Lead from a form submission
+// POST /api/forms/submit — Public: creates/updates a Lead from a form submission
 export async function POST(request: Request) {
   try {
     const body = await request.json()
@@ -42,6 +44,11 @@ export async function POST(request: Request) {
 
     const email = mapped.email || fieldData.email || fieldData.Email
     if (!email) return NextResponse.json({ error: 'Email is required' }, { status: 400 })
+
+    const isNewLead = !(await prisma.lead.findFirst({
+      where: { email: String(email).toLowerCase().trim(), organizationId: form.organizationId },
+      select: { id: true },
+    }))
 
     // Upsert lead
     const lead = await prisma.lead.upsert({
@@ -80,9 +87,9 @@ export async function POST(request: Request) {
     await prisma.leadForm.update({ where: { id: form.id }, data: { submissions: { increment: 1 } } }).catch(() => {})
 
     // Auto-enroll in sequence if configured
-    if (form.autoSequenceId) {
+    if (form.autoSequenceId && canEmailLead(lead)) {
       const seq = await prisma.sequence.findFirst({
-        where: { id: form.autoSequenceId, status: 'ACTIVE' },
+        where: { id: form.autoSequenceId, organizationId: form.organizationId, status: 'ACTIVE' },
         include: { steps: { orderBy: { order: 'asc' }, take: 1 } },
       })
       if (seq) {
@@ -93,6 +100,11 @@ export async function POST(request: Request) {
           create: { leadId: lead.id, sequenceId: seq.id, status: 'ACTIVE', currentStep: 0, nextStepAt: new Date(Date.now() + delay) },
         }).catch(() => {})
       }
+    }
+
+    await startTriggeredSequences(form.organizationId, lead.id, { type: 'FORM_SUBMISSION' })
+    if (isNewLead) {
+      await startTriggeredSequences(form.organizationId, lead.id, { type: 'LEAD_CHANGED', before: null, after: lead })
     }
 
     return NextResponse.json(

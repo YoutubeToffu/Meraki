@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "publish-planner-posts": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/planner/process"
+    }
+  }
+}

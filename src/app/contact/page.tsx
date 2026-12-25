@@ -9,7 +9,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/contact' },
 }
 
-export default function ContactPage({ searchParams }: { searchParams: { plan?: string } }) {
+export default async function ContactPage(props: { searchParams: Promise<{ plan?: string }> }) {
+  const searchParams = await props.searchParams
   return (
     <div className="mk min-h-screen bg-[#070c18] text-white">
       <SiteHeader />

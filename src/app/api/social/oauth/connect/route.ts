@@ -14,7 +14,8 @@ export async function GET(request: Request) {
     const ctx = await getSocialContext()
     if (!canManageAccounts(ctx)) return forbidden('Only owners and admins can connect accounts')
 
-    const platform = new URL(request.url).searchParams.get('platform') ?? ''
+    const { searchParams } = new URL(request.url)
+    const platform = searchParams.get('platform') ?? ''
     if (!isSocialPlatform(platform)) {
       return NextResponse.json({ error: 'Unknown platform' }, { status: 400 })
     }
@@ -51,6 +52,7 @@ export async function GET(request: Request) {
           provider: provider.id,
           platform,
           organizationId: ctx.organizationId,
+          from: searchParams.get('from') === 'planner' ? 'planner' : undefined,
           verifier: pkce?.verifier,
         }),
       ),

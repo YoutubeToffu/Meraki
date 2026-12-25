@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 // GET /api/intelligence/trends?category= - Recent items from monitored feeds
 export async function GET(request: Request) {
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     const category = new URL(request.url).searchParams.get('category')
     const items = await prisma.trendItem.findMany({
       where: await recentTrendsWhere(ctx.organizationId, category || undefined),

@@ -8,15 +8,16 @@ export const dynamic = 'force-dynamic'
 // Body: { jobTitles?, companies?, locations?, industries?, keywords?, page? }
 export async function POST(request: Request) {
   try {
-    await getRequiredSession()
+    await getRequiredSession('crm')
   } catch (e) {
     return handleAuthError(e)
   }
 
   const apiKey = process.env.APOLLO_API_KEY
   if (!apiKey || apiKey === 'your-apollo-api-key') {
+    console.error('Apollo search is not configured: APOLLO_API_KEY is missing')
     return NextResponse.json(
-      { error: 'Apollo API key not configured. Add APOLLO_API_KEY to your .env file.' },
+      { error: 'Apollo search is not available yet. You can add leads by hand or import a CSV file.' },
       { status: 503 }
     )
   }

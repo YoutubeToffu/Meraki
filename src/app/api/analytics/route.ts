@@ -4,10 +4,10 @@ import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 
 export const dynamic = 'force-dynamic'
 
-// GET /api/analytics â€” Real-time analytics from database
+// GET /api/analytics — Real-time analytics from database
 export async function GET() {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
     const now = new Date()
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
@@ -77,9 +77,9 @@ export async function GET() {
     const clickRate = currentEmails > 0 ? Math.round((emailsClicked / currentEmails) * 1000) / 10 : 0
     const bounceRate = currentEmails > 0 ? Math.round((emailsBounced / currentEmails) * 1000) / 10 : 0
 
-    // Conversion rate (leads that moved to WON)
+    // Conversion rate (leads that became customers)
     const wonLeads = await prisma.lead.count({
-      where: { organizationId: orgId, status: 'WON', updatedAt: { gte: thirtyDaysAgo } },
+      where: { organizationId: orgId, status: { in: ['WON', 'CUSTOMER'] }, updatedAt: { gte: thirtyDaysAgo } },
     })
     const allLeadsTotal = await prisma.lead.count({ where: { organizationId: orgId } })
     const conversionRate = allLeadsTotal > 0 ? Math.round((wonLeads / allLeadsTotal) * 1000) / 10 : 0
