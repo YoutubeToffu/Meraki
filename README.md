@@ -262,6 +262,11 @@ Enable the **Sign In with LinkedIn using OpenID Connect** and **Share on LinkedI
 
 `/build-my-posts` makes a free plan before sign-up (its old address, `/start`, redirects there). `FREE_PLANS_PER_DAY` (default 100) caps them for all visitors together.
 
+Every free plan has a link that others can open for 14 days (`/build-my-posts/shared/...`). `/dashboard/promotions` shows visits, plans and
+sign-ups for each promotion, counted from `?ref=` or `?utm_source=` in links, or else the site that linked here.
+`SITE_OWNER_EMAILS` (sign-in emails, separated by commas) lists who can open that page. The same people can make plans on
+`/build-my-posts` while signed in, without the visitor limits, to send to businesses. Add only emails that already have an account.
+
 New accounts see a short menu: Planner, Accounts, Billing and any tools they add on `/dashboard/tools`. The tools are listed in `src/lib/navigation.ts`.
 
 The $39 a month plan uses Stripe. The price is in `src/lib/planner/price.ts`.

@@ -7,7 +7,9 @@ import { drawCard } from '@/lib/planner/card'
 import { isPlannerPlatform } from '@/lib/planner/platforms'
 import { scanWebsite } from '@/lib/planner/scan'
 import { isTimeZone, planDays } from '@/lib/planner/schedule'
+import { shareToken, sharedId } from '@/lib/planner/share'
 import { cardSpec, createItem, FREE_POSTS, PlannerError } from '@/lib/planner/service'
+import { countPromotion } from '@/lib/promotions'
 
 // A free plan made before sign-up. It lives in PlannerTrial until the visitor saves it to an account.
 
@@ -57,7 +59,13 @@ function visitorKey(): string {
 
 // ── Making the plan ──────────────────────────────────────────────────
 
-const detailsOf = (trial: PlannerTrial) => trial.details as unknown as BusinessDetails
+// The promotion that brought the visitor is kept beside the business details
+type StoredDetails = BusinessDetails & { source?: string }
+function detailsOf(trial: PlannerTrial): BusinessDetails {
+  const { source: _source, ...details } = trial.details as unknown as StoredDetails
+  return details
+}
+export const sourceOf = (trial: PlannerTrial) => (trial.details as unknown as StoredDetails | null)?.source ?? null
 const postsOf = (trial: PlannerTrial) => (trial.posts ?? []) as unknown as StoredPost[]
 const json = (value: unknown) => value as Prisma.InputJsonValue
 
@@ -72,7 +80,7 @@ function newDetails(found: Partial<BusinessDetails> & { name: string; descriptio
 }
 
 // Counts this try against the limits. The lock stops several requests at once from slipping past them.
-async function reserve(site: string | null): Promise<string> {
+async function reserve(site: string | null, limits: 'all' | 'tries' | 'none' = 'all'): Promise<string> {
   const id = randomBytes(24).toString('base64url')
   const visitor = visitorKey()
   const now = Date.now()
@@ -87,13 +95,13 @@ async function reserve(site: string | null): Promise<string> {
       tx.plannerTrial.count({ where: { ...today, ...made } }),
       site ? tx.plannerTrial.count({ where: { ...made, site, attempts: { gt: 0 } } }) : 0,
     ])
-    if (mine >= PLANS_PER_VISITOR || tries >= TRIES_PER_VISITOR) {
+    if (limits !== 'none' && (tries >= TRIES_PER_VISITOR || (limits === 'all' && mine >= PLANS_PER_VISITOR))) {
       throw new PlannerError('You have made several free plans today. Please try again tomorrow.', 429)
     }
-    if (website >= PLANS_PER_WEBSITE) {
+    if (limits === 'all' && website >= PLANS_PER_WEBSITE) {
       throw new PlannerError('Free plans were already made for this website. If it is yours, sign in or contact us and we will help.', 429)
     }
-    if (everyone >= PLANS_PER_DAY) {
+    if (limits === 'all' && everyone >= PLANS_PER_DAY) {
       throw new PlannerError('Many people are making plans today. Please try again tomorrow.', 429)
     }
     await tx.plannerTrial.create({ data: { id, visitor, site } })
@@ -104,10 +112,12 @@ async function reserve(site: string | null): Promise<string> {
 export type StartInput = { timezone: string } & ({ url: string } | { name: string; description: string })
 
 // Step 1: read the website, or take the visitor's own words.
-export async function startTrial(input: StartInput) {
+// The people who run GrowZen AI make plans for other businesses, so the visitor limits and counts skip them.
+export async function startTrial(input: StartInput, { source, owner }: { source: string; owner: boolean }) {
   const timezone = isTimeZone(input.timezone) ? input.timezone : 'UTC'
   const site = 'url' in input ? siteOf(input.url) : null
-  const id = await reserve(site)
+  const id = await reserve(site, owner ? 'none' : 'all')
+  const from = owner ? {} : { source }
   try {
     if ('url' in input) {
       // Someone made a plan for the same website today, so there is no need to pay for it twice
@@ -118,7 +128,7 @@ export async function startTrial(input: StartInput) {
       if (same && detailsOf(same).timezone === timezone) {
         await prisma.plannerTrial.update({
           where: { id },
-          data: { status: 'READY', details: json(same.details), posts: json(same.posts), ideas: json(same.ideas), logo: same.logo },
+          data: { status: 'READY', details: json({ ...detailsOf(same), ...from }), posts: json(same.posts), ideas: json(same.ideas), logo: same.logo },
         })
       } else {
         const { business, website, colours, logo } = await scanWebsite(input.url)
@@ -135,18 +145,41 @@ export async function startTrial(input: StartInput) {
           },
           timezone,
         )
-        await prisma.plannerTrial.update({ where: { id }, data: { details: json(details), logo } })
+        await prisma.plannerTrial.update({ where: { id }, data: { details: json({ ...details, ...from }), logo } })
       }
     } else {
       const details = newDetails({ name: input.name, description: input.description }, timezone)
-      await prisma.plannerTrial.update({ where: { id }, data: { details: json(details) } })
+      await prisma.plannerTrial.update({ where: { id }, data: { details: json({ ...details, ...from }) } })
     }
   } catch (err) {
     await prisma.plannerTrial.update({ where: { id }, data: { status: 'FAILED' } })
     throw err
   }
   rememberTrial(id)
+  if (!owner) await countPromotion('plan', source)
   return describeTrial(await currentTrial(id))
+}
+
+// ── Sharing it ───────────────────────────────────────────────────────
+
+export async function sharedTrial(token: string): Promise<PlannerTrial | null> {
+  const id = sharedId(token)
+  const trial = id ? await currentTrial(id) : null
+  return trial?.status === 'READY' ? trial : null
+}
+
+// The person who opens a shared plan keeps a copy, so the link goes on working for everyone else.
+export async function copySharedTrial(token: string, source: string) {
+  const shared = await sharedTrial(token)
+  if (!shared) throw new PlannerError('This plan is no longer here. You can make a new one for your business.', 404)
+  const id = await reserve(null, 'tries')
+  await prisma.plannerTrial.update({
+    where: { id },
+    data: {
+      status: 'READY', details: json({ ...detailsOf(shared), source }), posts: json(shared.posts), ideas: json(shared.ideas), logo: shared.logo,
+    },
+  })
+  rememberTrial(id)
 }
 
 // Step 2: plan the month and write the first posts.
@@ -196,6 +229,7 @@ export type TrialView = {
   website: string | null
   posts: { day: string; theme: string; headline: string; texts: Record<string, string> }[]
   topics: { day: string; theme: string; headline: string }[]
+  token: string | null // for its link, once the posts are written
 }
 
 // What the visitor sees. A write that was cut off counts as failed, so they can try again.
@@ -210,11 +244,11 @@ export function describeTrial(trial: PlannerTrial | null): TrialView | null {
     website: details.website,
     posts: postsOf(trial).map(({ day, theme, headline, texts }) => ({ day, theme, headline, texts: texts as Record<string, string> })),
     topics: readIdeas(trial.ideas).map(({ day, theme, headline }) => ({ day, theme, headline })),
+    token: trial.status === 'READY' ? shareToken(trial.id) : null,
   }
 }
 
-export async function drawTrialCard(index: number): Promise<Buffer | null> {
-  const trial = await currentTrial()
+export async function drawTrialCard(index: number, trial: PlannerTrial | null): Promise<Buffer | null> {
   const post = trial && postsOf(trial)[index]
   if (!trial || !post) return null
   const { name, website, primaryColor, accentColor } = detailsOf(trial)

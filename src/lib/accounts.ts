@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { claimTrial, currentTrial, forgetTrial } from '@/lib/planner/trial'
+import { claimTrial, currentTrial, forgetTrial, sourceOf } from '@/lib/planner/trial'
+import { countPromotion } from '@/lib/promotions'
 import { generateSlug } from '@/lib/utils'
 
 export async function freeSlug(name: string): Promise<string> {
@@ -37,5 +38,6 @@ export async function createPlannerAccount(user: { email: string; name: string |
     { timeout: 30_000, maxWait: 10_000 },
   )
   if (ready) forgetTrial()
+  await countPromotion('signup', (trial && sourceOf(trial)) || 'direct')
   return created
 }

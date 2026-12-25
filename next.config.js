@@ -18,7 +18,7 @@ const nextConfig = {
     // The fonts are read from disk when an image is drawn, so they must ship with these routes
     outputFileTracingIncludes: {
       '/api/media/[id]': ['./src/assets/fonts/*.woff'],
-      '/api/start/picture/[index]': ['./src/assets/fonts/*.woff'],
+      '/build-my-posts/shared/[token]/picture/[index]': ['./src/assets/fonts/*.woff'],
     },
     serverActions: {
       bodySizeLimit: '2mb',
