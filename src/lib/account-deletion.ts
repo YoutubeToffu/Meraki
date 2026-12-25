@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { closeBilling } from '@/lib/billing'
 import { disconnectGmail } from '@/lib/gmail'
+import { disconnect as disconnectGoogleBusiness } from '@/lib/google-business/connection'
 
 const SLOW_DELETE = { timeout: 60_000, maxWait: 10_000 }
 
@@ -9,6 +10,7 @@ export async function deleteOrganization(organizationId: string) {
   // Billing first: if it cannot be stopped, keep the account so nobody pays for something they cannot open
   await closeBilling(organizationId)
   await disconnectGmail(organizationId).catch((error) => console.error('Could not disconnect Gmail:', error))
+  await disconnectGoogleBusiness(organizationId).catch((error) => console.error('Could not disconnect Google Business:', error))
 
   await prisma.$transaction(async (tx) => {
     const users = await tx.user.findMany({ where: { organizationId }, select: { email: true } })
