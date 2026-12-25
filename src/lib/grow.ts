@@ -7,8 +7,8 @@ export type GrowId = (typeof GROW_IDS)[number]
 export const GROW: Record<GrowId, { href: string; goal: string; text: string }> = {
   posts: { href: '/grow', goal: 'Never wonder what to post', text: 'A month of social posts, written for you' },
   visibility: { href: '/grow/visibility', goal: 'Be found by more people', text: 'Show up on Google and in ChatGPT' },
-  automation: { href: '/grow/automation', goal: 'Stop losing inquiries', text: 'Every inquiry saved and followed up' },
-  customers: { href: '/grow/customers', goal: 'Bring customers back', text: 'Reviews, emails and posts that keep you in mind' },
+  automation: { href: '/grow/automation', goal: 'Stop losing inquiries', text: 'Every inquiry saved in one list' },
+  customers: { href: '/grow/customers', goal: 'Bring customers back', text: 'Emails and posts that keep you in mind' },
   plan: { href: '/grow/plan', goal: 'Not sure where to start', text: 'Find the one thing to fix first' },
 }
 

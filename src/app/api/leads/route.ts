@@ -4,6 +4,7 @@ import { z } from 'zod'
 import prisma from '@/lib/prisma'
 import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 import { ALL_LEAD_STATUSES, applyOutreachRules, DUPLICATE_LEAD_MESSAGE, parseDateInput, endOfToday } from '@/lib/lead-outreach'
+import { withInquiries } from '@/lib/inquiries'
 import { startTriggeredSequences } from '@/lib/sequence-triggers'
 
 export const dynamic = 'force-dynamic'
@@ -112,7 +113,7 @@ export async function GET(request: Request) {
     ])
 
     return NextResponse.json({
-      data: leads,
+      data: await withInquiries(orgId, leads),
       stats: { total: statTotal, replied: statReplied, callsBooked: statCalls, customers: statCustomers, followUpsDue: statDue },
       pagination: {
         page,

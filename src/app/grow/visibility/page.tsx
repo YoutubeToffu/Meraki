@@ -13,10 +13,9 @@ export const metadata: Metadata = {
 }
 
 const parts = [
-  { title: 'A weekly website check', text: 'We look at your website the way Google does and list what to fix, most important first. Where words are the problem, you get new ones to paste.' },
+  { title: 'A website check', text: 'We look at your website the way Google does and list what to fix, most important first. Where words are the problem, you get new ones to paste.' },
   { title: 'Articles people search for', text: 'We suggest questions your customers ask, write the answers and publish the ones you approve on your website or a blog we host.' },
   { title: 'What ChatGPT says about you', text: 'We ask it for a business like yours in your town, and show you who it names.' },
-  { title: 'Replies to your reviews', text: 'We write a reply to each Google review. You read it, change it if you like, and send it.' },
 ]
 
 export default function GrowVisibilityPage() {
@@ -45,10 +44,10 @@ export default function GrowVisibilityPage() {
         </figure>
       </GrowHero>
 
-      <Section title="Four ways to be easier to find">
+      <Section title="Three ways to be easier to find">
         <Points items={parts} />
       </Section>
-      <Offer product="search" title="One plan to get found" text="It keeps working every week, and you approve everything before it is published." />
+      <Offer product="search" title="One plan to get found" text="Check your website whenever you like, and approve every article before it is published." />
       <Goals except="visibility" />
       <TryPosts text="People also find you on Facebook and Instagram. See what we would write for your business." />
     </GrowPage>

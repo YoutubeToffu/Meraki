@@ -1,6 +1,7 @@
 ﻿import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { canEmailLead } from '@/lib/outreach-email'
+import { alertOwner, describeAnswers } from '@/lib/inquiries'
 import { startTriggeredSequences } from '@/lib/sequence-triggers'
 
 export const dynamic = 'force-dynamic'
@@ -78,9 +79,10 @@ export async function POST(request: Request) {
       },
     })
 
-    // Log activity
+    // Keep what they wrote with its date, so the owner can read it on the lead
+    const answers = describeAnswers(fields, fieldData)
     await prisma.activity.create({
-      data: { type: 'FORM_SUBMITTED', title: `Form submission: ${form.name}`, leadId: lead.id },
+      data: { type: 'FORM_SUBMITTED', title: `Form submission: ${form.name}`, description: answers || null, leadId: lead.id },
     }).catch(() => {})
 
     // Increment submission counter
@@ -106,6 +108,8 @@ export async function POST(request: Request) {
     if (isNewLead) {
       await startTriggeredSequences(form.organizationId, lead.id, { type: 'LEAD_CHANGED', before: null, after: lead })
     }
+
+    await alertOwner(form.organizationId, form.name, lead, answers)
 
     return NextResponse.json(
       { success: true, message: settings.successMessage ?? 'Thank you! We\'ll be in touch soon.', data: { leadId: lead.id } },

@@ -224,7 +224,7 @@ All `/api/leads` and `/api/templates` routes require authentication and are org-
 - `POST /api/ai/generate` — Generate AI content
 
 ### Forms
-- `POST /api/forms/submit` — Public lead capture form submission
+- `POST /api/forms/submit` — Public lead capture form submission. The owner of the workspace gets an email about it (needs `RESEND_API_KEY`), at most 20 an hour
 
 ### Webhooks (Phase 4)
 

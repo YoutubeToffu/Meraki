@@ -5,7 +5,7 @@ import g from '@/components/marketing/grow/grow.module.css'
 import { GROW } from '@/lib/grow'
 
 const title = 'Bring your customers back'
-const description = 'Stay in touch with emails, answer your Google reviews and post regularly, so customers think of you next time.'
+const description = 'Stay in touch with emails and regular posts, so customers think of you next time.'
 
 export const metadata: Metadata = {
   title,
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 const moments = [
   { title: 'Right after they buy', text: 'Send a short thank-you email. Ask how it went while they still remember.' },
-  { title: 'When they leave a review', text: 'Answer it, good or bad. New customers read your replies too.' },
+  { title: 'When they leave a review', text: 'Answer it on Google, good or bad. New customers read your replies too.' },
   { title: 'In the weeks between', text: 'Keep posting tips and news, so your name is the one they remember.' },
   { title: 'When it is time again', text: 'Write to the people who bought last season, all in one go.' },
 ]

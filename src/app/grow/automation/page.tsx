@@ -3,7 +3,7 @@ import { Goals, GrowHero, GrowPage, Offer, Points, ProductAction, Section, TryPo
 import g from '@/components/marketing/grow/grow.module.css'
 
 const title = 'Follow up on every inquiry'
-const description = 'Collect inquiries from your website, keep them in one list and send follow-up emails you wrote once.'
+const description = 'Collect inquiries from your website, keep them in one list and send follow-up emails you write once.'
 
 export const metadata: Metadata = {
   title,
@@ -14,22 +14,22 @@ export const metadata: Metadata = {
 
 const story = [
   { when: 'Tuesday, 8:40 pm', what: 'Maria asks for a quote on your website', detail: 'You are at dinner. Her name, email and question are saved in your list.' },
-  { when: 'Wednesday morning', what: 'She gets your first email', detail: 'You wrote it once. It uses her name and tells her what happens next.' },
-  { when: 'Friday', what: 'A second email checks in', detail: 'A friendly reminder that you didn’t have to remember.' },
+  { when: 'Wednesday morning', what: 'You send your first email', detail: 'You wrote it once. It uses her name, and one button sends every email that is due.' },
+  { when: 'Friday', what: 'Your second email is due', detail: 'It is already written. Press the button and it goes out.' },
   { when: 'Monday, 10:00 am', what: 'Your visit is in your meetings', detail: 'With everything she told you in one place.' },
 ]
 
 const parts = [
   { title: 'Forms for your website', text: 'Ask for what you need to know. Every answer goes straight into your list, not into a crowded inbox.' },
   { title: 'One list of possible customers', text: 'See who is new, who is waiting for you and who said yes.' },
-  { title: 'Follow-ups you write once', text: 'Choose what starts them, such as a new form, and how many days to wait between emails.' },
+  { title: 'Follow-ups you write once', text: 'Choose what starts them, such as a new form, and how many days to wait. When emails are due, one button sends them all.' },
 ]
 
 export default function GrowAutomationPage() {
   return (
     <GrowPage>
       <GrowHero
-        title={<>Every inquiry followed up, <em>even when you’re busy.</em></>}
+        title={<>Keep every inquiry, <em>even when you’re busy.</em></>}
         text="Customers often go with whoever answers first. We keep every inquiry in one place and help you follow up on time."
         action={<ProductAction product="crm" />}
       >

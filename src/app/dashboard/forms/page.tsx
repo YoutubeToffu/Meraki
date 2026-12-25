@@ -358,7 +358,6 @@ export default function FormsPage() {
         if (!form) return null
         const publicUrl = `${APP_URL}/forms/${form.slug}`
         const embedCode = `<iframe src="${publicUrl}?embed=1" width="100%" height="600" frameborder="0" style="border-radius:8px;"></iframe>`
-        const scriptEmbed = `<div id="meraki-form-${form.id}"></div>\n<script src="${APP_URL}/forms/embed.js" data-form-id="${form.id}"></script>`
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <div className="w-full max-w-lg rounded-lg bg-white shadow-xl">
@@ -368,7 +367,7 @@ export default function FormsPage() {
               </div>
               <div className="p-5 space-y-4">
                 <div>
-                  <p className="text-sm font-medium mb-1">Public Form URL</p>
+                  <p className="text-sm font-medium mb-1">Link to your form</p>
                   <div className="flex items-center gap-2">
                     <code className="flex-1 rounded bg-gray-100 px-3 py-2 text-xs truncate">{publicUrl}</code>
                     <Button size="sm" variant="outline" onClick={() => copyToClipboard(publicUrl, 'url')}>
@@ -380,20 +379,11 @@ export default function FormsPage() {
                   </div>
                 </div>
                 <div>
-                  <p className="text-sm font-medium mb-1">iFrame Embed Code</p>
+                  <p className="text-sm font-medium mb-1">Code for your website</p>
                   <div className="relative">
                     <pre className="rounded bg-gray-100 px-3 py-2 text-xs overflow-x-auto">{embedCode}</pre>
                     <Button size="sm" variant="outline" className="absolute top-1 right-1" onClick={() => copyToClipboard(embedCode, 'iframe')}>
                       {copiedId === 'iframe' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                    </Button>
-                  </div>
-                </div>
-                <div>
-                  <p className="text-sm font-medium mb-1">Script Embed</p>
-                  <div className="relative">
-                    <pre className="rounded bg-gray-100 px-3 py-2 text-xs overflow-x-auto whitespace-pre-wrap">{scriptEmbed}</pre>
-                    <Button size="sm" variant="outline" className="absolute top-1 right-1" onClick={() => copyToClipboard(scriptEmbed, 'script')}>
-                      {copiedId === 'script' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                     </Button>
                   </div>
                 </div>

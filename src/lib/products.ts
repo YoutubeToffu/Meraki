@@ -29,7 +29,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
     name: 'Get found on Google',
     cents: 7900,
     description: 'Help more people find you when they search on Google or ask ChatGPT.',
-    included: ['Blog articles written and published for you', 'Weekly website checks, with what to fix', 'Replies to your Google reviews'],
+    included: ['Blog articles written and published for you', 'Website checks, with what to fix', 'See what ChatGPT says about you'],
     href: '/dashboard/articles',
   },
   crm: {
@@ -37,7 +37,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
     name: 'Customers and email',
     cents: 4900,
     description: 'Keep track of possible customers and stay in touch with them.',
-    included: ['A list of your leads', 'Forms that collect new ones', 'Meetings', 'Emails and follow-ups'],
+    included: ['A list of your leads', 'Forms that collect new ones', 'Meetings', 'Follow-up emails you write once'],
     href: '/dashboard/leads',
   },
 }

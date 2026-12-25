@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Header } from '@/components/layout/header'
 import { Button } from '@/components/ui/button'
+import type { Inquiry } from '@/lib/inquiries'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -104,6 +105,7 @@ interface Lead {
   linkSent?: boolean
   nextFollowUp?: string | null
   notes?: string | null
+  inquiries?: Inquiry[]
 }
 
 const toDateInput = (v?: string | null) => (v ? v.slice(0, 10) : '')
@@ -356,6 +358,7 @@ export default function LeadsPage() {
     nextFollowUp: string
     notes: string
     source: string
+    inquiries: Inquiry[]
   } | null>(null)
 
   const openEditModal = (l: Lead) =>
@@ -382,10 +385,11 @@ export default function LeadsPage() {
       nextFollowUp: toDateInput(l.nextFollowUp),
       notes: l.notes || '',
       source: l.source,
+      inquiries: l.inquiries ?? [],
     })
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, ...body }: NonNullable<typeof editingLead>) => {
+    mutationFn: async ({ id, inquiries: _shownOnly, ...body }: NonNullable<typeof editingLead>) => {
       const res = await fetch(`/api/leads/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -975,6 +979,12 @@ export default function LeadsPage() {
               }}
               className="space-y-3"
             >
+              {editingLead.inquiries.map(({ at, text }, i) => (
+                <div key={i} className="rounded-md bg-blue-50 p-3 text-sm text-gray-800">
+                  <p className="text-xs font-medium text-blue-800">From your form{at && `, ${new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`}</p>
+                  <p className="mt-1 whitespace-pre-wrap break-words">{text}</p>
+                </div>
+              ))}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-sm font-medium">First Name</label>
@@ -1383,6 +1393,11 @@ export default function LeadsPage() {
                               {lead.firstName || ''} {lead.lastName || ''}
                             </p>
                             <p className="text-sm text-gray-500">{lead.email}</p>
+                            {!!lead.inquiries?.length && (
+                              <button type="button" onClick={() => openEditModal(lead)} title="Read what they wrote in your form" className="mt-1 line-clamp-2 max-w-[280px] text-left text-sm text-blue-700 hover:underline">
+                                {lead.inquiries[0].text}
+                              </button>
+                            )}
                           </div>
                         </div>
                       </td>

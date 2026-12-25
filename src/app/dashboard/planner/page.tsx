@@ -272,6 +272,10 @@ function PlanView({ data, approving, onApproveAll, onOpen, onWrite, onChooseAcco
 
 function PostTile({ item, state, timezone, onOpen }: { item: PlanItem; state: keyof typeof STATE_LABELS; timezone: string; onOpen: () => void }) {
   const text = item.platforms.map((p) => item.texts[p]).find(Boolean)
+  const names = (platforms: PlanItem['platforms']) => platforms.map((p) => PLANNER_LABELS[p]).join(' · ')
+  // Once a post is out, name only the places it reached
+  const reached = item.post.targets.filter((t) => t.status === 'PUBLISHED').map((t) => t.account.platform)
+  const notReached = item.platforms.filter((p) => !reached.includes(p))
   return (
     <button type="button" onClick={onOpen} className="flex flex-col overflow-hidden rounded-lg border bg-white text-left transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
       {item.cardId && (
@@ -291,7 +295,10 @@ function PostTile({ item, state, timezone, onOpen }: { item: PlanItem; state: ke
           <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${STATE_LABELS[state].style}`}>{STATE_LABELS[state].label}</span>
         </span>
         <span className="line-clamp-3 text-sm text-gray-700">{text}</span>
-        <span className="mt-auto text-xs text-gray-400">{item.platforms.map((p) => PLANNER_LABELS[p]).join(' · ')}</span>
+        <span className="mt-auto text-xs text-gray-400">
+          {reached.length ? `Posted on ${names(reached)}` : names(item.platforms)}
+          {reached.length > 0 && notReached.length > 0 && <span className="block text-amber-700">Not posted on {names(notReached)}</span>}
+        </span>
       </span>
     </button>
   )
