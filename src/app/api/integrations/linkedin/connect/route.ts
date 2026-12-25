@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 const LINKEDIN_CLIENT_ID = process.env.LINKEDIN_CLIENT_ID ?? ''
 const REDIRECT_URI = `${process.env.NEXT_PUBLIC_APP_URL}/api/integrations/linkedin/callback`
 
-// GET /api/integrations/linkedin/connect â€” Initiate LinkedIn OAuth
+// GET /api/integrations/linkedin/connect — Initiate LinkedIn OAuth
 export async function GET(request: Request) {
   try {
     await getRequiredSession()

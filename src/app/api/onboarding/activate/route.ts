@@ -13,13 +13,13 @@ const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 // POST /api/onboarding/activate
 // Reads the saved growth plan + answers, calls GPT-4o to generate a full agent
 // configuration, then creates an AiCampaign and a multi-step Sequence with
-// AI-written email copy. Idempotent â€” returns 409 if already activated.
+// AI-written email copy. Idempotent — returns 409 if already activated.
 export async function POST(_request: Request) {
   try {
     const session = await getRequiredSession()
     const orgId = (session.user as any).organizationId
 
-    // â”€â”€ Load saved plan â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Load saved plan ───────────────────────────────────────────────────────
     const onboarding = await prisma.onboardingSession.findUnique({
       where: { organizationId: orgId },
       include: { organization: true },
@@ -55,7 +55,7 @@ export async function POST(_request: Request) {
     const preferredChannels = answers.preferredChannels ?? 'email'
     const customerGoal = answers.customerGoal ?? ''
 
-    // â”€â”€ GPT-4o: generate full agent suite config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── GPT-4o: generate full agent suite config ──────────────────────────────
     const completion = await getOpenAI().chat.completions.create({
       model: 'gpt-4o',
       temperature: 0.6,
@@ -172,7 +172,7 @@ ${plan.slice(0, 3500)}`,
       )
     }
 
-    // â”€â”€ Create AiCampaign â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Create AiCampaign ─────────────────────────────────────────────────────
     const aiCampaign = await prisma.aiCampaign.create({
       data: {
         name: campaignConfig.name,
@@ -199,7 +199,7 @@ ${plan.slice(0, 3500)}`,
       },
     })
 
-    // â”€â”€ Create Sequence with steps â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Create Sequence with steps ────────────────────────────────────────────
     const sequence = await prisma.sequence.create({
       data: {
         name: sequenceConfig.name,
@@ -229,7 +229,7 @@ ${plan.slice(0, 3500)}`,
       },
     })
 
-    // â”€â”€ Persist activation manifest â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Persist activation manifest ───────────────────────────────────────────
     const manifest = {
       aiCampaignId: aiCampaign.id,
       aiCampaignName: aiCampaign.name,
@@ -263,7 +263,7 @@ ${plan.slice(0, 3500)}`,
   }
 }
 
-// GET /api/onboarding/activate â€” Check activation status
+// GET /api/onboarding/activate — Check activation status
 export async function GET(_request: Request) {
   try {
     const session = await getRequiredSession()

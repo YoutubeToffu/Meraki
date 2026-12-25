@@ -4,7 +4,7 @@ import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 
 export const dynamic = 'force-dynamic'
 
-// GET /api/integrations â€” list all integrations for the org
+// GET /api/integrations — list all integrations for the org
 export async function GET(_request: Request) {
   try {
     const session = await getRequiredSession()
@@ -57,7 +57,7 @@ export async function GET(_request: Request) {
   }
 }
 
-// DELETE /api/integrations â€” disconnect an integration
+// DELETE /api/integrations — disconnect an integration
 export async function DELETE(request: Request) {
   try {
     const session = await getRequiredSession()

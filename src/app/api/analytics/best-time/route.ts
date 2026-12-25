@@ -4,7 +4,7 @@ import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 
 export const dynamic = 'force-dynamic'
 
-// GET /api/analytics/best-time â€” Analyze email engagement data to find optimal send times
+// GET /api/analytics/best-time — Analyze email engagement data to find optimal send times
 export async function GET() {
   try {
     const session = await getRequiredSession()

@@ -38,7 +38,7 @@ const answersSchema = z.object({
   rawTranscript: z.string().optional(),
 })
 
-// POST /api/onboarding/plan â€” Generate structured growth plan from collected answers
+// POST /api/onboarding/plan — Generate structured growth plan from collected answers
 export async function POST(request: Request) {
   try {
     const session = await getRequiredSession()
@@ -150,7 +150,7 @@ ${rawTranscript ? `\nFull conversation transcript for additional context:\n${raw
   }
 }
 
-// GET /api/onboarding/plan â€” Load saved plan for this org
+// GET /api/onboarding/plan — Load saved plan for this org
 export async function GET() {
   try {
     const session = await getRequiredSession()

@@ -16,7 +16,7 @@ const RETRY_DELAY_MS = 60 * 60 * 1000 // a failed step waits before the next try
 // Created on use so the build does not need OPENAI_API_KEY
 const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
-// POST /api/sequences/process â€” Process pending sequence steps
+// POST /api/sequences/process — Process pending sequence steps
 // The scheduler (CRON_SECRET) runs every organization; a signed-in user runs their own.
 export async function POST(request: Request) {
   try {
@@ -276,7 +276,7 @@ async function processSequences(organizationId: string, deadline = Date.now() + 
       const isAllowedDay = sequence.sendDays.includes(currentDay)
 
       if (!inWindow || !isAllowedDay) {
-        // Defer â€” unlock and don't advance
+        // Defer — unlock and don't advance
         await prisma.sequenceEnrollment.update({
           where: { id: enrollment.id },
           data: { lockedAt: null },
@@ -586,7 +586,7 @@ async function evaluateCondition(
       return freshLead?.status === (step.conditionValue || '').toUpperCase()
     }
     default:
-      // Unknown condition â†’ treat as true (continue)
+      // Unknown condition → treat as true (continue)
       return true
   }
 }
@@ -614,11 +614,11 @@ async function generateAiEmail(
 
 Rules:
 - Keep emails short (3-5 sentences for the body)
-- Be conversational and human â€” no corporate jargon
+- Be conversational and human — no corporate jargon
 - Include a clear, soft call-to-action
 - Never use generic openings like "I hope this email finds you well"
 - Reference the lead's company and role naturally
-- Do NOT include the sender's name/signature â€” that's added automatically
+- Do NOT include the sender's name/signature — that's added automatically
 - Respond in valid JSON format: {"subject": "...", "body": "..."}`
 
   let userPrompt = ''

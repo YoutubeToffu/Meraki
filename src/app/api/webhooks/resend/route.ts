@@ -25,7 +25,7 @@ function verifiedEvent(payload: string, headers: Headers, secrets: string[]): Re
   return null
 }
 
-// POST /api/webhooks/resend â€” Handle Resend webhook events
+// POST /api/webhooks/resend — Handle Resend webhook events
 // Configure in Resend dashboard: https://resend.com/webhooks
 // Events: email.delivered, email.opened, email.clicked, email.bounced, email.complained
 export async function POST(request: Request) {
@@ -127,7 +127,7 @@ export async function POST(request: Request) {
       }
 
       case 'email.complained': {
-        // Spam complaint â€” treat as unsubscribe
+        // Spam complaint — treat as unsubscribe
         if (data?.email_id) {
           const email = await prisma.email.findFirst({
             where: { messageId: data.email_id },

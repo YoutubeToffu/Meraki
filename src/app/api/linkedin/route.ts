@@ -4,7 +4,7 @@ import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 
 export const dynamic = 'force-dynamic'
 
-// GET /api/linkedin â€” LinkedIn outreach overview
+// GET /api/linkedin — LinkedIn outreach overview
 // Returns: stats, recent LinkedIn activities, leads with LinkedIn profiles
 export async function GET(request: Request) {
   try {
@@ -112,7 +112,7 @@ export async function GET(request: Request) {
   }
 }
 
-// POST /api/linkedin â€” Log a LinkedIn activity manually
+// POST /api/linkedin — Log a LinkedIn activity manually
 export async function POST(request: Request) {
   try {
     const session = await getRequiredSession()

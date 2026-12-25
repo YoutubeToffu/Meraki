@@ -62,7 +62,8 @@ export async function PUT(request: Request) {
 
     const existingUser = await prisma.user.findFirst({
       where: {
-        email: data.email,
+        // As at sign-up, capital letters do not make it a different address
+        email: { equals: data.email, mode: 'insensitive' },
         NOT: { id: userId },
       },
       select: { id: true },

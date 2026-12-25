@@ -59,7 +59,7 @@ Learn what they want: how many new customers or bookings in the next one to thre
 Learn how they like to reach people: email, social media, Google, referrals or ads. Ask if there is anything they want to avoid and who will look after replies. When you know enough, say: "I have everything I need. Press Continue to create your plan."`,
 }
 
-// POST /api/onboarding/chat â€” Single-turn conversational question flow
+// POST /api/onboarding/chat — Single-turn conversational question flow
 export async function POST(request: Request) {
   try {
     await getRequiredSession()

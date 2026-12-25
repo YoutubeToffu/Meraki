@@ -4,7 +4,7 @@ import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 
 export const dynamic = 'force-dynamic'
 
-// GET /api/analytics â€” Real-time analytics from database
+// GET /api/analytics — Real-time analytics from database
 export async function GET() {
   try {
     const session = await getRequiredSession()

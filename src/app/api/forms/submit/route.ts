@@ -16,7 +16,7 @@ const formSubmissionSchema = z.object({
   }).optional(),
 })
 
-// POST /api/forms/submit â€” Public: creates/updates a Lead from a form submission
+// POST /api/forms/submit — Public: creates/updates a Lead from a form submission
 export async function POST(request: Request) {
   try {
     const body = await request.json()

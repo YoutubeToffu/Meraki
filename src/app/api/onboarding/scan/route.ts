@@ -26,7 +26,7 @@ const scanSchema = z.object({
     ),
 })
 
-// POST /api/onboarding/scan â€” Fetch a URL and extract product information
+// POST /api/onboarding/scan — Fetch a URL and extract product information
 export async function POST(request: Request) {
   try {
     await getRequiredSession()
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
           role: 'system',
           content: `You read a business's website and note what it offers. It may be any kind of business, such as a shop, a trade, a clinic, a restaurant or a software company. The content may be raw text or rendered markdown from a JavaScript-heavy site.
 
-Extract the following fields from the page text. If a field cannot be confidently determined, return null for that field. Return ONLY valid JSON â€” no markdown, no explanation.
+Extract the following fields from the page text. If a field cannot be confidently determined, return null for that field. Return ONLY valid JSON — no markdown, no explanation.
 
 {
   "companyName": "Business name",
