@@ -44,6 +44,7 @@ model Organization {
   plannerAccount  PlannerAccount?
   mediaAssets    MediaAsset[]
   contentPlans   ContentPlan[]
+  visibilityChecks VisibilityCheck[]
 }
 
 model EmailConfig {
@@ -830,6 +831,38 @@ model PlanItem {
   post   SocialPost  @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@index([planId])
+}
+
+// ============================================
+// VISIBILITY (website check, ChatGPT answers, Google Maps)
+// ============================================
+
+enum VisibilityCheckKind {
+  WEBSITE
+  AI
+  MAPS
+  PLACE // finding the business on Google Maps, before the first MAPS check
+}
+
+enum VisibilityCheckStatus {
+  RUNNING
+  DONE
+  FAILED
+}
+
+model VisibilityCheck {
+  id        String                @id @default(cuid())
+  kind      VisibilityCheckKind
+  status    VisibilityCheckStatus @default(RUNNING)
+  target    String // the website, business or search it was about
+  result    Json? // shaped by src/lib/visibility, one shape per kind
+  createdAt DateTime              @default(now())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, kind, createdAt])
+  @@index([kind, createdAt])
 }
 
 // ============================================

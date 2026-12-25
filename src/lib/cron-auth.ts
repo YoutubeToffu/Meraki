@@ -17,9 +17,17 @@ export function isAutomaticSendingOn(): boolean {
   return !process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production'
 }
 
-// Whether approved social posts go out by themselves at their planned time.
-export function isAutomaticPublishingOn(): boolean {
-  if (process.env.HAS_SOCIAL_SCHEDULE !== 'true' || !process.env.CRON_SECRET) return false
+// Whether approved planner posts go out by themselves at their planned time. It has its own switch,
+// so it can be on while automatic emails are off.
+export function isPlannerPostingOn(): boolean {
+  if (process.env.PLANNER_AUTO_POSTING !== 'true') return false
+  if (process.env.HAS_PLANNER_SCHEDULE !== 'true' || !process.env.CRON_SECRET) return false
+  return !process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production'
+}
+
+// Whether paying customers' checks run again every week by themselves.
+export function areWeeklyChecksOn(): boolean {
+  if (process.env.HAS_VISIBILITY_SCHEDULE !== 'true' || !process.env.CRON_SECRET) return false
   return !process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production'
 }
 

@@ -56,6 +56,20 @@ export function planDays(opts: { now: Date; timezone: string; postsPerWeek: numb
   return days
 }
 
+// Topics that teach something fill several pictures best
+const STEP_THEMES = ['Tip', 'Common mistake', 'Service']
+
+// One post a week gets several pictures to swipe through. Weeks start on Monday.
+export function carouselDays(posts: { day: string; theme: string }[]): string[] {
+  const weeks = new Map<string, { day: string; theme: string }[]>()
+  for (const post of posts) {
+    const weekday = (new Date(`${post.day}T00:00:00Z`).getUTCDay() + 6) % 7
+    const monday = addDays(post.day, -weekday)
+    weeks.set(monday, [...(weeks.get(monday) ?? []), post])
+  }
+  return Array.from(weeks.values()).map((week) => (week.find((p) => STEP_THEMES.includes(p.theme)) ?? week[Math.floor(week.length / 2)]).day)
+}
+
 interface PostingTime { timezone: string; postTime: string }
 
 // Where a planned post lands when the owner changes the time zone or the usual time. It keeps its

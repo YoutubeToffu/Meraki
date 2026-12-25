@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Loader2, Lock, Pencil, Sparkles } from 'lucide-react'
+import { Check, Images, Loader2, Lock, Pencil, Sparkles } from 'lucide-react'
 import { Header } from '@/components/layout/header'
 import { BuyButton } from '@/components/planner/buy-button'
 import { BusinessForm, emptyProfile } from '@/components/planner/business-form'
@@ -270,8 +270,13 @@ function PostTile({ item, state, timezone, onOpen }: { item: PlanItem; state: ke
   return (
     <button type="button" onClick={onOpen} className="flex flex-col overflow-hidden rounded-lg border bg-white text-left transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
       {item.cardId && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={pictureUrl(item.cardId, item.pictureVersion)} alt={item.headline} loading="lazy" className="aspect-square w-full bg-gray-100 object-cover" />
+        <span className="relative block">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={pictureUrl(item.cardId, item.pictureVersion)} alt={item.headline} loading="lazy" className="aspect-square w-full bg-gray-100 object-cover" />
+          {!!item.card?.slides?.length && (
+            <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-black/70 px-2 py-1 text-xs font-medium text-white"><Images className="h-3.5 w-3.5" />{item.card.slides.length + 1} pictures</span>
+          )}
+        </span>
       )}
       <span className="flex flex-1 flex-col gap-2 p-4">
         <span className="flex items-center justify-between gap-2">

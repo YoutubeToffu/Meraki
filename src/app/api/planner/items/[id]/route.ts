@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { canCompose } from '@/lib/social/auth'
-import { CARD_LAYOUTS } from '@/lib/planner/card'
+import { CARD_LAYOUTS, MAX_SLIDES } from '@/lib/planner/card'
 import { plannerRoute } from '@/lib/planner/http'
 import { PLANNER_PLATFORMS } from '@/lib/planner/platforms'
 import { deleteItem, editItem, PlannerError } from '@/lib/planner/service'
@@ -13,6 +13,14 @@ const schema = z.object({
   subline: z.string().trim().max(120).nullish(),
   layout: z.enum(CARD_LAYOUTS).optional(),
   photoId: z.string().nullish(),
+  slides: z
+    .array(z.object({
+      title: z.string().trim().min(1, 'Every picture needs a title').max(60),
+      text: z.string().trim().max(160),
+    }))
+    .min(1)
+    .max(MAX_SLIDES)
+    .nullish(),
   day: z.iso.date('Choose a day').optional(),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Choose a time').optional(),
 })
