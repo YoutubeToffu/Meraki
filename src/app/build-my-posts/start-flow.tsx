@@ -19,7 +19,7 @@ import { SharePlan } from './share-plan'
 const PLANNER = '/dashboard/planner'
 const FIELD = 'w-full rounded-xl border-0 bg-white px-4 py-3 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-[#6e8cff]/60'
 
-export function StartFlow({ owner = false, website = '' }: { owner?: boolean; website?: string }) {
+export function StartFlow({ owner = false, website = '', noWebsite = false }: { owner?: boolean; website?: string; noWebsite?: boolean }) {
   const [plan, setPlan] = useState<TrialView | null>(null)
   const [step, setStep] = useState<'loading' | 'ask' | 'reading' | 'writing' | 'failed' | 'ready'>('loading')
   const [error, setError] = useState('')
@@ -100,7 +100,7 @@ export function StartFlow({ owner = false, website = '' }: { owner?: boolean; we
     <main className={`${s.hero} flex flex-1 items-center px-5 py-16 sm:py-24`}>
       <div className="relative z-10 mx-auto w-full max-w-2xl text-center">
         {step === 'loading' ? <Loader2 className="mx-auto h-8 w-8 animate-spin text-white/70" />
-          : step === 'ask' || step === 'reading' ? <Ask address={address} busy={step === 'reading'} error={error} onBegin={begin} />
+          : step === 'ask' || step === 'reading' ? <Ask address={address} noWebsite={noWebsite} busy={step === 'reading'} error={error} onBegin={begin} />
           : step === 'writing' ? (
             <div role="status" className="space-y-4">
               <Loader2 className="mx-auto h-10 w-10 animate-spin text-[#65e0d5]" />
@@ -122,8 +122,8 @@ export function StartFlow({ owner = false, website = '' }: { owner?: boolean; we
   )
 }
 
-function Ask({ address, busy, error, onBegin }: { address: string; busy: boolean; error: string; onBegin: (input: { url: string } | { name: string; description: string }) => void }) {
-  const [hasSite, setHasSite] = useState(true)
+function Ask({ address, noWebsite, busy, error, onBegin }: { address: string; noWebsite: boolean; busy: boolean; error: string; onBegin: (input: { url: string } | { name: string; description: string }) => void }) {
+  const [hasSite, setHasSite] = useState(!noWebsite)
   const [url, setUrl] = useState(address)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')

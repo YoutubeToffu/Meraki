@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { hostedAddresses } from '@/lib/articles/hosted'
 import { posts } from '@/lib/blog'
+import { GROW, GROW_IDS } from '@/lib/grow'
 import { absoluteUrl } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
@@ -18,6 +19,7 @@ async function customerArticles() {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: absoluteUrl('/'), changeFrequency: 'monthly', priority: 1 },
+    ...GROW_IDS.map((id) => ({ url: absoluteUrl(GROW[id].href), changeFrequency: 'monthly' as const, priority: 0.9 })),
     { url: absoluteUrl('/build-my-posts'), changeFrequency: 'monthly', priority: 0.9 },
     { url: absoluteUrl('/blog'), changeFrequency: 'weekly', priority: 0.8 },
     { url: absoluteUrl('/contact'), changeFrequency: 'yearly', priority: 0.7 },

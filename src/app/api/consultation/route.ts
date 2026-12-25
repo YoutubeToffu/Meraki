@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { z } from 'zod'
+import { CONTACT_TOPICS } from '@/lib/grow'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,6 +12,7 @@ const consultationSchema = z.object({
   service: z.enum([
     '30-Day Growth Sprint',
     'GrowZen AI Growth Engine (monthly)',
+    ...Object.values(CONTACT_TOPICS),
     'Not sure yet',
   ]),
   message: z.string().trim().min(10).max(4000),

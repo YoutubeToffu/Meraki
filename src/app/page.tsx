@@ -8,6 +8,7 @@ import { marketingFonts } from '@/components/marketing/fonts'
 import s from '@/components/marketing/marketing.module.css'
 import { RevealOnScroll } from '@/components/marketing/reveal-on-scroll'
 import { SiteFooter, SiteHeader } from '@/components/marketing/site-shell'
+import { GROW } from '@/lib/grow'
 import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
 
 const title = 'GrowZen AI | Grow Smarter. Grow Faster.'
@@ -22,10 +23,10 @@ export const metadata: Metadata = {
 }
 
 const services = [
-  { icon: Search, title: 'Digital Presence & Customer Acquisition', text: 'Make it easier for the right customers to discover your business and take the next step.', items: ['Website design', 'Local SEO', 'Google Business Profile', 'Social media', 'Paid advertising', 'Lead generation'], cta: 'Build your visibility' },
-  { icon: Wand2, title: 'AI Automation & Customer Engagement', text: 'Respond faster, capture opportunities, and reduce repetitive work with intelligent systems.', items: ['AI assistants', 'Inquiry handling', 'Appointment workflows', 'CRM automation', 'Lead qualification', 'Email automation'], cta: 'Automate your business' },
-  { icon: HeartHandshake, title: 'Customer Growth & Retention', text: 'Turn more inquiries into customers and create reasons for customers to come back.', items: ['Follow-up campaigns', 'Review management', 'Customer loyalty', 'Email and SMS', 'CRM workflows', 'Conversion optimization'], cta: 'Build lasting relationships' },
-  { icon: Compass, title: 'Business Growth & Digital Strategy', text: 'Understand where to focus, choose the right tools, and build a practical path to growth.', items: ['Digital assessment', 'Growth planning', 'Competitor insights', 'Technology guidance', 'Process improvement', 'Performance reporting'], cta: 'Plan your next step' },
+  { icon: Search, title: 'Digital Presence & Customer Acquisition', text: 'Make it easier for the right customers to discover your business and take the next step.', items: ['Website design', 'Local SEO', 'Google Business Profile', 'Social media', 'Paid advertising', 'Lead generation'], cta: 'Build your visibility', href: GROW.visibility.href },
+  { icon: Wand2, title: 'AI Automation & Customer Engagement', text: 'Respond faster, capture opportunities, and reduce repetitive work with intelligent systems.', items: ['AI assistants', 'Inquiry handling', 'Appointment workflows', 'CRM automation', 'Lead qualification', 'Email automation'], cta: 'Automate your business', href: GROW.automation.href },
+  { icon: HeartHandshake, title: 'Customer Growth & Retention', text: 'Turn more inquiries into customers and create reasons for customers to come back.', items: ['Follow-up campaigns', 'Review management', 'Customer loyalty', 'Email and SMS', 'CRM workflows', 'Conversion optimization'], cta: 'Build lasting relationships', href: GROW.customers.href },
+  { icon: Compass, title: 'Business Growth & Digital Strategy', text: 'Understand where to focus, choose the right tools, and build a practical path to growth.', items: ['Digital assessment', 'Growth planning', 'Competitor insights', 'Technology guidance', 'Process improvement', 'Performance reporting'], cta: 'Plan your next step', href: GROW.plan.href },
 ]
 
 const challenges = [
@@ -73,7 +74,7 @@ export default function HomePage() {
               <h1>Grow smarter.<br /><em>Grow faster.</em></h1>
               <p className={s.heroCopy}>AI-powered growth for modern businesses. We help local and growing businesses attract more customers, automate everyday work, and build stronger customer relationships.</p>
               <div className={s.heroActions}>
-                <Link className={`${s.btn} ${s.btnPrimary}`} href="/contact">Grow Your Business <ArrowUpRight size={18} aria-hidden="true" /></Link>
+                <Link className={`${s.btn} ${s.btnPrimary}`} href={GROW.posts.href}>Grow Your Business <ArrowUpRight size={18} aria-hidden="true" /></Link>
                 <a className={`${s.btn} ${s.btnGhost}`} href="#solutions">Explore Solutions <ArrowDown size={18} aria-hidden="true" /></a>
               </div>
               <div className={s.heroNote}><span className={s.avatars} aria-hidden="true"><i /><i /><i /></span> Practical AI. Clear strategy. Growth that matters.</div>
@@ -108,7 +109,7 @@ export default function HomePage() {
                   <h3>{service.title}</h3>
                   <p>{service.text}</p>
                   <ul>{service.items.map((item) => <li key={item}>{item}</li>)}</ul>
-                  <Link className={s.textLink} href="/contact">{service.cta} <span><ArrowRight size={16} aria-hidden="true" /></span></Link>
+                  <Link className={s.textLink} href={service.href}>{service.cta} <span><ArrowRight size={16} aria-hidden="true" /></span></Link>
                 </article>
               ))}
             </div>

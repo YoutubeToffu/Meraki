@@ -259,6 +259,11 @@ Add this redirect URL to the LinkedIn app: `https://YOUR_APP_URL/api/integration
 (and `https://YOUR_APP_URL/api/social/oauth/linkedin/callback` for Social Publishing).
 Enable the **Sign In with LinkedIn using OpenID Connect** and **Share on LinkedIn** products.
 
+### Pages behind the landing page buttons
+
+`/grow` and the pages under it present one goal each (`src/lib/grow.ts`). Prices and "Coming soon" come from `src/lib/products.ts` and
+`PRODUCTS_ON_SALE`, so putting a product on sale changes its page after the redeploy. The example pictures in `src/assets/examples` were drawn with the planner's own card designs.
+
 ### Social planner: free plans and payment
 
 `/build-my-posts` makes a free plan before sign-up (its old address, `/start`, redirects there). `FREE_PLANS_PER_DAY` (default 100) caps them for all visitors together.

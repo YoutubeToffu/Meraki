@@ -15,14 +15,14 @@ export const metadata: Metadata = {
   openGraph: { type: 'website', url: '/build-my-posts', title, description },
 }
 
-export default async function StartPage(props: { searchParams: Promise<{ website?: string | string[] }> }) {
+export default async function StartPage(props: { searchParams: Promise<{ website?: string | string[]; 'no-website'?: string | string[] }> }) {
   const searchParams = await props.searchParams
   // The people who run GrowZen AI make plans here to send to businesses
   const owner = await isSiteOwner()
   if (!owner && (await getSession())) redirect('/dashboard/planner')
   return (
     <PlanFrame signIn={!owner}>
-      <StartFlow owner={owner} website={typeof searchParams.website === 'string' ? searchParams.website.slice(0, 500) : ''} />
+      <StartFlow owner={owner} noWebsite={!!searchParams['no-website']} website={typeof searchParams.website === 'string' ? searchParams.website.slice(0, 500) : ''} />
     </PlanFrame>
   )
 }

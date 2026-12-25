@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { ArrowRight, Loader2 } from 'lucide-react'
+import { CONTACT_TOPICS, type ContactTopic } from '@/lib/grow'
 
 const fieldClass = 'mt-2 block w-full rounded-xl border border-white/10 bg-[#0a1323] px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-blue-400 focus:ring-blue-400'
 
@@ -10,8 +11,9 @@ const PLAN_OPTIONS = {
   engine: 'GrowZen AI Growth Engine (monthly)',
 } as const
 
-export function ConsultationForm({ plan }: { plan?: string }) {
-  const defaultService = plan && plan in PLAN_OPTIONS ? PLAN_OPTIONS[plan as keyof typeof PLAN_OPTIONS] : ''
+export function ConsultationForm({ plan, about }: { plan?: string; about?: string }) {
+  const defaultService = plan && plan in PLAN_OPTIONS ? PLAN_OPTIONS[plan as keyof typeof PLAN_OPTIONS]
+    : about && Object.hasOwn(CONTACT_TOPICS, about) ? CONTACT_TOPICS[about as ContactTopic] : ''
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [error, setError] = useState('')
 
@@ -55,6 +57,7 @@ export function ConsultationForm({ plan }: { plan?: string }) {
                 <option value="" disabled>Select an option</option>
                 <option>30-Day Growth Sprint</option>
                 <option>GrowZen AI Growth Engine (monthly)</option>
+                {Object.values(CONTACT_TOPICS).map((topic) => <option key={topic}>{topic}</option>)}
                 <option>Not sure yet</option>
         </select>
       </label>

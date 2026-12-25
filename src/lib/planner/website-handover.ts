@@ -1,4 +1,6 @@
 export const BUILD_POSTS = '/build-my-posts'
+// Opens the same page with the questions for a business without a website
+export const NO_WEBSITE = `${BUILD_POSTS}?no-website=1`
 
 const KEY = 'gz_website'
 

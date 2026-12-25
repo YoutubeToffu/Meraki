@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/contact' },
 }
 
-export default async function ContactPage(props: { searchParams: Promise<{ plan?: string }> }) {
+export default async function ContactPage(props: { searchParams: Promise<{ plan?: string; about?: string | string[] }> }) {
   const searchParams = await props.searchParams
   return (
     <div className="mk min-h-screen bg-[#070c18] text-white">
@@ -30,7 +30,7 @@ export default async function ContactPage(props: { searchParams: Promise<{ plan?
           <div className="rounded-3xl border border-white/10 bg-[#101a2d] p-6 shadow-2xl sm:p-9">
             <h2 className="text-2xl font-semibold tracking-tight">Tell us about your business</h2>
             <p className="mt-2 text-sm leading-6 text-slate-400">It takes about two minutes. All fields are required.</p>
-            <ConsultationForm plan={searchParams.plan} />
+            <ConsultationForm plan={searchParams.plan} about={typeof searchParams.about === 'string' ? searchParams.about : undefined} />
           </div>
         </div>
       </main>
