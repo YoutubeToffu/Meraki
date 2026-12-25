@@ -1,16 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import {
-  ArrowDown, ArrowRight, ArrowUpRight, Bookmark, Briefcase, Building2, CalendarDays, Compass, Globe, HeartHandshake,
-  Search, ShoppingBag, Utensils, Wand2, Wrench, Scissors,
+  ArrowDown, ArrowRight, ArrowUpRight, Briefcase, Building2, Compass, HeartHandshake,
+  Search, ShoppingBag, Sparkles, Target, TrendingUp, Utensils, Wand2, Wrench, Scissors,
 } from 'lucide-react'
-import { ExamplePosts } from '@/components/marketing/example-posts'
 import { marketingFonts } from '@/components/marketing/fonts'
 import s from '@/components/marketing/marketing.module.css'
 import { RevealOnScroll } from '@/components/marketing/reveal-on-scroll'
 import { SiteFooter, SiteHeader } from '@/components/marketing/site-shell'
-import { WebsiteStart } from '@/components/marketing/website-start'
-import { BUILD_POSTS } from '@/lib/planner/website-handover'
 import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
 
 const title = 'GrowZen AI | Grow Smarter. Grow Faster.'
@@ -62,12 +59,6 @@ const reasons = [
   { title: 'Clear communication', text: 'Know what is being worked on, why it matters, and how progress will be reviewed.' },
 ]
 
-const postSteps = [
-  { icon: Globe, title: 'Enter your website', text: 'We read it to learn what you sell, who you serve and your colors. No website? Just tell us what you do.' },
-  { icon: CalendarDays, title: 'See your posts', text: 'In a minute or two you get a month of topics, with the first 3 posts written and designed for you.' },
-  { icon: Bookmark, title: 'Save your plan', text: 'Like it? Make a free account to keep your plan and change any word. No card needed.' },
-]
-
 const number = (index: number) => String(index + 1).padStart(2, '0')
 
 export default function HomePage() {
@@ -81,11 +72,19 @@ export default function HomePage() {
               <span className={s.eyebrow}>Your AI Growth Partner</span>
               <h1>Grow smarter.<br /><em>Grow faster.</em></h1>
               <p className={s.heroCopy}>AI-powered growth for modern businesses. We help local and growing businesses attract more customers, automate everyday work, and build stronger customer relationships.</p>
-              <WebsiteStart />
-              <a className={`${s.btn} ${s.btnGhost}`} href="#solutions">Explore Solutions <ArrowDown size={18} aria-hidden="true" /></a>
+              <div className={s.heroActions}>
+                <Link className={`${s.btn} ${s.btnPrimary}`} href="/contact">Grow Your Business <ArrowUpRight size={18} aria-hidden="true" /></Link>
+                <a className={`${s.btn} ${s.btnGhost}`} href="#solutions">Explore Solutions <ArrowDown size={18} aria-hidden="true" /></a>
+              </div>
               <div className={s.heroNote}><span className={s.avatars} aria-hidden="true"><i /><i /><i /></span> Practical AI. Clear strategy. Growth that matters.</div>
             </div>
-            <ExamplePosts />
+            <div className={s.heroVisual} role="img" aria-label="GrowZen AI connects AI automation, customer growth and digital presence">
+              <div className={s.orbit} />
+              <div className={s.core}><div className={s.coreInner}><strong>G+</strong><span>GROWZEN AI</span></div></div>
+              <div className={`${s.floatCard} ${s.fcOne}`}><strong><span className={s.floatIcon}><Sparkles size={16} /></span>AI Automation</strong><small>Less manual work</small></div>
+              <div className={`${s.floatCard} ${s.fcTwo}`}><strong><span className={s.floatIcon}><TrendingUp size={16} /></span>Customer Growth</strong><small>More opportunities</small></div>
+              <div className={`${s.floatCard} ${s.fcThree}`}><strong><span className={s.floatIcon}><Target size={16} /></span>Digital Presence</strong><small>Be easier to find</small></div>
+            </div>
           </div>
         </section>
 
@@ -94,26 +93,6 @@ export default function HomePage() {
             <strong>One growth partner.</strong><span>Get discovered</span><span>Convert more leads</span><span>Automate operations</span><span>Keep customers coming back</span>
           </div>
         </div>
-
-        <section className={`${s.section} ${s.posts}`} id="posts">
-          <div className={s.container}>
-            <div className={s.sectionHead} data-reveal="">
-              <span className={s.eyebrow}>Try it free</span>
-              <h2>Build a month of social posts.</h2>
-              <p>Never wonder what to post again. See what we would write for your business before you sign up.</p>
-            </div>
-            <div className={s.postSteps}>
-              {postSteps.map((step, index) => (
-                <div key={step.title} className={s.postStep} data-reveal="">
-                  <div className={s.serviceIcon}><step.icon size={24} aria-hidden="true" /></div>
-                  <h3>{index + 1}. {step.title}</h3>
-                  <p>{step.text}</p>
-                </div>
-              ))}
-            </div>
-            <Link className={`${s.btn} ${s.btnPrimary}`} href={BUILD_POSTS}>Build my posts <ArrowRight size={18} aria-hidden="true" /></Link>
-          </div>
-        </section>
 
         <section className={`${s.section} ${s.services}`} id="solutions">
           <div className={s.container}>
@@ -207,9 +186,8 @@ export default function HomePage() {
           <div className={s.container} data-reveal="">
             <span className={s.eyebrow}>Let&apos;s grow together</span>
             <h2>Ready to make your next stage of growth happen?</h2>
-            <p>Start with a free month of post ideas, or tell us what you want to achieve and we&apos;ll talk about the opportunities that matter most.</p>
-            <WebsiteStart />
-            <Link className={`${s.btn} ${s.btnGhost}`} href="/contact">Start a Conversation <ArrowUpRight size={18} aria-hidden="true" /></Link>
+            <p>Tell us where your business is today and what you want to achieve. We&apos;ll start with a conversation about the opportunities that matter most.</p>
+            <Link className={`${s.btn} ${s.btnPrimary}`} href="/contact">Start a Conversation <ArrowUpRight size={18} aria-hidden="true" /></Link>
           </div>
         </section>
       </main>
