@@ -19,6 +19,7 @@ export interface CardSpec {
   subline?: string | null
   photoId?: string | null
   slides?: CardSlide[] | null
+  wide?: boolean // for the top of a blog article
 }
 export interface CardBrand {
   name: string
@@ -29,7 +30,8 @@ export interface CardBrand {
   photo: Buffer | null
 }
 
-const SIZE = 1080
+const SQUARE = { width: 1080, height: 1080 }
+const WIDE = { width: 1600, height: 900 }
 const PAD = 88
 const DARK = '#111827'
 
@@ -76,6 +78,7 @@ export async function drawCard(spec: CardSpec, brand: CardBrand, page = 0): Prom
   const layout = spec.layout === 'photo' && (slide || !brand.photo) ? 'bold' : spec.layout
   const headline = slide?.title ?? spec.headline
   const subline = slide ? slide.text : spec.subline
+  const { width, height } = spec.wide ? WIDE : SQUARE
   const { primaryColor: primary, accentColor: accent } = brand
   const site = siteLabel(brand.website)
 
@@ -94,19 +97,19 @@ export async function drawCard(spec: CardSpec, brand: CardBrand, page = 0): Prom
   )
 
   const element = (
-    <div style={{ display: 'flex', position: 'relative', width: SIZE, height: SIZE, background, color: ink, fontFamily: 'Inter, InterExt', fontWeight: 500 }}>
+    <div style={{ display: 'flex', position: 'relative', width, height, background, color: ink, fontFamily: 'Inter, InterExt', fontWeight: 500 }}>
       {layout === 'photo' && brand.photo && (
-        <img src={dataUrl(brand.photo, 'image/jpeg')} style={{ position: 'absolute', top: 0, left: 0, width: SIZE, height: SIZE, objectFit: 'cover' }} />
+        <img src={dataUrl(brand.photo, 'image/jpeg')} style={{ position: 'absolute', top: 0, left: 0, width, height, objectFit: 'cover' }} />
       )}
       {layout === 'photo' && (
-        <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, width: SIZE, height: SIZE, backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.45), rgba(0,0,0,0.15) 35%, rgba(0,0,0,0.85))' }} />
+        <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, width, height, backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.45), rgba(0,0,0,0.15) 35%, rgba(0,0,0,0.85))' }} />
       )}
       {layout === 'bold' && (
         <div style={{ display: 'flex', position: 'absolute', right: -260, bottom: -260, width: 480, height: 480, borderRadius: 480, border: `56px solid ${accentOn}`, opacity: 0.35 }} />
       )}
-      {layout === 'light' && <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, width: SIZE, height: 28, background: primary }} />}
-      {layout === 'band' && <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, width: 40, height: SIZE, background: primary }} />}
-      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: SIZE, height: SIZE, padding: PAD }}>
+      {layout === 'light' && <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, width, height: 28, background: primary }} />}
+      {layout === 'band' && <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, width: 40, height, background: primary }} />}
+      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width, height, padding: PAD }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: ink }}>
           {logo}
           {spec.slides?.length ? <div style={{ display: 'flex', fontSize: 36, fontWeight: 800, opacity: 0.85 }}>{`${page + 1} / ${spec.slides.length + 1}`}</div> : null}
@@ -121,6 +124,6 @@ export async function drawCard(spec: CardSpec, brand: CardBrand, page = 0): Prom
     </div>
   )
 
-  const png = await new ImageResponse(element, { width: SIZE, height: SIZE, fonts: await loadFonts() }).arrayBuffer()
+  const png = await new ImageResponse(element, { width, height, fonts: await loadFonts() }).arrayBuffer()
   return sharp(Buffer.from(png)).jpeg({ quality: 88 }).toBuffer()
 }

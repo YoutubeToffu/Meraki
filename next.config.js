@@ -21,6 +21,7 @@ const nextConfig = {
     outputFileTracingIncludes: {
       '/api/media/[id]': ['./src/assets/fonts/*.woff'],
       '/build-my-posts/shared/[token]/picture/[index]': ['./src/assets/fonts/*.woff'],
+      '/api/articles/[id]/publish': ['./src/assets/fonts/*.woff'],
     },
     serverActions: {
       bodySizeLimit: '2mb',

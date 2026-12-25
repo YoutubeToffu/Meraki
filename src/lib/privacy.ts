@@ -17,7 +17,7 @@ export const privacySections: PolicySection[] = [
     heading: 'What we collect',
     bullets: [
       { label: 'Account details', text: 'Your name, email address, business name and password. You can also add a phone number, photo, short bio and email signature.' },
-      { label: 'Business details', text: 'What you tell the growth and social planners, the website address you ask them to read, any logo or photos you upload, and the plans, posts and messages they write for you. Pictures for your posts can be opened by anyone who has their exact link, because social networks collect them from there.' },
+      { label: 'Business details', text: 'What you tell the growth and social planners, the website address you ask them to read, any logo or photos you upload, and the plans, posts, articles and messages they write for you. Pictures for your posts can be opened by anyone who has their exact link, because social networks collect them from there.' },
       { label: 'Free plans before sign-up', text: 'If you try the social planner without an account, the website address or description you enter, the posts we write from it, and a scrambled form of your internet address, which we use only to limit free plans. We delete a plan nobody saves within about 30 days. If you share a plan, anyone with its link can see it and keep a copy for 14 days.' },
       { label: 'Visit counts', text: 'How many people visit our website, make a free plan or sign up, and which link or website brought them. We keep daily totals only, not a record of each visitor.' },
       { label: 'Payments', text: 'If you buy a plan, Stripe takes your card details. We never see your full card number. We keep the state of your subscription and its renewal date.' },
@@ -32,7 +32,7 @@ export const privacySections: PolicySection[] = [
     heading: 'How we use it',
     bullets: [
       { text: 'To run your account and provide the features you use.' },
-      { text: 'To write plans, emails and posts for you with AI.' },
+      { text: 'To write plans, emails, posts and articles for you with AI.' },
       { text: 'To send the emails and publish the posts you ask us to.' },
       { text: 'To show you results, such as which emails were opened.' },
       { text: 'To answer you, reset your password and keep the service secure.' },
@@ -80,11 +80,11 @@ export const privacySections: PolicySection[] = [
     paragraphs: ['We share information only with the companies that help us run GrowZen AI, and only what each one needs.'],
     bullets: [
       { label: 'Vercel and Neon', text: 'Host the app and its database.' },
-      { label: 'OpenAI', text: 'Writes plans, emails and posts. It receives what you tell the planner and, for personalised emails, details such as a lead’s name, job title and company. It also receives a Google review when you ask us to answer it or make a post from it.' },
+      { label: 'OpenAI', text: 'Writes plans, emails, posts and articles, and draws pictures for articles. It receives what you tell the planner and, for personalised emails, details such as a lead’s name, job title and company. It also receives a Google review when you ask us to answer it or make a post from it.' },
       { label: 'Stripe', text: 'Takes payments and sends receipts. It receives your email address, business name and card details.' },
       { label: 'Resend', text: 'Delivers our own emails, such as password resets, and your outreach if you connect your own Resend account.' },
       { label: 'Jina AI', text: 'Helps us read some websites. It receives only the website address you enter.' },
-      { label: 'Services you connect or use', text: 'For example, a social network receives the posts you publish, and Apollo receives the searches you make to find leads.' },
+      { label: 'Services you connect or use', text: 'For example, a social network receives the posts you publish, your WordPress site receives the articles you approve, and Apollo receives the searches you make to find leads.' },
     ],
     closing: 'We may also share information if the law requires it, or if the business is sold. We would tell you before a sale changed how your information is used.',
   },

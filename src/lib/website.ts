@@ -89,6 +89,20 @@ export async function fetchPublic(rawUrl: string, opts: { accept: string; maxByt
   throw new WebsiteError('That website redirects too many times.')
 }
 
+// Sends something to a customer's site. Redirects are not followed, because the request can carry their password.
+export async function sendPublic(rawUrl: string, init: RequestInit, timeoutMs = 30_000) {
+  const url = new URL(rawUrl)
+  await assertPublic(url)
+  const res = await fetch(url, {
+    ...init,
+    signal: AbortSignal.timeout(timeoutMs),
+    redirect: 'manual',
+    cache: 'no-store',
+    headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', ...(init.headers as Record<string, string> | undefined) },
+  })
+  return { ok: res.ok, status: res.status, body: await readLimited(res, MAX_PAGE_BYTES) }
+}
+
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: ' ' }
 const decode = (s: string) => s.replace(/&(#39|[a-z]+);/gi, (m, name) => ENTITIES[name.toLowerCase()] ?? m)
 

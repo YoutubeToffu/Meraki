@@ -15,7 +15,7 @@ type Scan = Pick<Profile, 'name' | 'description' | 'services' | 'tone' | 'websit
   colours: string[]
 }
 
-export function WebsiteStep({ onDone }: { onDone: (found: Partial<Profile>) => void }) {
+export function WebsiteStep({ onDone, goal = 'plan 30 days of social media posts for you' }: { onDone: (found: Partial<Profile>) => void; goal?: string }) {
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -46,7 +46,7 @@ export function WebsiteStep({ onDone }: { onDone: (found: Partial<Profile>) => v
         <div>
           <h2 className="text-xl font-semibold text-gray-900">What is your website?</h2>
           <p className="mt-1 text-sm text-gray-600">
-            We read it to learn what you do, then plan 30 days of social media posts for you. It takes about a minute.
+            We read it to learn what you do, then {goal}. It takes about a minute.
           </p>
         </div>
         <form onSubmit={read} className="space-y-3">

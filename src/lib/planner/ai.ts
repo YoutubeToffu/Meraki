@@ -21,7 +21,7 @@ export async function askForJson(system: string, user: string, temperature: numb
   return JSON.parse(completion.choices[0]?.message?.content || '{}')
 }
 
-const text = (max: number) =>
+export const text = (max: number) =>
   z.preprocess((v) => (typeof v === 'string' ? v.trim().slice(0, max) : ''), z.string())
 
 // ── Business details from a website ──────────────────────────────────
@@ -105,7 +105,7 @@ export function readIdeas(value: unknown): PostIdea[] {
 }
 
 // The AI sometimes leaves entries out, or leaves out their numbers. Without any numbers, the order counts.
-function numbered(list: unknown): { n: number; item: Record<string, unknown> }[] {
+export function numbered(list: unknown): { n: number; item: Record<string, unknown> }[] {
   const items = (Array.isArray(list) ? list : []).filter((i): i is Record<string, unknown> => !!i && typeof i === 'object')
   const ordered = items.every((i) => i.n === undefined)
   return items.map((item, index) => ({ n: ordered ? index + 1 : Number(item.n), item }))

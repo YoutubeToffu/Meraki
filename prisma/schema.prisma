@@ -46,6 +46,7 @@ model Organization {
   mediaAssets    MediaAsset[]
   contentPlans   ContentPlan[]
   visibilityChecks VisibilityCheck[]
+  articles       Article[]
 }
 
 model EmailConfig {
@@ -832,6 +833,42 @@ model PlanItem {
   post   SocialPost  @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@index([planId])
+}
+
+enum ArticleStatus {
+  IDEA
+  DRAFT
+  PUBLISHED // includes a publishAt that is still to come
+  REMOVED // hidden from the customer; kept so the idea does not return and limits still count it
+}
+
+// A blog article for a customer's website: first an idea, then written, approved and published.
+model Article {
+  id              String        @id @default(cuid())
+  status          ArticleStatus @default(IDEA)
+  keyword         String // what people type into Google
+  title           String
+  summary         String // what an idea covers; once written, the description shown on Google
+  body            String?       @db.Text // Markdown, see src/lib/articles/markdown.ts
+  slug            String?
+  imageId         String?
+  imageAlt        String?
+  pictures        Int           @default(0) // AI pictures made, to limit them
+  startedAt       DateTime? // set while it is being written or published
+  writtenAt       DateTime?
+  publishAt       DateTime?
+  site            String? // WordPress address it went to; null = the blog hosted here
+  url             String? // its address on that site
+  externalId      Int? // WordPress post
+  externalImageId Int? // WordPress picture
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, slug])
+  @@index([organizationId, status])
 }
 
 // ============================================

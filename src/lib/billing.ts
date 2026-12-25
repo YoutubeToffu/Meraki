@@ -1,11 +1,10 @@
-import { headers } from 'next/headers'
 import Stripe from 'stripe'
 import type { PlannerAccount } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { isPlannerPostingOn } from '@/lib/cron-auth'
 import { PLANNER_PRICE } from '@/lib/planner/price'
 import { PlannerError, stopPlannedPosts, syncTargets } from '@/lib/planner/service'
-import { APP_URL } from '@/lib/social/oauth'
+import { siteUrl } from '@/lib/site-url'
 
 // The $39 plan, paid by card through Stripe. Organization.plan stays the one switch the app reads:
 // a running subscription sets it to STARTER and an ended one sets it back to FREE.
@@ -14,12 +13,6 @@ const key = () => process.env.STRIPE_SECRET_KEY || ''
 const getStripe = () => new Stripe(key())
 
 const isTestKey = () => /^(sk|rk)_test_/.test(key())
-
-// Where Stripe sends people back to. Preview sites share the live site's settings, so they use their own address.
-function siteUrl(): string {
-  const host = headers().get('host')
-  return process.env.VERCEL_ENV === 'preview' && host ? `https://${host}` : APP_URL
-}
 
 // Test keys need no webhook: a preview site behind a sign-in cannot receive one.
 // Real cards are charged only once posts go out by themselves, because that is what people pay for.

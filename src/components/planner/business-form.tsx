@@ -70,10 +70,11 @@ export const emptyProfile = (name: string): Profile => ({
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
 })
 
-export function BusinessForm({ initial, photoIds, submitLabel, onPhotosChanged, onSaved, onCancel }: {
+export function BusinessForm({ initial, photoIds, submitLabel, forArticles, onPhotosChanged, onSaved, onCancel }: {
   initial: Profile
   photoIds: string[]
   submitLabel: string
+  forArticles?: boolean // leaves out the choices that matter only for social media
   onPhotosChanged: () => void
   onSaved: () => void
   onCancel?: () => void
@@ -135,7 +136,7 @@ export function BusinessForm({ initial, photoIds, submitLabel, onPhotosChanged, 
         <form onSubmit={save} className="space-y-6">
           <div>
             <h2 className="text-xl font-semibold text-gray-900">Check your business details</h2>
-            <p className="mt-1 text-sm text-gray-600">Your posts are written from this, so fix anything that is wrong.</p>
+            <p className="mt-1 text-sm text-gray-600">Your {forArticles ? 'articles' : 'posts'} are written from this, so fix anything that is wrong.</p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -200,7 +201,7 @@ export function BusinessForm({ initial, photoIds, submitLabel, onPhotosChanged, 
 
           <fieldset className="space-y-4 border-t pt-6">
             <legend className="sr-only">Where and when</legend>
-            <div className="space-y-2">
+            {!forArticles && <><div className="space-y-2">
               <span className="text-sm font-medium">Write posts for</span>
               <div className="flex flex-wrap gap-2">
                 {PLANNER_PLATFORMS.map((p) => (
@@ -226,8 +227,8 @@ export function BusinessForm({ initial, photoIds, submitLabel, onPhotosChanged, 
               <Field label="Time of day">
                 <Input type="time" value={form.postTime} onChange={(e) => set('postTime', e.target.value)} required />
               </Field>
-            </div>
-            <Field label="Time zone" hint="Choose the one your customers live in. Upcoming posts move with it.">
+            </div></>}
+            <Field label="Time zone" hint={`Choose the one your customers live in.${forArticles ? '' : ' Upcoming posts move with it.'}`}>
               <select className={`${FIELD} h-10`} value={form.timezone} onChange={(e) => set('timezone', e.target.value)}>
                 {timeZones.map(([region, zones]) => (
                   <optgroup key={region} label={region}>

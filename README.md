@@ -305,6 +305,15 @@ One post a week in a paid plan has four pictures. The slides are stored in the p
 Free accounts can run the ChatGPT and Maps checks once a month, paid ones once a week. `VISIBILITY_CHECKS_PER_DAY` (default 100) caps those two for all customers together.
 For weekly checks by themselves, schedule `/api/visibility/process` in `vercel.json`, every hour, with `CRON_SECRET` set. It repeats the checks paying customers have run before.
 
+### Blog articles
+
+`/dashboard/articles` (the "Get found on Google" tool) suggests topics, writes articles with a picture, and publishes the ones the owner approves:
+- **WordPress:** the customer approves access on their own site (WordPress "Application Passwords", version 5.6 or later, https only). No developer app is needed. WordPress itself publishes scheduled articles on time.
+- **Hosted blog:** `/blogs/<workspace slug>`, for any other website. A scheduled article appears once its time has come, so no scheduler is needed.
+
+One article is free; more articles and publishing need a paid plan. The limits are in `src/lib/articles/service.ts`. The picture model is in `src/lib/articles/ai.ts`; if it is not available, the article gets a picture with its title.
+The table is in `prisma/sql/2026-12-25-articles.sql`.
+
 ### Social account connections (one-click Connect)
 
 Social Publishing → Accounts shows a Connect button per platform. Users sign in on the platform and approve access;
