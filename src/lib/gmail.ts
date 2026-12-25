@@ -32,7 +32,7 @@ export function buildGmailAuthUrl(state: string, redirectUri: string) {
   return url.toString()
 }
 
-interface GmailTokens {
+export interface GoogleTokens {
   access_token: string
   refresh_token?: string
   expires_in?: number
@@ -40,23 +40,29 @@ interface GmailTokens {
   id_token?: string
 }
 
-class GoogleTokenError extends Error {
+export class GoogleTokenError extends Error {
   constructor(public code: string) {
     super(`Google token request failed: ${code}`)
   }
 }
 
-async function tokenRequest(params: Record<string, string>): Promise<GmailTokens> {
+export async function googleTokenRequest(
+  credentials: { client_id: string; client_secret: string },
+  params: Record<string, string>,
+): Promise<GoogleTokens> {
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ client_id: clientId(), client_secret: clientSecret(), ...params }),
+    body: new URLSearchParams({ ...credentials, ...params }),
     cache: 'no-store',
   })
   const body = await res.json().catch(() => ({}))
   if (!res.ok) throw new GoogleTokenError(String(body.error || res.status))
   return body
 }
+
+const tokenRequest = (params: Record<string, string>) =>
+  googleTokenRequest({ client_id: clientId(), client_secret: clientSecret() }, params)
 
 export const exchangeGmailCode = (code: string, redirectUri: string) =>
   tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: redirectUri })
@@ -93,7 +99,7 @@ export async function getGmailStatus(organizationId: string): Promise<GmailStatu
   }
 }
 
-export async function saveGmailConnection(organizationId: string, email: string, tokens: GmailTokens) {
+export async function saveGmailConnection(organizationId: string, email: string, tokens: GoogleTokens) {
   const data = {
     status: 'CONNECTED' as const,
     accessToken: encryptSecret(tokens.access_token),

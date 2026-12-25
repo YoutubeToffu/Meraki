@@ -9,8 +9,9 @@ const INPUT = { limitInputPixels: 50_000_000, failOn: 'error' as const }
 
 // Social networks download pictures from this public address, so it must not need a sign-in.
 // A post people swipe through has more pictures at ID-2.jpg, ID-3.jpg and so on.
+export const mediaUrl = (name: string) => `${APP_URL}/api/media/${name}.jpg`
 export const pictureUrls = (id: string, spec: CardSpec) =>
-  [id, ...(spec.slides ?? []).map((_, i) => `${id}-${i + 2}`)].map((name) => `${APP_URL}/api/media/${name}.jpg`)
+  [id, ...(spec.slides ?? []).map((_, i) => `${id}-${i + 2}`)].map(mediaUrl)
 
 // Re-encoding also strips hidden details such as where a photo was taken.
 export async function savePhoto(organizationId: string, input: Buffer) {

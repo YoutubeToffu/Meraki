@@ -44,6 +44,8 @@ const GET_FOUND_TABS: NavTab[] = [
   { name: 'Blog articles', href: '/dashboard/articles' },
   { name: 'Website check', href: '/dashboard/website-check' },
   { name: 'Where you show up', href: '/dashboard/visibility' },
+  // Hidden until Google has approved the app and its keys are set (see next.config.js)
+  ...(process.env.HAS_GOOGLE_BUSINESS === 'true' ? [{ name: 'Google profile', href: '/dashboard/google-business' }] : []),
 ]
 
 export const navSections: NavSection[] = [
