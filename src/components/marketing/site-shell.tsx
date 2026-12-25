@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { BUILD_POSTS } from '@/lib/planner/website-handover'
 import { SITE_EMAIL } from '@/lib/site'
+import { CountVisit } from './count-visit'
 import { marketingFonts } from './fonts'
 import s from './marketing.module.css'
 import { SiteNav } from './site-nav'
@@ -28,6 +29,7 @@ function Brand() {
 export function SiteHeader({ themeToggle = true }: { themeToggle?: boolean }) {
   return (
     <header className={`${marketingFonts} ${s.root} ${s.navWrap}`}>
+      <CountVisit />
       <div className={`${s.container} ${s.nav}`}>
         <Brand />
         <SiteNav links={links}>{themeToggle && <ThemeToggle />}</SiteNav>

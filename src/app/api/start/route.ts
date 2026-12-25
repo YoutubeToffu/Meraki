@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { openRoute } from '@/lib/planner/http'
 import { websiteAddress } from '@/lib/planner/scan'
 import { currentTrial, describeTrial, forgetTrial, startTrial } from '@/lib/planner/trial'
+import { cleanSource } from '@/lib/promotions'
+import { isSiteOwner } from '@/lib/site-owner'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 90
@@ -26,7 +28,8 @@ export async function POST(request: Request) {
   return openRoute(async () => {
     const body = await request.json()
     // Checked one by one, because a union hides the helpful message
-    return startTrial(typeof body?.url === 'string' ? schema.options[0].parse(body) : schema.options[1].parse(body))
+    const input = typeof body?.url === 'string' ? schema.options[0].parse(body) : schema.options[1].parse(body)
+    return startTrial(input, { source: cleanSource(body.source), owner: await isSiteOwner() })
   })
 }
 

@@ -8,7 +8,7 @@ export interface PolicySection {
 }
 
 // Change this date whenever the wording below changes.
-export const PRIVACY_UPDATED = '2026-12-24'
+export const PRIVACY_UPDATED = '2026-12-25'
 
 // Keep this in step with what the app really does. Google checks it against the Gmail permission we ask for.
 export const privacySections: PolicySection[] = [
@@ -18,7 +18,8 @@ export const privacySections: PolicySection[] = [
     bullets: [
       { label: 'Account details', text: 'Your name, email address, business name and password. You can also add a phone number, photo, short bio and email signature.' },
       { label: 'Business details', text: 'What you tell the growth and social planners, the website address you ask them to read, any logo or photos you upload, and the plans, posts and messages they write for you. Pictures for your posts can be opened by anyone who has their exact link, because social networks collect them from there.' },
-      { label: 'Free plans before sign-up', text: 'If you try the social planner without an account, the website address or description you enter, the posts we write from it, and a scrambled form of your internet address, which we use only to limit free plans. We delete a plan nobody saves within about 30 days.' },
+      { label: 'Free plans before sign-up', text: 'If you try the social planner without an account, the website address or description you enter, the posts we write from it, and a scrambled form of your internet address, which we use only to limit free plans. We delete a plan nobody saves within about 30 days. If you share a plan, anyone with its link can see it and keep a copy for 14 days.' },
+      { label: 'Visit counts', text: 'How many people visit our website, make a free plan or sign up, and which link or website brought them. We keep daily totals only, not a record of each visitor.' },
       { label: 'Payments', text: 'If you buy a plan, Stripe takes your card details. We never see your full card number. We keep the state of your subscription and its renewal date.' },
       { label: 'Your leads', text: 'The people you add, import or collect through a form, such as their name, email, phone, company, job title and your notes.' },
       { label: 'Email activity', text: 'The emails you send through GrowZen AI, and whether they were opened or a link was clicked.' },
@@ -87,7 +88,7 @@ export const privacySections: PolicySection[] = [
     id: 'cookies',
     heading: 'Cookies and email tracking',
     paragraphs: [
-      'We use cookies to keep you signed in, to connect other accounts safely and to remember a free plan you have not saved yet. Your browser also remembers your light or dark setting. We do not use advertising cookies.',
+      'We use cookies to keep you signed in, to connect other accounts safely and to remember a free plan you have not saved yet. Your browser also remembers your light or dark setting and, until you close the page, how you found our website. We do not use advertising cookies.',
       'Emails sent through GrowZen AI can include a tiny image and special links that show the sender whether the email was opened or a link was clicked.',
     ],
   },

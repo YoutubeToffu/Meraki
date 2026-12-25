@@ -262,6 +262,11 @@ Enable the **Sign In with LinkedIn using OpenID Connect** and **Share on LinkedI
 
 `/build-my-posts` makes a free plan before sign-up (its old address, `/start`, redirects there). `FREE_PLANS_PER_DAY` (default 100) caps them for all visitors together.
 
+Every free plan has a link that others can open for 14 days (`/build-my-posts/shared/...`). `/dashboard/promotions` shows visits, plans and
+sign-ups for each promotion, counted from `?ref=` or `?utm_source=` in links, or else the site that linked here.
+`SITE_OWNER_EMAILS` (sign-in emails, separated by commas) lists who can open that page. The same people can make plans on
+`/build-my-posts` while signed in, without the visitor limits, to send to businesses. Add only emails that already have an account.
+
 New accounts see a short menu: Planner, Accounts, Billing and any tools they add on `/dashboard/tools`. The tools are listed in `src/lib/navigation.ts`.
 
 The $39 a month plan uses Stripe. The price is in `src/lib/planner/price.ts`.
@@ -285,6 +290,19 @@ One post a week in a paid plan has four pictures. The slides are stored in the p
 
 "Continue with Google" shows only with `GOOGLE_SIGN_IN="true"`. First add
 `https://YOUR_APP_URL/api/auth/callback/google` as a redirect URI of the Google app in `GOOGLE_CLIENT_ID`.
+
+### Website check and "Where you show up"
+
+`/dashboard/website-check` reads a customer's website and lists fixes. `/dashboard/visibility` shows what ChatGPT answers when asked for a business like theirs, and their place on Google Maps.
+
+| Check | Uses | Cost |
+|---|---|---|
+| Website | nothing extra, plus one `OPENAI_API_KEY` request for suggested texts | under 1 cent |
+| ChatGPT | `OPENAI_API_KEY` with web search. `OPENAI_SEARCH_MODEL` changes the model (default `gpt-6.1-terra`, or `gpt-4o` if the account lacks it) | about 10 to 20 cents |
+| Google Maps | DataForSEO: `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD`. Hidden until both are set | about 2 cents |
+
+Free accounts can run the ChatGPT and Maps checks once a month, paid ones once a week. `VISIBILITY_CHECKS_PER_DAY` (default 100) caps those two for all customers together.
+For weekly checks by themselves, schedule `/api/visibility/process` in `vercel.json`, every hour, with `CRON_SECRET` set. It repeats the checks paying customers have run before.
 
 ### Social account connections (one-click Connect)
 

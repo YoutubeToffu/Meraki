@@ -40,7 +40,11 @@ export interface NavSection {
 }
 
 /** Everything that helps customers be found on Google shares one menu line. A new page needs only a tab here. */
-const GET_FOUND_TABS: NavTab[] = [{ name: 'Blog articles', href: '/dashboard/articles' }]
+const GET_FOUND_TABS: NavTab[] = [
+  { name: 'Blog articles', href: '/dashboard/articles' },
+  { name: 'Website check', href: '/dashboard/website-check' },
+  { name: 'Where you show up', href: '/dashboard/visibility' },
+]
 
 export const navSections: NavSection[] = [
   {
@@ -118,7 +122,7 @@ export const TOOLS: Tool[] = [
   {
     id: 'google',
     title: 'Get found on Google',
-    description: 'Publish helpful articles on your blog, so people searching for what you do find you.',
+    description: 'Publish helpful articles, see what to fix on your website, and check if ChatGPT recommends you.',
     name: 'Get found',
     href: '/dashboard/articles',
     icon: Globe,
