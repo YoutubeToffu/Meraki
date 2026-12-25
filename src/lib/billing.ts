@@ -117,6 +117,31 @@ export async function openPortal(organizationId: string): Promise<string> {
 
 const idOf = (value: string | { id: string } | null | undefined) => (typeof value === 'string' ? value : value?.id ?? null)
 
+export class BillingNotClosedError extends Error {}
+
+// Cancels everything at Stripe when a business is deleted. Throws when a running subscription cannot be
+// cancelled, because deleting the account anyway would leave the card being charged.
+export async function closeBilling(organizationId: string) {
+  const account = await prisma.plannerAccount.findUnique({ where: { organizationId } })
+  if (!account?.stripeCustomerId) return
+  try {
+    if (!key()) throw new Error('Stripe is not set up here')
+    await getStripe().customers.del(account.stripeCustomerId) // this also ends its subscriptions at once
+  } catch (err) {
+    // A customer made with other keys, such as test keys, cannot be found. That is fine when nothing is running.
+    if (!isRunning(account) && (!key() || isMissing(err))) return
+    console.error('Could not close billing:', err)
+    throw new BillingNotClosedError()
+  }
+  await prisma.$transaction([
+    prisma.plannerAccount.update({
+      where: { organizationId },
+      data: { stripeCustomerId: null, stripeSubscriptionId: null, subscriptionStatus: 'canceled', cancelAtPeriodEnd: false },
+    }),
+    prisma.organization.updateMany({ where: { id: organizationId, plan: 'STARTER' }, data: { plan: 'FREE' } }),
+  ])
+}
+
 // Copies the subscription as Stripe has it now, so repeated or late messages do no harm.
 export async function syncSubscription(subscriptionId: string) {
   const subscription = await getStripe().subscriptions.retrieve(subscriptionId)

@@ -4,6 +4,7 @@ export interface MimeInput {
   to: string
   subject: string
   html: string
+  replyTo?: string
   headers?: Record<string, string>
 }
 
@@ -36,11 +37,12 @@ function encodeAddress(value: string): string {
   return `${encoded === name ? `"${name}"` : encoded} <${match[2].trim()}>`
 }
 
-export function buildMimeMessage({ from, to, subject, html, headers = {} }: MimeInput): string {
+export function buildMimeMessage({ from, to, subject, html, replyTo, headers = {} }: MimeInput): string {
   const body = Buffer.from(html).toString('base64').replace(/.{76}/g, '$&\r\n')
   return [
     `From: ${encodeAddress(from)}`,
     `To: ${encodeAddress(to)}`,
+    ...(replyTo ? [`Reply-To: ${encodeAddress(replyTo)}`] : []),
     `Subject: ${encodeWords(subject)}`,
     ...Object.entries(headers).map(([name, value]) => `${name}: ${oneLine(value)}`),
     'MIME-Version: 1.0',

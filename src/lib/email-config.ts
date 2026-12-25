@@ -10,6 +10,7 @@ export interface OutgoingEmail {
   to: string
   subject: string
   html: string
+  replyTo?: string
   headers?: Record<string, string>
 }
 

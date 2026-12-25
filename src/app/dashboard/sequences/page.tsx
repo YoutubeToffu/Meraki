@@ -30,6 +30,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { useToast } from '@/components/ui/use-toast'
+import { ALL_LEAD_STATUSES, STATUS_LABELS } from '@/lib/lead-outreach'
 
 const statusColors: Record<string, { bg: string; text: string }> = {
   ACTIVE: { bg: 'bg-green-100', text: 'text-green-700' },
@@ -42,9 +43,22 @@ const triggerLabels: Record<string, string> = {
   MANUAL: 'Manual',
   FORM_SUBMISSION: 'Form Submission',
   TAG_ADDED: 'Tag Added',
-  STAGE_CHANGED: 'Stage Changed',
-  SCORE_THRESHOLD: 'Score Threshold',
+  STAGE_CHANGED: 'Status Changed',
+  SCORE_THRESHOLD: 'Score Reached',
   API: 'API',
+}
+
+interface TriggerConditions {
+  tag?: string
+  status?: string
+  score?: number
+}
+
+function triggerText(type: string, conditions?: TriggerConditions | null) {
+  if (type === 'TAG_ADDED' && conditions?.tag) return `Tag Added: ${conditions.tag}`
+  if (type === 'STAGE_CHANGED' && conditions?.status) return `Status: ${STATUS_LABELS[conditions.status] ?? conditions.status}`
+  if (type === 'SCORE_THRESHOLD' && conditions?.score !== undefined) return `Score reaches ${conditions.score}`
+  return triggerLabels[type]
 }
 
 const stepTypeIcons: Record<string, React.ReactNode> = {
@@ -117,6 +131,7 @@ interface Sequence {
   description: string | null
   status: string
   triggerType: string
+  triggerConditions?: TriggerConditions | null
   stepsCount: number
   enrolledCount: number
   completedCount: number
@@ -134,6 +149,7 @@ export default function SequencesPage() {
   const [seqName, setSeqName] = useState('')
   const [seqDesc, setSeqDesc] = useState('')
   const [seqTrigger, setSeqTrigger] = useState('MANUAL')
+  const [seqConditions, setSeqConditions] = useState<TriggerConditions>({})
   const [steps, setSteps] = useState<StepDraft[]>([])
   const [editingSeqId, setEditingSeqId] = useState<string | null>(null)
 
@@ -206,6 +222,7 @@ export default function SequencesPage() {
           name: seqName,
           description: seqDesc || undefined,
           triggerType: seqTrigger,
+          triggerConditions: seqConditions,
           steps: steps.map((s) => ({
             type: s.type,
             delayDays: s.delayDays,
@@ -249,8 +266,9 @@ export default function SequencesPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, status }),
       })
-      if (!res.ok) throw new Error('Failed to update sequence')
-      return res.json()
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(body.error || 'Failed to update sequence')
+      return body
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['sequences'] })
@@ -414,6 +432,7 @@ export default function SequencesPage() {
     setSeqName('')
     setSeqDesc('')
     setSeqTrigger('MANUAL')
+    setSeqConditions({})
     setSteps([])
     setAddingStepType(null)
     setEditStepIdx(null)
@@ -425,6 +444,7 @@ export default function SequencesPage() {
     setSeqName(seq.name)
     setSeqDesc(seq.description || '')
     setSeqTrigger(seq.triggerType)
+    setSeqConditions(seq.triggerConditions ?? {})
     setSteps(
       seq.steps.map((s) => ({
         type: s.type as StepDraft['type'],
@@ -592,11 +612,57 @@ export default function SequencesPage() {
                       value={seqTrigger}
                       onChange={(e) => setSeqTrigger(e.target.value)}
                     >
-                      {Object.entries(triggerLabels).map(([val, label]) => (
-                        <option key={val} value={val}>{label}</option>
-                      ))}
+                      {Object.entries(triggerLabels)
+                        .filter(([val]) => val !== 'API' || seqTrigger === 'API') // nothing starts it, so not for new ones
+                        .map(([val, label]) => (
+                          <option key={val} value={val}>{label}</option>
+                        ))}
                     </select>
+                    {seqTrigger === 'FORM_SUBMISSION' && (
+                      <p className="mt-1 text-xs text-gray-500">Starts for everyone who fills in any of your lead forms.</p>
+                    )}
                   </div>
+                  {seqTrigger === 'TAG_ADDED' && (
+                    <div>
+                      <label htmlFor="trigger-tag" className="text-sm font-medium">Start when a lead gets this tag</label>
+                      <Input
+                        id="trigger-tag"
+                        value={seqConditions.tag ?? ''}
+                        onChange={(e) => setSeqConditions({ tag: e.target.value })}
+                        placeholder="e.g. webinar"
+                      />
+                    </div>
+                  )}
+                  {seqTrigger === 'STAGE_CHANGED' && (
+                    <div>
+                      <label htmlFor="trigger-status" className="text-sm font-medium">Start when a lead moves to</label>
+                      <select
+                        id="trigger-status"
+                        className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        value={seqConditions.status ?? ''}
+                        onChange={(e) => setSeqConditions({ status: e.target.value || undefined })}
+                      >
+                        <option value="">Choose a status</option>
+                        {ALL_LEAD_STATUSES.filter((st) => st !== 'UNSUBSCRIBED').map((st) => (
+                          <option key={st} value={st}>{STATUS_LABELS[st]}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  {seqTrigger === 'SCORE_THRESHOLD' && (
+                    <div>
+                      <label htmlFor="trigger-score" className="text-sm font-medium">Start when a lead’s score reaches</label>
+                      <Input
+                        id="trigger-score"
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={seqConditions.score ?? ''}
+                        onChange={(e) => setSeqConditions({ score: e.target.value === '' ? undefined : Number(e.target.value) })}
+                        placeholder="0 to 100"
+                      />
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -929,7 +995,7 @@ export default function SequencesPage() {
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-500">Trigger</span>
-                      <span className="font-medium">{triggerLabels[seqTrigger]}</span>
+                      <span className="font-medium">{triggerText(seqTrigger, seqConditions)}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-500">Steps</span>
@@ -1294,7 +1360,7 @@ export default function SequencesPage() {
                           {sequence.status.charAt(0) + sequence.status.slice(1).toLowerCase()}
                         </span>
                         <span className="text-xs text-gray-400">
-                          {triggerLabels[sequence.triggerType]}
+                          {triggerText(sequence.triggerType, sequence.triggerConditions)}
                         </span>
                       </div>
                       {sequence.description && (

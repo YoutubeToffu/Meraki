@@ -1,9 +1,17 @@
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { NextResponse } from 'next/server'
+import { prisma } from '@/lib/prisma'
 
 export async function getSession() {
-  return await getServerSession(authOptions)
+  const session = await getServerSession(authOptions)
+  const id = (session?.user as { id?: string } | undefined)?.id
+  if (!session || !id) return null
+  // A sign-in lasts 30 days, so check that the account has not been deleted or changed since
+  const user = await prisma.user.findUnique({ where: { id }, select: { role: true, organizationId: true } })
+  if (!user) return null
+  Object.assign(session.user!, user)
+  return session
 }
 
 export async function getRequiredSession() {

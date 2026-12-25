@@ -12,6 +12,7 @@ export async function GET(
 
     const form = await prisma.leadForm.findFirst({
       where: { slug: params.slug, isActive: true },
+      orderBy: { createdAt: 'asc' }, // older forms could share an address; the first one keeps it
       select: {
         id: true,
         name: true,

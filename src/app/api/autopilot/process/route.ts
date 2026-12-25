@@ -2,6 +2,7 @@
 import { prisma } from '@/lib/prisma'
 import OpenAI from 'openai'
 import { getOrgMailer, DAILY_LIMIT_MESSAGE, EMAIL_NOT_CONFIGURED_MESSAGE } from '@/lib/email-config'
+import { buildOutreachEmail, getEmailSender } from '@/lib/outreach-email'
 import { getProcessorScope } from '@/lib/cron-auth'
 import { shuffle } from '@/lib/utils'
 
@@ -13,7 +14,6 @@ const RETRY_DELAY_MS = 60 * 60 * 1000 // a failed attempt waits before the next 
 
 // Created on use so the build does not need OPENAI_API_KEY
 const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 
 // POST /api/autopilot/process â€” The AI Brain
 // The scheduler (CRON_SECRET) runs every organization's campaigns; a signed-in user runs their own.
@@ -100,6 +100,8 @@ export async function POST(request: Request) {
         },
         take: Math.min(remainingToday, 20), // Process max 20 per run
       })
+
+      const sender = await getEmailSender(campaign.organizationId, mailer)
 
       // Load campaign learnings
       const learnings = (campaign.learnings as any) || {}
@@ -235,27 +237,13 @@ export async function POST(request: Request) {
 
           if (aiDecision.action === 'SEND_EMAIL') {
             // AI generated the email â€” send it
-            const trackingId = generateTrackingId()
-            const subject = aiDecision.subject!
-            let body = aiDecision.body!
-
-            // Sanitize
-            body = sanitizeHtml(body)
-
-            const trackingPixel = `<img src="${appUrl}/api/track/open/${trackingId}" width="1" height="1" style="display:none" alt="" />`
-            const unsubscribeLink = `${appUrl}/api/unsubscribe/${trackingId}`
-            const bodyWithTracking = wrapLinks(body, trackingId)
-            const htmlBody = bodyWithTracking.replace(/\n/g, '<br>')
-              + trackingPixel
-              + `<br><p style="font-size:11px;color:#999;margin-top:20px;">If you no longer wish to receive these emails, <a href="${unsubscribeLink}" style="color:#999;">unsubscribe here</a>.</p>`
-
-            const { data: sendData, error: sendError } = await mailer.client.emails.send({
-              from: mailer.from,
-              to: lead.email,
-              subject,
-              html: htmlBody,
-              headers: { 'List-Unsubscribe': `<${unsubscribeLink}>` },
+            const { message, record } = buildOutreachEmail({
+              subject: aiDecision.subject!,
+              body: aiDecision.body!,
+              lead,
+              sender,
             })
+            const { data: sendData, error: sendError } = await mailer.client.emails.send(message)
 
             if (sendError) {
               details.push({ campaignId: campaign.id, outreachId: outreach.id, action: 'send_failed', error: sendError.message })
@@ -266,12 +254,10 @@ export async function POST(request: Request) {
             // Record email
             await prisma.email.create({
               data: {
-                subject,
-                body,
+                ...record,
                 status: 'SENT',
                 sentAt: now,
                 leadId: lead.id,
-                trackingId,
                 messageId: sendData?.id || null,
               },
             })
@@ -279,7 +265,7 @@ export async function POST(request: Request) {
             await prisma.activity.create({
               data: {
                 type: 'EMAIL_SENT',
-                title: `AI Autopilot: ${subject}`,
+                title: `AI Autopilot: ${record.subject}`,
                 description: `Campaign "${campaign.name}" â€” Step ${outreach.stepNumber + 1}. AI reasoning: ${aiDecision.reasoning}`,
                 leadId: lead.id,
               },
@@ -472,37 +458,4 @@ What should I do next for this lead?`
   }
 
   return decision
-}
-
-// === Utility functions (same as sequence processor) ===--
-
-function sanitizeHtml(text: string): string {
-  return text
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')
-    .replace(/<object\b[^<]*(?:(?!<\/object>)<[^<]*)*<\/object>/gi, '')
-    .replace(/<embed\b[^>]*\/?>/gi, '')
-    .replace(/<form\b[^<]*(?:(?!<\/form>)<[^<]*)*<\/form>/gi, '')
-    .replace(/\bon\w+\s*=/gi, 'data-blocked=')
-    .replace(/javascript:/gi, 'blocked:')
-}
-
-function wrapLinks(html: string, trackingId: string): string {
-  return html.replace(
-    /href=["'](https?:\/\/[^"']+)["']/gi,
-    (match, url) => {
-      if (url.includes('/api/track/') || url.includes('/api/unsubscribe/')) return match
-      const trackUrl = `${appUrl}/api/track/click/${trackingId}?url=${encodeURIComponent(url)}`
-      return `href="${trackUrl}"`
-    }
-  )
-}
-
-function generateTrackingId(): string {
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
-  let id = ''
-  for (let i = 0; i < 24; i++) {
-    id += chars[Math.floor(Math.random() * chars.length)]
-  }
-  return id
 }

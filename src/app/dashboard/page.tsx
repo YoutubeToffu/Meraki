@@ -19,6 +19,8 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { PIPELINE_STAGES } from '@/lib/pipeline'
+import { STATUS_LABELS } from '@/lib/lead-outreach'
 import { outreachStepsLeft, type OutreachSetup } from '@/lib/outreach-setup'
 
 export default function DashboardPage() {
@@ -27,10 +29,15 @@ export default function DashboardPage() {
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['dashboard-stats'],
     queryFn: async () => {
-      const res = await fetch('/api/leads?limit=1')
+      const res = await fetch('/api/dashboard')
       if (!res.ok) throw new Error('Failed')
-      const data = await res.json()
-      return { totalLeads: data.pagination?.total || 0 }
+      return (await res.json()).data as {
+        totalLeads: number
+        emailsSent: number
+        meetings: number
+        templates: number
+        pipeline: { stage: string; count: number }[]
+      }
     },
   })
 
@@ -64,30 +71,31 @@ export default function DashboardPage() {
   const stepsLeft = activation?.setup ? outreachStepsLeft(activation.setup) : null
   const hasPlan = !!(growthPlan?.generatedPlan || growthPlan?.completedAt)
 
-  const totalLeads = stats?.totalLeads || 0
+  // A dash means the number could not be loaded, which is not the same as 0
+  const show = (value?: number) => value?.toLocaleString() ?? '—'
   const recentLeads = leadsData?.data || []
   const statCards = [
     {
       name: 'Total Leads',
-      value: totalLeads.toLocaleString(),
+      value: show(stats?.totalLeads),
       icon: Users,
       color: 'bg-blue-500',
     },
     {
       name: 'Emails Sent',
-      value: '0',
+      value: show(stats?.emailsSent),
       icon: Mail,
       color: 'bg-green-500',
     },
     {
       name: 'Meetings Booked',
-      value: '0',
+      value: show(stats?.meetings),
       icon: Calendar,
       color: 'bg-purple-500',
     },
     {
       name: 'Templates',
-      value: '—',
+      value: show(stats?.templates),
       icon: TrendingUp,
       color: 'bg-orange-500',
     },
@@ -219,7 +227,7 @@ export default function DashboardPage() {
                           lead.status === 'QUALIFIED' ? 'bg-yellow-100 text-yellow-700' :
                           'bg-gray-100 text-gray-700'
                         }`}>
-                          {lead.status}
+                          {STATUS_LABELS[lead.status] ?? lead.status}
                         </span>
                       </div>
                     </div>
@@ -273,18 +281,11 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-3 gap-4 sm:flex sm:items-center sm:justify-between sm:gap-0 sm:space-x-4">
-              {[
-                { stage: 'New', count: 0, color: 'bg-gray-500' },
-                { stage: 'Contacted', count: 0, color: 'bg-blue-500' },
-                { stage: 'Qualified', count: 0, color: 'bg-yellow-500' },
-                { stage: 'Proposal', count: 0, color: 'bg-purple-500' },
-                { stage: 'Negotiation', count: 0, color: 'bg-orange-500' },
-                { stage: 'Won', count: 0, color: 'bg-green-500' },
-              ].map((stage, index) => (
+              {PIPELINE_STAGES.map((stage, index) => (
                 <div key={stage.stage} className="flex-1 text-center">
                   <div className="relative">
                     <div className={`h-2 ${stage.color} rounded-full`} />
-                    {index < 5 && (
+                    {index < PIPELINE_STAGES.length - 1 && (
                       <div className="absolute -right-2 top-1/2 hidden -translate-y-1/2 sm:block">
                         <svg
                           className="h-4 w-4 text-gray-300"
@@ -300,7 +301,7 @@ export default function DashboardPage() {
                       </div>
                     )}
                   </div>
-                  <p className="mt-2 text-xl font-bold sm:text-2xl">{stage.count}</p>
+                  <p className="mt-2 text-xl font-bold sm:text-2xl">{show(stats?.pipeline.find((p) => p.stage === stage.stage)?.count)}</p>
                   <p className="text-xs text-muted-foreground sm:text-sm">{stage.stage}</p>
                 </div>
               ))}

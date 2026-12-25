@@ -2,13 +2,13 @@
 import bcrypt from 'bcryptjs'
 import prisma from '@/lib/prisma'
 import { z } from 'zod'
-import { freeSlug } from '@/lib/accounts'
+import { findUserByEmail, freeSlug } from '@/lib/accounts'
 
 export const dynamic = 'force-dynamic'
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Invalid email address'),
+  email: z.string().trim().toLowerCase().email('Invalid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
   organizationName: z.string().min(2, 'Organization name must be at least 2 characters'),
 })
@@ -18,9 +18,7 @@ export async function POST(request: Request) {
     const body = await request.json()
     const { name, email, password, organizationName } = registerSchema.parse(body)
 
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    })
+    const existingUser = await findUserByEmail(email)
 
     if (existingUser) {
       return NextResponse.json(

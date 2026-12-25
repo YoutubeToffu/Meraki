@@ -2,8 +2,25 @@
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
+import { ALL_LEAD_STATUSES } from '@/lib/lead-outreach'
+import { unfilledMessage, unfilledPlaceholders } from '@/lib/outreach-email'
 
 export const dynamic = 'force-dynamic'
+
+const triggerConditionsSchema = z.object({
+  tag: z.string().trim().max(50).optional(),
+  status: z.enum(ALL_LEAD_STATUSES).optional(),
+  score: z.number().min(0).max(100).optional(),
+})
+
+// What an automatic trigger still needs before the sequence can start by itself
+function missingCondition(triggerType: string, raw: unknown): string | null {
+  const conditions = (raw ?? {}) as z.infer<typeof triggerConditionsSchema>
+  if (triggerType === 'TAG_ADDED' && !conditions.tag) return 'Choose the tag that starts this sequence.'
+  if (triggerType === 'STAGE_CHANGED' && !conditions.status) return 'Choose the status that starts this sequence.'
+  if (triggerType === 'SCORE_THRESHOLD' && conditions.score === undefined) return 'Choose the score that starts this sequence.'
+  return null
+}
 
 const createSequenceSchema = z.object({
   name: z.string().min(1),
@@ -16,6 +33,7 @@ const createSequenceSchema = z.object({
     'SCORE_THRESHOLD',
     'API',
   ]).default('MANUAL'),
+  triggerConditions: triggerConditionsSchema.optional(),
   exitOnReply: z.boolean().default(true),
   exitOnMeeting: z.boolean().default(false),
   sendWindowStart: z.number().min(0).max(23).nullable().default(null),
@@ -70,6 +88,7 @@ export async function GET(request: Request) {
       description: seq.description,
       status: seq.status,
       triggerType: seq.triggerType,
+      triggerConditions: seq.triggerConditions,
       exitOnReply: seq.exitOnReply,
       exitOnMeeting: seq.exitOnMeeting,
       sendWindowStart: seq.sendWindowStart,
@@ -107,6 +126,7 @@ export async function POST(request: Request) {
         name: validatedData.name,
         description: validatedData.description,
         triggerType: validatedData.triggerType,
+        triggerConditions: validatedData.triggerConditions,
         exitOnReply: validatedData.exitOnReply,
         exitOnMeeting: validatedData.exitOnMeeting,
         sendWindowStart: validatedData.sendWindowStart,
@@ -170,6 +190,7 @@ const editSequenceSchema = z.object({
   triggerType: z.enum([
     'MANUAL', 'FORM_SUBMISSION', 'TAG_ADDED', 'STAGE_CHANGED', 'SCORE_THRESHOLD', 'API',
   ]).optional(),
+  triggerConditions: triggerConditionsSchema.optional(),
   exitOnReply: z.boolean().optional(),
   exitOnMeeting: z.boolean().optional(),
   sendWindowStart: z.number().min(0).max(23).nullable().optional(),
@@ -221,6 +242,22 @@ export async function PATCH(request: Request) {
         { error: `Cannot transition from ${seq.status} to ${status}` },
         { status: 400 }
       )
+    }
+
+    if (status === 'ACTIVE') {
+      const missing = missingCondition(seq.triggerType, seq.triggerConditions)
+      if (missing) return NextResponse.json({ error: missing }, { status: 400 })
+      const steps = await prisma.sequenceStep.findMany({ where: { sequenceId: id, type: 'EMAIL' } })
+      const templates = await prisma.emailTemplate.findMany({
+        where: { organizationId: orgId, id: { in: steps.flatMap((s) => s.templateId ?? []) } },
+      })
+      // A template replaces the text written in the step
+      const texts = steps.flatMap((s) => {
+        const source = templates.find((t) => t.id === s.templateId) ?? s
+        return [source.subject, source.body]
+      })
+      const blanks = unfilledPlaceholders(...texts)
+      if (blanks.length > 0) return NextResponse.json({ error: unfilledMessage(blanks) }, { status: 400 })
     }
 
     const updated = await prisma.sequence.update({
@@ -279,6 +316,12 @@ export async function PUT(request: Request) {
 
     const validated = editSequenceSchema.parse(updates)
     const { steps, ...sequenceFields } = validated
+    if (seq.status === 'ACTIVE') {
+      const missing = missingCondition(validated.triggerType ?? seq.triggerType, validated.triggerConditions ?? seq.triggerConditions)
+      if (missing) return NextResponse.json({ error: missing }, { status: 400 })
+      const blanks = unfilledPlaceholders(...(steps ?? []).flatMap((s) => [s.subject, s.body]))
+      if (blanks.length > 0) return NextResponse.json({ error: unfilledMessage(blanks) }, { status: 400 })
+    }
 
     const updated = await prisma.$transaction(async (tx) => {
       // Update sequence fields

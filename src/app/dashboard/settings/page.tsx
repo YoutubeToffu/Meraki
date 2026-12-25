@@ -10,18 +10,16 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useToast } from '@/components/ui/use-toast'
+import { DeleteAccountCard } from '@/components/settings/delete-account-card'
 import { GmailCard } from '@/components/settings/gmail-card'
 import {
-  Bell,
   Building,
   Camera,
-  CheckCircle2,
   ChevronRight,
   CreditCard,
   Loader2,
   Mail,
   Settings2,
-  Shield,
   Trash2,
   User,
 } from 'lucide-react'
@@ -106,16 +104,16 @@ const settingsSections = [
     description: 'Connect your email and set your signature',
   },
   {
-    id: 'notifications',
-    icon: Bell,
-    title: 'Notifications',
-    description: 'How often we email you',
-  },
-  {
     id: 'billing',
     icon: CreditCard,
     title: 'Billing',
     description: 'Your plan',
+  },
+  {
+    id: 'delete',
+    icon: Trash2,
+    title: 'Delete account',
+    description: 'Remove your account and data',
   },
 ]
 
@@ -828,7 +826,7 @@ export default function SettingsPage() {
                     <CardHeader>
                       <CardTitle>Email Preferences</CardTitle>
                       <CardDescription>
-                        Set the sender identity used across outreach and follow-up workflows.
+                        Added to every email you send to your leads. Emails that go out by themselves use the account owner’s details.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
@@ -877,14 +875,6 @@ export default function SettingsPage() {
                         />
                       </div>
 
-                      <div className="rounded-lg border bg-gray-50 p-4 text-sm text-muted-foreground">
-                        Provider connections stay in{' '}
-                        <Link href="/dashboard/integrations" className="font-medium text-blue-600 hover:text-blue-700">
-                          Integrations
-                        </Link>
-                        . This section only controls your default sender identity.
-                      </div>
-
                       <div className="flex justify-end">
                         <Button
                           onClick={() => profileMutation.mutate(profileForm)}
@@ -892,72 +882,6 @@ export default function SettingsPage() {
                         >
                           {profileMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                           Save Email Settings
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {activeSection === 'notifications' && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Notification Preferences</CardTitle>
-                      <CardDescription>
-                        Control how often GrowZen AI sends operational updates and alerts.
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                      <div className="space-y-2">
-                        <label className="text-sm font-medium">Email Notification Frequency</label>
-                        <select
-                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                          value={profileForm.notificationFrequency}
-                          onChange={(event: ChangeEvent<HTMLSelectElement>) =>
-                            setProfileForm((current) => ({
-                              ...current,
-                              notificationFrequency: getInputValue(event) as NotificationFrequency,
-                            }))
-                          }
-                        >
-                          <option value="ALL">All activity</option>
-                          <option value="IMPORTANT">Important only</option>
-                          <option value="DAILY">Daily digest</option>
-                          <option value="NONE">Do not send email updates</option>
-                        </select>
-                      </div>
-
-                      <div className="grid gap-4 md:grid-cols-2">
-                        <div className="rounded-lg border p-4">
-                          <div className="flex items-center gap-3">
-                            <CheckCircle2 className="h-5 w-5 text-green-600" />
-                            <div>
-                              <p className="font-medium text-gray-900">Included in MVP</p>
-                              <p className="text-sm text-muted-foreground">
-                                One clear preference that can be persisted today.
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="rounded-lg border p-4">
-                          <div className="flex items-center gap-3">
-                            <Shield className="h-5 w-5 text-gray-500" />
-                            <div>
-                              <p className="font-medium text-gray-900">Deferred</p>
-                              <p className="text-sm text-muted-foreground">
-                                Channel-specific alerts and team routing rules can come later.
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex justify-end">
-                        <Button
-                          onClick={() => profileMutation.mutate(profileForm)}
-                          disabled={profileMutation.isPending}
-                        >
-                          {profileMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                          Save Notifications
                         </Button>
                       </div>
                     </CardContent>
@@ -978,17 +902,17 @@ export default function SettingsPage() {
                           <div>
                             <p className="text-lg font-semibold">{formatPlanName(organization.plan)} Plan</p>
                             <p className="text-sm text-muted-foreground">
-                              You cannot change your plan here yet.
+                              Change your plan, card or invoices on the Billing page.
                             </p>
                           </div>
-                          <Link href="/dashboard/integrations">
-                            <Button variant="outline">Review Integrations</Button>
+                          <Link href="/dashboard/billing">
+                            <Button variant="outline">Open Billing</Button>
                           </Link>
                         </div>
                       </CardContent>
                     </Card>
 
-                    <div className="grid gap-4 md:grid-cols-3">
+                    <div className="grid gap-4 md:grid-cols-2">
                       <Card>
                         <CardContent className="p-5">
                           <p className="text-sm text-muted-foreground">Team Members</p>
@@ -1001,28 +925,11 @@ export default function SettingsPage() {
                           <p className="mt-2 text-3xl font-bold">{organization.usage.leads.toLocaleString()}</p>
                         </CardContent>
                       </Card>
-                      <Card>
-                        <CardContent className="p-5">
-                          <p className="text-sm text-muted-foreground">AI Credits</p>
-                          <p className="mt-2 text-3xl font-bold">{organization.usage.aiCredits.toLocaleString()}</p>
-                        </CardContent>
-                      </Card>
                     </div>
-
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>What Comes Next</CardTitle>
-                        <CardDescription>
-                          The billing page is intentionally narrow until payment workflows exist.
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-3 text-sm text-muted-foreground">
-                        <p>When Stripe or another billing provider is added, this section can expand to invoices, payment methods, and seat limits.</p>
-                        <p>Security tooling such as API keys and token rotation should stay separate from billing and land with a dedicated security settings phase.</p>
-                      </CardContent>
-                    </Card>
                   </div>
                 )}
+
+                {activeSection === 'delete' && <DeleteAccountCard />}
               </>
             )}
           </div>

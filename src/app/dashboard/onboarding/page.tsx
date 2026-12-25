@@ -344,7 +344,6 @@ export default function OnboardingPage() {
   const [scanUrl, setScanUrl] = useState('')
   const [isScanLoading, setIsScanLoading] = useState(false)
   const [scannedData, setScannedData] = useState<Record<string, string> | null>(null)
-  const [scanMethod, setScanMethod] = useState<'static' | 'jina' | null>(null)
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -403,7 +402,6 @@ export default function OnboardingPage() {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Scan failed')
       setScannedData(json.data)
-      setScanMethod(json.fetchMethod || 'static')
       setAnswers((prev) => ({ ...prev, ...json.data }))
       setView('scan_preview')
     } catch (err: any) {
@@ -584,7 +582,6 @@ export default function OnboardingPage() {
     setHasSavedPlan(false)
     setActivationResult(null)
     setScannedData(null)
-    setScanMethod(null)
     setScanUrl('')
     setView('landing')
   }
@@ -726,11 +723,6 @@ export default function OnboardingPage() {
                 <CardDescription className="text-green-700 text-xs">
                   Found {Object.keys(scannedData).length} fields from{' '}
                   <span className="font-medium truncate">{scanUrl}</span>.
-                  {scanMethod === 'jina' && (
-                    <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700">
-                      <Globe className="h-2.5 w-2.5" /> JS-rendered
-                    </span>
-                  )}
                   {' '}We'll use this to pre-fill your growth plan.
                 </CardDescription>
               </CardHeader>
@@ -787,7 +779,7 @@ export default function OnboardingPage() {
             </div>
 
             <button
-              onClick={() => { setScannedData(null); setScanMethod(null); setView('landing') }}
+              onClick={() => { setScannedData(null); setView('landing') }}
               className="text-xs text-gray-400 hover:text-gray-600 flex items-center gap-1"
             >
               <X className="h-3 w-3" /> Try a different website

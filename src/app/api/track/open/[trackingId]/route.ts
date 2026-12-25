@@ -3,6 +3,23 @@ import { prisma } from '@/lib/prisma'
 
 export const dynamic = 'force-dynamic'
 
+async function recordOpen(trackingId: string) {
+  const { count } = await prisma.email.updateMany({
+    where: { trackingId, openedAt: null },
+    data: { openedAt: new Date() },
+  })
+  if (count === 0) return
+  // A click or reply says more than an open, so keep those
+  await prisma.email.updateMany({
+    where: { trackingId, status: { in: ['SENT', 'DELIVERED'] } },
+    data: { status: 'OPENED' },
+  })
+  const email = await prisma.email.findUniqueOrThrow({ where: { trackingId }, select: { leadId: true, subject: true } })
+  await prisma.activity.create({
+    data: { type: 'EMAIL_OPENED', title: `Email opened: ${email.subject}`, leadId: email.leadId },
+  })
+}
+
 // GET /api/track/open/[trackingId] — 1x1 tracking pixel
 export async function GET(
   request: Request,
@@ -10,28 +27,10 @@ export async function GET(
 ) {
   const { trackingId } = params
 
-  // Fire-and-forget: don't block the pixel response
-  if (trackingId && trackingId.length >= 10) {
-    prisma.email.updateMany({
-      where: { trackingId, openedAt: null },
-      data: { openedAt: new Date(), status: 'OPENED' },
-    }).then(async (result) => {
-      if (result.count > 0) {
-        const email = await prisma.email.findFirst({
-          where: { trackingId },
-          select: { leadId: true, subject: true },
-        })
-        if (email) {
-          await prisma.activity.create({
-            data: {
-              type: 'EMAIL_OPENED',
-              title: `Email opened: ${email.subject}`,
-              leadId: email.leadId,
-            },
-          })
-        }
-      }
-    }).catch((err) => console.error('Track open error:', err))
+  try {
+    await recordOpen(trackingId)
+  } catch (err) {
+    console.error('Track open error:', err) // the picture must load anyway
   }
 
   // Return 1x1 transparent GIF

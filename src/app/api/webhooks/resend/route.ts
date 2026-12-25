@@ -1,32 +1,48 @@
 ﻿import { NextResponse } from 'next/server'
+import { Resend } from 'resend'
 import { prisma } from '@/lib/prisma'
 
 export const dynamic = 'force-dynamic'
+
+type ResendEvent = { type: string; data?: { email_id?: string; bounce_type?: string } }
+
+// Checks that the message really comes from Resend. Every Resend account has its own secret,
+// so RESEND_WEBHOOK_SECRET can hold several, separated by commas.
+function verifiedEvent(payload: string, headers: Headers, secrets: string[]): ResendEvent | null {
+  const signed = {
+    id: headers.get('svix-id') ?? '',
+    timestamp: headers.get('svix-timestamp') ?? '',
+    signature: headers.get('svix-signature') ?? '',
+  }
+  const { webhooks } = new Resend('only-checks-signatures')
+  for (const webhookSecret of secrets) {
+    try {
+      return webhooks.verify({ payload, headers: signed, webhookSecret }) as ResendEvent
+    } catch {
+      // Not signed with this one
+    }
+  }
+  return null
+}
 
 // POST /api/webhooks/resend â€” Handle Resend webhook events
 // Configure in Resend dashboard: https://resend.com/webhooks
 // Events: email.delivered, email.opened, email.clicked, email.bounced, email.complained
 export async function POST(request: Request) {
   try {
-    // Verify webhook signature (Resend uses svix)
-    const svixId = request.headers.get('svix-id')
-    const svixTimestamp = request.headers.get('svix-timestamp')
-    const svixSignature = request.headers.get('svix-signature')
-
-    const body = await request.json()
-    const { type, data } = body
-
-    // In production, verify signature with Resend's webhook secret
-    // For now, check svix headers exist as basic validation
-    if (!svixId) {
-      console.warn('Resend webhook missing svix-id header')
+    const secrets = (process.env.RESEND_WEBHOOK_SECRET || '').split(',').map((v) => v.trim()).filter(Boolean)
+    if (secrets.length === 0) {
+      return NextResponse.json({ error: 'Email updates are not set up' }, { status: 503 })
     }
+    const event = verifiedEvent(await request.text(), request.headers, secrets)
+    if (!event) return NextResponse.json({ error: 'Bad signature' }, { status: 401 })
+    const { type, data } = event
 
     switch (type) {
       case 'email.delivered': {
         if (data?.email_id) {
           await prisma.email.updateMany({
-            where: { messageId: data.email_id },
+            where: { messageId: data.email_id, status: 'SENT' },
             data: { status: 'DELIVERED' },
           })
         }
@@ -41,7 +57,7 @@ export async function POST(request: Request) {
           if (email && !email.openedAt) {
             await prisma.email.update({
               where: { id: email.id },
-              data: { openedAt: new Date(), status: 'OPENED' },
+              data: { openedAt: new Date(), ...(['SENT', 'DELIVERED'].includes(email.status) ? { status: 'OPENED' as const } : {}) },
             })
             await prisma.activity.create({
               data: {
@@ -63,7 +79,7 @@ export async function POST(request: Request) {
           if (email && !email.clickedAt) {
             await prisma.email.update({
               where: { id: email.id },
-              data: { clickedAt: new Date(), status: 'CLICKED' },
+              data: { clickedAt: new Date(), ...(['SENT', 'DELIVERED', 'OPENED'].includes(email.status) ? { status: 'CLICKED' as const } : {}) },
             })
             await prisma.activity.create({
               data: {

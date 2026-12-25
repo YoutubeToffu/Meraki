@@ -77,9 +77,9 @@ export async function GET() {
     const clickRate = currentEmails > 0 ? Math.round((emailsClicked / currentEmails) * 1000) / 10 : 0
     const bounceRate = currentEmails > 0 ? Math.round((emailsBounced / currentEmails) * 1000) / 10 : 0
 
-    // Conversion rate (leads that moved to WON)
+    // Conversion rate (leads that became customers)
     const wonLeads = await prisma.lead.count({
-      where: { organizationId: orgId, status: 'WON', updatedAt: { gte: thirtyDaysAgo } },
+      where: { organizationId: orgId, status: { in: ['WON', 'CUSTOMER'] }, updatedAt: { gte: thirtyDaysAgo } },
     })
     const allLeadsTotal = await prisma.lead.count({ where: { organizationId: orgId } })
     const conversionRate = allLeadsTotal > 0 ? Math.round((wonLeads / allLeadsTotal) * 1000) / 10 : 0

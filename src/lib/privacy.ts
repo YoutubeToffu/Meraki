@@ -8,7 +8,7 @@ export interface PolicySection {
 }
 
 // Change this date whenever the wording below changes.
-export const PRIVACY_UPDATED = '2026-12-24'
+export const PRIVACY_UPDATED = '2026-12-25'
 
 // Keep this in step with what the app really does. Google checks it against the Gmail permission we ask for.
 export const privacySections: PolicySection[] = [
@@ -95,7 +95,7 @@ export const privacySections: PolicySection[] = [
     id: 'keep',
     heading: 'How long we keep it and how we protect it',
     paragraphs: [
-      'We keep your information while your account is open. When you ask us to delete your account, we delete its information within 30 days, unless the law requires us to keep some of it. Backup copies can take a little longer to clear.',
+      'We keep your information while your account is open. When you delete your account in Settings, its information is removed from the app at once. If you ask us to do it, we delete it within 30 days. We keep only what the law requires, such as payment records. Backup copies can take a little longer to clear.',
       'Your connection to GrowZen AI is encrypted, passwords are stored in scrambled form, and access to your Google accounts is encrypted before we store it. No system is perfectly secure, but we will tell you if a problem affects your information, as the law requires.',
     ],
   },
@@ -103,7 +103,7 @@ export const privacySections: PolicySection[] = [
     id: 'choices',
     heading: 'Your choices',
     paragraphs: [
-      'You can change your profile, delete leads and disconnect accounts inside the app. You can also ask us for a copy of your information, to correct it or to delete your account. We may need to check that the request is really from you.',
+      'You can change your profile, delete leads, disconnect accounts and delete your whole account in Settings. You can also ask us for a copy of your information, or to correct or delete it. We may need to check that the request is really from you.',
       'Depending on where you live, you may have more rights by law, including the right to complain to your local privacy regulator.',
       'Your information may be processed in countries other than your own, including the United States.',
       'GrowZen AI is for businesses. It is not meant for anyone under 18.',

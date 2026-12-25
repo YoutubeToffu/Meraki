@@ -81,6 +81,9 @@ Edit `.env` with your configuration:
 DATABASE_URL="postgresql://..."
 OPENAI_API_KEY="sk-..."
 RESEND_API_KEY="re_..."
+# Only for Resend webhooks (delivered, bounced and spam reports). Add https://<site>/api/webhooks/resend in Resend.
+# Several Resend accounts: separate their signing secrets with commas.
+# RESEND_WEBHOOK_SECRET="whsec_..."
 # ... other variables
 ```
 
@@ -224,8 +227,6 @@ All `/api/leads` and `/api/templates` routes require authentication and are org-
 - `POST /api/forms/submit` — Public lead capture form submission
 
 ### Webhooks (Phase 4)
-- `POST /api/webhooks` — Handle incoming webhooks
-- `GET /api/webhooks` — List configured webhooks
 
 ## Configuration
 

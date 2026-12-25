@@ -1,4 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
+import { randomBytes } from 'crypto'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
@@ -34,6 +35,17 @@ const createSchema = z.object({
   }).optional(),
 })
 
+// Everyone's forms share the /f/... addresses, so an address another business uses gets a short ending.
+// Returns null when this business already has a form at that address.
+async function freeFormSlug(slug: string, organizationId: string): Promise<string | null> {
+  const taken = await prisma.leadForm.findFirst({ where: { slug }, select: { organizationId: true } })
+  if (!taken) return slug
+  const own = await prisma.leadForm.findFirst({ where: { slug, organizationId }, select: { id: true } })
+  return own ? null : `${slug.slice(0, 55)}-${randomBytes(2).toString('hex')}`
+}
+
+const SLUG_TAKEN = 'You already have a form with this address. Choose a different one.'
+
 const updateSchema = createSchema.partial().extend({ id: z.string() })
 
 // GET /api/forms â€” list all forms for org
@@ -63,18 +75,13 @@ export async function POST(request: Request) {
     const body = await request.json()
     const data = createSchema.parse(body)
 
-    // Check slug uniqueness
-    const existing = await prisma.leadForm.findUnique({
-      where: { organizationId_slug: { organizationId: orgId, slug: data.slug } },
-    })
-    if (existing) {
-      return NextResponse.json({ error: 'Slug already in use. Choose a different one.' }, { status: 409 })
-    }
+    const slug = await freeFormSlug(data.slug, orgId)
+    if (!slug) return NextResponse.json({ error: SLUG_TAKEN }, { status: 409 })
 
     const form = await prisma.leadForm.create({
       data: {
         name: data.name,
-        slug: data.slug,
+        slug,
         fields: data.fields as any,
         settings: (data.settings ?? {
           submitButtonText: 'Submit',
@@ -110,6 +117,9 @@ export async function PATCH(request: Request) {
     const existing = await prisma.leadForm.findFirst({ where: { id: data.id, organizationId: orgId } })
     if (!existing) return NextResponse.json({ error: 'Form not found' }, { status: 404 })
 
+    const slug = data.slug && data.slug !== existing.slug ? await freeFormSlug(data.slug, orgId) : existing.slug
+    if (!slug) return NextResponse.json({ error: SLUG_TAKEN }, { status: 409 })
+
     const updated = await prisma.leadForm.update({
       where: { id: data.id },
       data: {
@@ -117,7 +127,7 @@ export async function PATCH(request: Request) {
         ...(data.fields && { fields: data.fields as any }),
         ...(data.settings && { settings: data.settings as any, autoTags: data.settings.autoTags ?? [], autoSequenceId: data.settings.autoSequenceId ?? null }),
         ...(data.theme && { theme: data.theme as any }),
-        ...(data.slug && data.slug !== existing.slug && { slug: data.slug }),
+        slug,
       },
     })
 
