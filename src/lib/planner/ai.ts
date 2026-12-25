@@ -250,7 +250,7 @@ export async function writePosts(profile: BusinessDetails, ideas: PostIdea[], pl
   return results.flat()
 }
 
-// Asks a second time for the captions the first answer left out.
+// Asks a second time for the captions the first answer left out, then for each one on its own.
 async function writeBatch(profile: BusinessDetails, ideas: PostIdea[], platforms: PlannerPlatform[]): Promise<PlannedPost[]> {
   const written: PlannedPost[] = []
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -260,6 +260,15 @@ async function writeBatch(profile: BusinessDetails, ideas: PostIdea[], platforms
       written.push(...(await writeCaptions(profile, missing, platforms)))
     } catch (err) {
       console.error('Planner: a batch of captions failed:', err)
+    }
+  }
+  const missing = ideas.filter((i) => !written.some((w) => w.day === i.day))
+  if (missing.length > 0) {
+    console.warn(`Planner: the AI left out ${missing.length} of ${ideas.length} captions, asking for each one`)
+    const singles = await Promise.allSettled(missing.map((i) => writeCaptions(profile, [i], platforms)))
+    for (const single of singles) {
+      if (single.status === 'fulfilled') written.push(...single.value)
+      else console.error('Planner: a caption failed:', single.reason)
     }
   }
   return written.sort((a, b) => a.day.localeCompare(b.day))

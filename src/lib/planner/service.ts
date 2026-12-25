@@ -139,6 +139,10 @@ async function recentHeadlines(organizationId: string) {
 
 // Writes posts for the free days in the next 30. Approved posts stay; drafts are replaced
 // only once the new ones are ready, so a failed run never empties the calendar.
+// Topics without a post yet: what a free plan leaves for later, and any the AI could not write.
+export const unwrittenIdeas = (ideas: PostIdea[], posts: { day: string }[]) =>
+  ideas.filter((idea) => !posts.some((post) => post.day === idea.day))
+
 export async function generatePlan(organizationId: string, userId: string) {
   const profile = await requireProfile(organizationId)
   const platforms = platformsOf(profile.platforms)
@@ -206,7 +210,7 @@ export async function generatePlan(organizationId: string, userId: string) {
         }
         await tx.contentPlan.update({
           where: { id: plan.id },
-          data: { status: 'READY', ideas: ideas.slice(toWrite.length) as unknown as Prisma.InputJsonValue },
+          data: { status: 'READY', ideas: unwrittenIdeas(ideas, posts) as unknown as Prisma.InputJsonValue },
         })
       },
       { timeout: 60_000, maxWait: 10_000 },

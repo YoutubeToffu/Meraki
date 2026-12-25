@@ -8,7 +8,7 @@ import { isPlannerPlatform } from '@/lib/planner/platforms'
 import { scanWebsite } from '@/lib/planner/scan'
 import { isTimeZone, planDays } from '@/lib/planner/schedule'
 import { shareToken, sharedId } from '@/lib/planner/share'
-import { cardSpec, createItem, FREE_POSTS, PlannerError } from '@/lib/planner/service'
+import { cardSpec, createItem, FREE_POSTS, PlannerError, unwrittenIdeas } from '@/lib/planner/service'
 import { countPromotion } from '@/lib/promotions'
 
 // A free plan made before sign-up. It lives in PlannerTrial until the visitor saves it to an account.
@@ -215,7 +215,7 @@ export async function writeTrial() {
     }
     await prisma.plannerTrial.update({
       where: { id: trial.id },
-      data: { status: 'READY', posts: json(posts), ideas: json(ideas.slice(FREE_POSTS)) },
+      data: { status: 'READY', posts: json(posts), ideas: json(unwrittenIdeas(ideas, posts)) },
     })
   } catch (err) {
     await prisma.plannerTrial.update({ where: { id: trial.id }, data: { status: 'FAILED' } })

@@ -6,6 +6,7 @@ import { oauthPlatforms } from '@/lib/social/oauth'
 import { plannerRoute } from '@/lib/planner/http'
 import { readIdeas } from '@/lib/planner/ai'
 import { chooseAccounts, FREE_POSTS, generatePlan, planItemInclude, PlannerError, syncTargets } from '@/lib/planner/service'
+import { localDay } from '@/lib/planner/schedule'
 import { isPlannerPlatform } from '@/lib/planner/platforms'
 
 export const dynamic = 'force-dynamic'
@@ -45,15 +46,18 @@ export async function GET() {
     })
     const specs = new Map(cards.map((c) => [c.id, c.spec]))
     const mine = accounts.filter((a) => isPlannerPlatform(a.platform))
+    const paid = !!organization && organization.plan !== 'FREE'
+    const today = localDay(new Date(), profile?.timezone ?? 'UTC')
     return {
       role,
       organizationName: organization?.name ?? '',
       profile,
-      paid: !!organization && organization.plan !== 'FREE',
+      paid,
       freePosts: FREE_POSTS,
       checkoutOpen: isCheckoutOpen(),
       hasPlan: latestReady !== null,
-      topics: readIdeas(latestReady?.ideas).map(({ day, theme, headline }) => ({ day, theme, headline })),
+      // Once paid, a topic whose day has passed can no longer be written
+      topics: readIdeas(latestReady?.ideas).filter((i) => !paid || i.day > today).map(({ day, theme, headline }) => ({ day, theme, headline })),
       generating:
         latest?.status === 'GENERATING' && Date.now() - latest.createdAt.getTime() < 6 * 60 * 1000,
       items: items.map((i) => ({

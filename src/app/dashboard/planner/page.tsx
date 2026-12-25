@@ -215,9 +215,9 @@ function PlanView({ data, approving, onApproveAll, onOpen, onWrite, onChooseAcco
               </Button>
             )}
             {data.paid && data.role !== 'VIEWER' && (
-              <Button variant={runningOut ? 'default' : 'outline'} onClick={data.topics.length ? onWrite : replaceDrafts}>
+              <Button variant={runningOut || data.topics.length ? 'default' : 'outline'} onClick={data.topics.length ? onWrite : replaceDrafts}>
                 <Sparkles className="mr-2 h-4 w-4" />
-                {data.topics.length ? `Write the other ${data.topics.length} posts` : 'Plan the next 30 days'}
+                {data.topics.length ? `Write the other ${data.topics.length === 1 ? 'post' : `${data.topics.length} posts`}` : 'Plan the next 30 days'}
               </Button>
             )}
           </div>
@@ -246,11 +246,11 @@ function PlanView({ data, approving, onApproveAll, onOpen, onWrite, onChooseAcco
 
       {data.topics.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-semibold text-gray-900">Coming up in your plan</h2>
+          <h2 className="font-semibold text-gray-900">{data.paid ? 'Still to write' : 'Coming up in your plan'}</h2>
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {data.topics.map((t) => (
               <li key={t.day} className="flex items-start gap-3 rounded-lg border bg-white p-3 text-sm">
-                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
+                {!data.paid && <Lock className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />}
                 <span className="min-w-0">
                   <span className="block text-xs text-gray-500">{dayLabel(t.day)} · {t.theme}</span>
                   <span className="block font-medium text-gray-800">{t.headline}</span>
