@@ -26,7 +26,8 @@ const schema = z.object({
 })
 
 // PATCH /api/planner/items/:id - Edit a post. It needs approval again afterwards.
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   return plannerRoute(async (ctx) => {
     if (!canCompose(ctx)) throw new PlannerError('You cannot change this', 403)
     await editItem(ctx.organizationId, ctx.userId, params.id, schema.parse(await request.json()))
@@ -34,7 +35,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 }
 
 // DELETE /api/planner/items/:id
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   return plannerRoute(async (ctx) => {
     if (!canCompose(ctx)) throw new PlannerError('You cannot change this', 403)
     await deleteItem(ctx.organizationId, params.id)

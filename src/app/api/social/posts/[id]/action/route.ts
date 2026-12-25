@@ -24,7 +24,8 @@ const bad = (message: string, details?: string[]) =>
   NextResponse.json({ error: message, details }, { status: 400 })
 
 // POST /api/social/posts/:id/action - Approval workflow transitions
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
     const ctx = await getSocialContext()
     if (!canCompose(ctx)) return forbidden('Viewers cannot change posts')

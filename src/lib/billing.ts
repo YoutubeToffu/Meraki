@@ -72,8 +72,8 @@ export async function startCheckout(organizationId: string, email: string): Prom
       },
     ],
     subscription_data: { metadata: { organizationId } },
-    success_url: `${siteUrl()}/dashboard/planner?checkout={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${siteUrl()}/dashboard/planner`,
+    success_url: `${await siteUrl()}/dashboard/planner?checkout={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${await siteUrl()}/dashboard/planner`,
   })
   if (!session.url) throw new Error('Stripe did not return a checkout address')
   return session.url
@@ -103,7 +103,7 @@ export async function openPortal(organizationId: string): Promise<string> {
   const session = await stripe.billingPortal.sessions.create({
     customer: account.stripeCustomerId,
     configuration: await portalSettings(stripe),
-    return_url: `${siteUrl()}/dashboard/billing`,
+    return_url: `${await siteUrl()}/dashboard/billing`,
   })
   return session.url
 }

@@ -4,7 +4,11 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 30
 
 // The picture of a post in a shared plan. It is outside /api so that link previews may load it.
-export async function GET(_request: Request, { params }: { params: { token: string; index: string } }) {
+export async function GET(
+  _request: Request,
+  props: { params: Promise<{ token: string; index: string }> }
+) {
+  const params = await props.params
   try {
     const picture = /^\d$/.test(params.index) ? await drawTrialCard(Number(params.index), await sharedTrial(params.token)) : null
     if (!picture) return new Response('Not found', { status: 404 })

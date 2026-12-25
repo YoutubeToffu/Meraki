@@ -3,11 +3,13 @@ import { prisma } from '@/lib/prisma'
 import PublicFormClient from './client'
 
 interface Props {
-  params: { slug: string }
-  searchParams: { embed?: string }
+  params: Promise<{ slug: string }>
+  searchParams: Promise<{ embed?: string }>
 }
 
-export default async function PublicFormPage({ params, searchParams }: Props) {
+export default async function PublicFormPage(props: Props) {
+  const searchParams = await props.searchParams
+  const params = await props.params
   const form = await prisma.leadForm.findFirst({
     where: { slug: params.slug, isActive: true },
     select: { id: true, name: true, slug: true, fields: true, settings: true, theme: true, organizationId: true },
@@ -28,7 +30,8 @@ export default async function PublicFormPage({ params, searchParams }: Props) {
   )
 }
 
-export async function generateMetadata({ params }: Props) {
+export async function generateMetadata(props: Props) {
+  const params = await props.params
   const form = await prisma.leadForm.findFirst({
     where: { slug: params.slug, isActive: true },
     select: { name: true },

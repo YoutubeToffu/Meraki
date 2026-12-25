@@ -3,10 +3,8 @@ import { NextResponse } from 'next/server'
 export const dynamic = 'force-dynamic'
 
 // GET /api/forms/[slug] — public: return form config for rendering
-export async function GET(
-  _request: Request,
-  { params }: { params: { slug: string } }
-) {
+export async function GET(_request: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params
   try {
     const { prisma } = await import('@/lib/prisma')
 

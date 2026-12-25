@@ -5,7 +5,8 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 30
 
 // GET /api/media/:id.jpg - Public, because social networks fetch the picture from here when a post goes out
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
     const media = await getMedia(params.id.replace(/\.\w+$/, ''))
     if (!media) return NextResponse.json({ error: 'Not found' }, { status: 404 })

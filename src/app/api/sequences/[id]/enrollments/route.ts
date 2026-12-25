@@ -5,10 +5,8 @@ import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 export const dynamic = 'force-dynamic'
 
 // GET /api/sequences/[id]/enrollments - who is enrolled and what has been sent to each lead
-export async function GET(
-  _request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
     const session = await getRequiredSession()
     const orgId = (session.user as any).organizationId

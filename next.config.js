@@ -16,13 +16,13 @@ const nextConfig = {
     HAS_VISIBILITY_SCHEDULE: hasSchedule('/api/visibility/process') ? 'true' : 'false',
     HAS_GOOGLE_BUSINESS: process.env.GOOGLE_BUSINESS_CLIENT_ID && process.env.GOOGLE_BUSINESS_CLIENT_SECRET ? 'true' : 'false',
   },
+  // The fonts are read from disk when an image is drawn, so they must ship with these routes
+  outputFileTracingIncludes: {
+    '/api/media/[id]': ['./src/assets/fonts/*.woff'],
+    '/build-my-posts/shared/[token]/picture/[index]': ['./src/assets/fonts/*.woff'],
+    '/api/articles/[id]/publish': ['./src/assets/fonts/*.woff'],
+  },
   experimental: {
-    // The fonts are read from disk when an image is drawn, so they must ship with these routes
-    outputFileTracingIncludes: {
-      '/api/media/[id]': ['./src/assets/fonts/*.woff'],
-      '/build-my-posts/shared/[token]/picture/[index]': ['./src/assets/fonts/*.woff'],
-      '/api/articles/[id]/publish': ['./src/assets/fonts/*.woff'],
-    },
     serverActions: {
       bodySizeLimit: '2mb',
     },
@@ -32,7 +32,10 @@ const nextConfig = {
     return [{ source: '/start', destination: '/build-my-posts', permanent: false }]
   },
   images: {
-    domains: ['avatars.githubusercontent.com', 'lh3.googleusercontent.com'],
+    remotePatterns: [
+      { protocol: 'https', hostname: 'avatars.githubusercontent.com' },
+      { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
+    ],
   },
 }
 

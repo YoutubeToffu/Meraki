@@ -16,7 +16,8 @@ const patchSchema = z.object({
 })
 
 // PATCH /api/intelligence/sources/[id]
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
     const ctx = await getSocialContext()
     if (!canCompose(ctx)) return forbidden()
@@ -39,7 +40,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 }
 
 // DELETE /api/intelligence/sources/[id]
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
     const ctx = await getSocialContext()
     if (!canCompose(ctx)) return forbidden()

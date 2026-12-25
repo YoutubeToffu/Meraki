@@ -11,7 +11,8 @@ export const dynamic = 'force-dynamic'
 const LOCKED_STATUSES = ['PUBLISHING', 'PUBLISHED', 'PARTIALLY_PUBLISHED']
 
 // GET /api/social/posts/:id - Post with audit trail
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
     const ctx = await getSocialContext()
     const post = await prisma.socialPost.findFirst({
@@ -34,7 +35,8 @@ export async function GET(_request: Request, { params }: { params: { id: string 
 }
 
 // PUT /api/social/posts/:id - Edit. Any edit to an in-review or approved post voids the approval.
-export async function PUT(request: Request, { params }: { params: { id: string } }) {
+export async function PUT(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
     const ctx = await getSocialContext()
     if (!canCompose(ctx)) return forbidden('Viewers cannot edit posts')
@@ -111,7 +113,8 @@ export async function PUT(request: Request, { params }: { params: { id: string }
 }
 
 // DELETE /api/social/posts/:id
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
     const ctx = await getSocialContext()
     if (!canCompose(ctx)) return forbidden()

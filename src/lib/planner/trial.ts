@@ -30,10 +30,11 @@ type StoredPost = PlannedPost
 
 // ── The visitor's cookie ─────────────────────────────────────────────
 
-export const trialId = () => cookies().get(COOKIE)?.value ?? null
+const trialId = async () => (await cookies()).get(COOKIE)?.value ?? null
 
-function rememberTrial(id: string) {
-  cookies().set(COOKIE, id, {
+async function rememberTrial(id: string) {
+  const jar = await cookies()
+  jar.set(COOKIE, id, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
@@ -41,9 +42,10 @@ function rememberTrial(id: string) {
     maxAge: (KEEP_DAYS * DAY_MS) / 1000,
   })
 }
-export const forgetTrial = () => cookies().delete(COOKIE)
+export const forgetTrial = async () => (await cookies()).delete(COOKIE)
 
-export async function currentTrial(id = trialId()): Promise<PlannerTrial | null> {
+export async function currentTrial(trial?: string): Promise<PlannerTrial | null> {
+  const id = trial ?? (await trialId())
   if (!id) return null
   return prisma.plannerTrial.findFirst({
     where: { id, claimedAt: null, details: { not: Prisma.DbNull }, createdAt: { gt: new Date(Date.now() - KEEP_DAYS * DAY_MS) } },
@@ -51,8 +53,8 @@ export async function currentTrial(id = trialId()): Promise<PlannerTrial | null>
 }
 
 // We keep a scrambled form of the address, only to count plans.
-function visitorKey(): string {
-  const h = headers()
+async function visitorKey(): Promise<string> {
+  const h = await headers()
   const ip = h.get('x-real-ip') || h.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
   return createHmac('sha256', process.env.NEXTAUTH_SECRET || 'local').update(`free-plan:${ip}`).digest('hex').slice(0, 32)
 }
@@ -82,7 +84,7 @@ function newDetails(found: Partial<BusinessDetails> & { name: string; descriptio
 // Counts this try against the limits. The lock stops several requests at once from slipping past them.
 async function reserve(site: string | null, limits: 'all' | 'tries' | 'none' = 'all'): Promise<string> {
   const id = randomBytes(24).toString('base64url')
-  const visitor = visitorKey()
+  const visitor = await visitorKey()
   const now = Date.now()
   await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('planner-trial'))`
@@ -155,7 +157,7 @@ export async function startTrial(input: StartInput, { source, owner }: { source:
     await prisma.plannerTrial.update({ where: { id }, data: { status: 'FAILED' } })
     throw err
   }
-  rememberTrial(id)
+  await rememberTrial(id)
   if (!owner) await countPromotion('plan', source)
   return describeTrial(await currentTrial(id))
 }
@@ -179,7 +181,7 @@ export async function copySharedTrial(token: string, source: string) {
       status: 'READY', details: json({ ...detailsOf(shared), source }), posts: json(shared.posts), ideas: json(shared.ideas), logo: shared.logo,
     },
   })
-  rememberTrial(id)
+  await rememberTrial(id)
 }
 
 // Step 2: plan the month and write the first posts.

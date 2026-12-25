@@ -11,7 +11,8 @@ export const maxDuration = 120
 const schema = z.object({ tone: z.enum(TONES).default('professional') })
 
 // POST /api/intelligence/ideas/[id]/draft - Create a DRAFT social post (goes through normal approval)
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
     const ctx = await getSocialContext()
     if (!canCompose(ctx)) return forbidden()

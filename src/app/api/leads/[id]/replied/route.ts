@@ -5,10 +5,8 @@ import { getRequiredSession, handleAuthError } from '@/lib/auth-helpers'
 export const dynamic = 'force-dynamic'
 
 // POST /api/leads/[id]/replied — Mark a lead as having replied and stop its automated outreach
-export async function POST(
-  _request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function POST(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
     const session = await getRequiredSession()
     const orgId = (session.user as any).organizationId

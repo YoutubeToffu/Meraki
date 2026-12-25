@@ -11,10 +11,11 @@ import { KeepPlan } from './keep-plan'
 
 export const dynamic = 'force-dynamic'
 
-type Props = { params: { token: string } }
+type Props = { params: Promise<{ token: string }> }
 const load = cache(async (token: string) => describeTrial(await sharedTrial(token)))
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params
   const plan = await load(params.token)
   const title = plan ? `Social media posts for ${plan.name}` : 'This plan is no longer here'
   const description = plan ? `See ${plan.posts.length} posts written for ${plan.name}, and a month of ideas.` : undefined
@@ -30,7 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function SharedPlanPage({ params }: Props) {
+export default async function SharedPlanPage(props: Props) {
+  const params = await props.params
   const [plan, session] = await Promise.all([load(params.token), getSession()])
   return (
     <PlanFrame source="shared-plan" signIn={!session}>

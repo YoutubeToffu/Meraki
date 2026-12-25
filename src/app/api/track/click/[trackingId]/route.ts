@@ -21,10 +21,8 @@ async function recordClick(trackingId: string, email: { leadId: string; subject:
 }
 
 // GET /api/track/click/[trackingId]?url=... — Records the click, then opens the link
-export async function GET(
-  request: Request,
-  { params }: { params: { trackingId: string } }
-) {
+export async function GET(request: Request, props: { params: Promise<{ trackingId: string }> }) {
+  const params = await props.params
   const { trackingId } = params
   const url = new URL(request.url).searchParams.get('url')
   const email = url

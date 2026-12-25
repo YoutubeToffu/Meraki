@@ -41,7 +41,7 @@ AI, email, scheduled processing, and social publishing require the relevant conf
 
 ## Tech Stack
 
-- **Frontend**: Next.js 14, React 18, TypeScript
+- **Frontend**: Next.js 16, React 19, TypeScript
 - **Styling**: Tailwind CSS, Radix UI
 - **Auth**: NextAuth.js v4 (credentials provider, JWT sessions)
 - **Database**: PostgreSQL (Neon) with Prisma ORM
@@ -152,7 +152,7 @@ meraki/
 ├── prisma/
 │   └── schema.prisma          # Database schema (17 models)
 ├── src/
-│   ├── middleware.ts           # Auth middleware (protects /dashboard/*)
+│   ├── proxy.ts                # Sign-in check (protects /dashboard/*)
 │   ├── app/
 │   │   ├── api/
 │   │   │   ├── auth/
@@ -378,7 +378,7 @@ docker run -p 3000:3000 meraki
 - [x] **Authentication** — NextAuth.js with credentials provider, JWT sessions, bcrypt password hashing
 - [x] **Registration** — `/api/auth/register` creates Organization + User in a single transaction
 - [x] **Login / Logout** — `/auth/login`, `/auth/register` pages with auto-redirect
-- [x] **Auth Middleware** — All `/dashboard/*` routes protected via `next-auth/middleware`
+- [x] **Sign-in check** — All `/dashboard/*` routes protected via `next-auth/middleware`
 - [x] **Leads CRUD** — Full REST API (`GET`, `POST`, `PUT`, `DELETE`) with org-scoped Prisma queries, pagination, search, filtering, sorting
 - [x] **Leads UI** — Real data via React Query, add/delete modals, status & source filters, loading/error/empty states
 - [x] **Templates CRUD** — Full REST API + UI with create/edit modal, category filtering

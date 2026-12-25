@@ -10,7 +10,8 @@ export const dynamic = 'force-dynamic'
 const PAGE = `${APP_URL}/dashboard/social`
 
 // GET /api/social/oauth/:provider/callback - platform redirects back here after the user approves
-export async function GET(request: NextRequest, { params }: { params: { provider: string } }) {
+export async function GET(request: NextRequest, props: { params: Promise<{ provider: string }> }) {
+  const params = await props.params
   const { searchParams } = new URL(request.url)
 
   let page = `${PAGE}?tab=accounts&`

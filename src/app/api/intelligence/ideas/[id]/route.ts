@@ -6,7 +6,8 @@ import { canCompose, forbidden, getSocialContext } from '@/lib/social/auth'
 export const dynamic = 'force-dynamic'
 
 // DELETE /api/intelligence/ideas/[id] - Dismiss an unused idea
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
     const ctx = await getSocialContext()
     if (!canCompose(ctx)) return forbidden()

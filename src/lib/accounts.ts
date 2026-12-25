@@ -37,7 +37,7 @@ export async function createPlannerAccount(user: { email: string; name: string |
     },
     { timeout: 30_000, maxWait: 10_000 },
   )
-  if (ready) forgetTrial()
+  if (ready) await forgetTrial()
   await countPromotion('signup', (trial && sourceOf(trial)) || 'direct')
   return created
 }

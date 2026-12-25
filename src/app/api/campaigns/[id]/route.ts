@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
 // PUT /api/campaigns/[id] - Save a draft, or send it with sendNow
-export async function PUT(request: Request, { params }: { params: { id: string } }) {
+export async function PUT(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
     const session = await getRequiredSession()
     const user = session.user as any
@@ -26,7 +27,8 @@ export async function PUT(request: Request, { params }: { params: { id: string }
 }
 
 // DELETE /api/campaigns/[id] - Delete a draft. Sent campaigns stay, because they hold the results.
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   try {
     const session = await getRequiredSession()
     const { count } = await prisma.campaign.deleteMany({

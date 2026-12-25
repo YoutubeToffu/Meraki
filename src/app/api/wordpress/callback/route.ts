@@ -14,8 +14,8 @@ export const maxDuration = 60
 export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams
   let page = '/dashboard/articles'
-  const done = (result: Record<string, string>) => {
-    const res = NextResponse.redirect(`${siteUrl()}${page}?${new URLSearchParams(result)}`)
+  const done = async (result: Record<string, string>) => {
+    const res = NextResponse.redirect(`${await siteUrl()}${page}?${new URLSearchParams(result)}`)
     res.cookies.set(WORDPRESS_COOKIE, '', { maxAge: 0, path: '/api/wordpress' })
     // The address of this page holds the new password
     res.headers.set('Referrer-Policy', 'no-referrer')

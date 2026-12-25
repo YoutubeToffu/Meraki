@@ -21,10 +21,8 @@ async function recordOpen(trackingId: string) {
 }
 
 // GET /api/track/open/[trackingId] — 1x1 tracking pixel
-export async function GET(
-  request: Request,
-  { params }: { params: { trackingId: string } }
-) {
+export async function GET(request: Request, props: { params: Promise<{ trackingId: string }> }) {
+  const params = await props.params
   const { trackingId } = params
 
   try {

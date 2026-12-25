@@ -15,7 +15,8 @@ export const metadata: Metadata = {
   openGraph: { type: 'website', url: '/build-my-posts', title, description },
 }
 
-export default async function StartPage({ searchParams }: { searchParams: { website?: string | string[] } }) {
+export default async function StartPage(props: { searchParams: Promise<{ website?: string | string[] }> }) {
+  const searchParams = await props.searchParams
   // The people who run GrowZen AI make plans here to send to businesses
   const owner = await isSiteOwner()
   if (!owner && (await getSession())) redirect('/dashboard/planner')

@@ -20,7 +20,7 @@ export function HostedShell({ blog, business, children }: { blog: HostedBlog; bu
       </header>
       <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-10 sm:py-14">{children}</main>
       <footer className="border-t px-5 py-6 text-center text-xs text-gray-500">
-        {blog.name}. Blog hosted by <a href="/" className="underline">{SITE_NAME}</a>
+        {blog.name}. Blog hosted by <Link href="/" className="underline">{SITE_NAME}</Link>
       </footer>
     </div>
   )

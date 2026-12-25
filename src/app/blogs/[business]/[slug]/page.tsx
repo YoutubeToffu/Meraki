@@ -8,15 +8,17 @@ import { absoluteUrl } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
 
-type Props = { params: { business: string; slug: string } }
+type Params = { business: string; slug: string }
+type Props = { params: Promise<Params> }
 
-async function load({ business, slug }: Props['params']) {
+async function load({ business, slug }: Params) {
   const blog = await getHostedBlog(business)
   const article = blog && (await getHostedArticle(blog.id, slug))
   return blog && article ? { blog, article } : null
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params
   const found = await load(params)
   if (!found) return {}
   const { blog, article } = found
@@ -32,7 +34,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function HostedArticlePage({ params }: Props) {
+export default async function HostedArticlePage(props: Props) {
+  const params = await props.params
   const found = await load(params)
   if (!found) notFound()
   const { blog, article } = found

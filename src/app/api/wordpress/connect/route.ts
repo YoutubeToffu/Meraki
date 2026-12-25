@@ -23,13 +23,14 @@ export async function POST(request: Request) {
 
     const state = crypto.randomBytes(16).toString('hex')
     const handover: WordPressHandover = { state, organizationId: ctx.organizationId, site, api, articleId }
-    cookies().set(WORDPRESS_COOKIE, encryptSecret(JSON.stringify(handover)), {
+    const jar = await cookies()
+    jar.set(WORDPRESS_COOKIE, encryptSecret(JSON.stringify(handover)), {
       httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 900, path: '/api/wordpress',
     })
     const url = new URL(authorize)
     url.searchParams.set('app_name', 'GrowZen AI')
     url.searchParams.set('app_id', '6f0d8f5e-3c0b-4c55-9d5a-0a4f3b0f7c21')
-    url.searchParams.set('success_url', `${siteUrl()}/api/wordpress/callback?state=${state}`)
+    url.searchParams.set('success_url', `${await siteUrl()}/api/wordpress/callback?state=${state}`)
     return { url: url.toString() }
   })
 }
