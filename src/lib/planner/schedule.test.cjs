@@ -1,6 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { planDays, nextFreeDay, zonedTime, localDay, movedTime } = require('./schedule.ts')
+const { planDays, nextFreeDay, zonedTime, localDay, movedTime, carouselDays } = require('./schedule.ts')
 
 test('plans the chosen weekdays from tomorrow and skips days that already have a post', () => {
   const now = new Date('2026-12-24T19:00:00Z') // a Thursday
@@ -10,6 +10,19 @@ test('plans the chosen weekdays from tomorrow and skips days that already have a
   assert.equal(days.at(-1), '2027-01-22')
   assert.equal(days.some((d) => [0, 6].includes(new Date(d).getUTCDay())), false)
   assert.equal(planDays({ now, timezone: 'UTC', postsPerWeek: 7, taken: [] }).length, 30)
+})
+
+test('gives one post a week several pictures, and prefers topics that teach', () => {
+  const posts = [
+    { day: '2026-12-28', theme: 'Question' }, // Monday
+    { day: '2026-12-30', theme: 'Tip' },
+    { day: '2027-01-03', theme: 'Service' }, // Sunday of the same week
+    { day: '2027-01-04', theme: 'Question' },
+    { day: '2027-01-05', theme: 'Season' },
+    { day: '2027-01-06', theme: 'Meet us' },
+  ]
+  assert.deepEqual(carouselDays(posts), ['2026-12-30', '2027-01-05'])
+  assert.deepEqual(carouselDays([]), [])
 })
 
 test('uses the day in the customer time zone', () => {

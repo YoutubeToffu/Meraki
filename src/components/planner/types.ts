@@ -79,6 +79,10 @@ export const sendJson = <T = unknown>(url: string, method: string, body: unknown
 export const pictureUrl = (id: string, version?: string) =>
   `/api/media/${id}.jpg${version ? `?v=${encodeURIComponent(version)}` : ''}`
 
+// Every picture of a post, in order
+export const postPictures = (item: PlanItem) =>
+  item.cardId ? [item.cardId, ...(item.card?.slides ?? []).map((_, i) => `${item.cardId}-${i + 2}`)] : []
+
 export type PostState = 'review' | 'approved' | 'missed' | 'publishing' | 'published' | 'failed'
 
 const HOUR_MS = 60 * 60 * 1000

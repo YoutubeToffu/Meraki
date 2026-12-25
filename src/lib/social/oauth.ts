@@ -6,7 +6,8 @@ import type { SocialPlatformId } from '@/lib/social/platforms'
 
 export const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
 export const META_GRAPH_VERSION = process.env.META_GRAPH_VERSION || 'v25.0'
-const LINKEDIN_VERSION = process.env.LINKEDIN_API_VERSION || '202511'
+// LinkedIn switches a version off about a year after its month
+export const LINKEDIN_VERSION = process.env.LINKEDIN_API_VERSION || '202611'
 
 export type ProviderId = 'linkedin' | 'meta' | 'threads' | 'x' | 'pinterest' | 'tiktok' | 'youtube'
 
@@ -85,18 +86,20 @@ function url(base: string, params: Record<string, string | undefined>) {
 }
 
 // ---------- LinkedIn ----------
+// Company Pages need LinkedIn's Community Management API, which must be the only product on its app.
+// So it has its own app and keys, and that app has no "Sign In with OpenID Connect".
+const linkedinPages = () => !!process.env.LINKEDIN_PAGES_CLIENT_ID
+
 const linkedin: Provider = {
   id: 'linkedin',
   label: 'LinkedIn',
   platforms: ['LINKEDIN'],
-  clientId: env('LINKEDIN_CLIENT_ID'),
-  clientSecret: env('LINKEDIN_CLIENT_SECRET'),
+  clientId: () => env(linkedinPages() ? 'LINKEDIN_PAGES_CLIENT_ID' : 'LINKEDIN_CLIENT_ID')(),
+  clientSecret: () => env(linkedinPages() ? 'LINKEDIN_PAGES_CLIENT_SECRET' : 'LINKEDIN_CLIENT_SECRET')(),
   authorizeUrl({ state, redirectUri }) {
-    const scopes = ['openid', 'profile', 'email', 'w_member_social']
-    // Company Pages need the Community Management API product (LinkedIn review)
-    if (process.env.LINKEDIN_ORG_ACCESS === 'true') {
-      scopes.push('r_organization_admin', 'w_organization_social')
-    }
+    const scopes = linkedinPages()
+      ? ['r_basicprofile', 'w_member_social', 'r_organization_admin', 'w_organization_social']
+      : ['openid', 'profile', 'email', 'w_member_social']
     return url('https://www.linkedin.com/oauth/v2/authorization', {
       response_type: 'code',
       client_id: this.clientId(),
@@ -125,7 +128,11 @@ const linkedin: Provider = {
   },
   async discover(tokens) {
     const auth = { Authorization: `Bearer ${tokens.accessToken}` }
-    const me = await call('https://api.linkedin.com/v2/userinfo', { headers: auth })
+    const me = linkedinPages()
+      ? await call('https://api.linkedin.com/v2/me', { headers: auth }).then((p) => ({
+          sub: p.id, name: [p.localizedFirstName, p.localizedLastName].filter(Boolean).join(' '), email: '',
+        }))
+      : await call('https://api.linkedin.com/v2/userinfo', { headers: auth })
     const accounts: DiscoveredAccount[] = [
       {
         platform: 'LINKEDIN',
@@ -134,7 +141,7 @@ const linkedin: Provider = {
         tokens,
       },
     ]
-    if (process.env.LINKEDIN_ORG_ACCESS === 'true') {
+    if (linkedinPages()) {
       const headers = { ...auth, 'LinkedIn-Version': LINKEDIN_VERSION, 'X-Restli-Protocol-Version': '2.0.0' }
       try {
         const acls = await call(
@@ -195,7 +202,8 @@ const meta: Provider = {
       redirect_uri: redirectUri,
       state,
       response_type: 'code',
-      scope: scopes.join(','),
+      // Apps with Facebook Login for Business keep the permissions in a saved configuration
+      ...(process.env.META_LOGIN_CONFIG_ID ? { config_id: process.env.META_LOGIN_CONFIG_ID } : { scope: scopes.join(',') }),
     })
   },
   async exchange({ code, redirectUri }) {
@@ -320,7 +328,7 @@ const x: Provider = {
       response_type: 'code',
       client_id: this.clientId(),
       redirect_uri: redirectUri,
-      scope: 'tweet.read tweet.write users.read offline.access',
+      scope: 'tweet.read tweet.write users.read media.write offline.access',
       state,
       code_challenge: codeChallenge,
       code_challenge_method: 'S256',

@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { isCheckoutOpen } from '@/lib/billing'
-import { isAutomaticPublishingOn } from '@/lib/cron-auth'
+import { isPlannerPostingOn } from '@/lib/cron-auth'
 import { canCompose } from '@/lib/social/auth'
 import { oauthPlatforms } from '@/lib/social/oauth'
 import { plannerRoute } from '@/lib/planner/http'
@@ -68,7 +68,7 @@ export async function GET() {
       ),
       connectable: oauthPlatforms().filter(isPlannerPlatform),
       photoIds: photos.map((p) => p.id),
-      automaticPublishing: isAutomaticPublishingOn(),
+      automaticPublishing: isPlannerPostingOn(),
     }
   })
 }

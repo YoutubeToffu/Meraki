@@ -1,3 +1,4 @@
+import { Resend } from 'resend'
 import { prisma } from '@/lib/prisma'
 import { decryptSecret, encryptSecret, getOrgMailer } from '@/lib/email-config'
 import { publishToPlatform, PublishError } from '@/lib/social/publishers'
@@ -13,6 +14,9 @@ const LOCK_TIMEOUT_MS = 10 * 60 * 1000
 // A planned post that missed its day (no account yet, or publishing switched off) waits for
 // its owner to pick a new date, so switching publishing on never posts a backlog at once.
 const PLANNED_POST_MAX_DELAY_MS = 24 * 60 * 60 * 1000
+// Stop starting new posts after this long, so a run ends before its 5 minute limit
+const RUN_BUDGET_MS = 200 * 1000
+const PARALLEL_POSTS = 4
 const RETRY_BACKOFF_MS = [5 * 60 * 1000, 30 * 60 * 1000]
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
@@ -49,6 +53,26 @@ export async function notifySocial(
     )
   } catch (err) {
     console.error('Social notification failed:', err)
+  }
+}
+
+// Tells the owner that a planner post did not go out everywhere. Most planner customers never set up
+// their own email sending, so this comes from GrowZen AI.
+async function notifyPlannerProblem(email: string, title: string, errors: string[]) {
+  if (!process.env.RESEND_API_KEY) return
+  const safe = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  try {
+    await new Resend(process.env.RESEND_API_KEY).emails.send({
+      from: process.env.EMAIL_FROM || 'connect@growzenai.com',
+      to: email,
+      subject: 'One of your posts did not go out',
+      html:
+        `<p>Your post "${safe(title)}" did not go out everywhere:</p>` +
+        `<ul>${errors.map((e) => `<li>${safe(e)}</li>`).join('')}</ul>` +
+        `<p><a href="${appUrl}/dashboard/planner">Open your planner</a> to fix it and try again.</p>`,
+    })
+  } catch (err) {
+    console.error('Planner notification failed:', err)
   }
 }
 
@@ -198,7 +222,7 @@ async function publishPost(postId: string) {
     }
   }
 
-  const targets = await prisma.socialPostTarget.findMany({ where: { postId } })
+  const targets = await prisma.socialPostTarget.findMany({ where: { postId }, include: { account: { select: { displayName: true } } } })
   const pending = targets.filter((t) => t.status === 'PENDING')
 
   if (pending.length > 0) {
@@ -223,9 +247,20 @@ async function publishPost(postId: string) {
       lockedAt: null,
       ...(published > 0 ? { publishedAt: new Date() } : {}),
     },
-    include: { createdBy: { select: { email: true } } },
+    include: { createdBy: { select: { email: true } }, planItem: { select: { id: true } } },
   })
 
+  if (finished.planItem) {
+    // A month of "it went out" emails would be noise
+    if (status !== 'PUBLISHED') {
+      await notifyPlannerProblem(
+        finished.createdBy.email,
+        finished.title || finished.content.slice(0, 60),
+        targets.flatMap((t) => (t.status === 'FAILED' ? [`${t.account.displayName}: ${t.lastError || 'Unknown problem'}`] : [])),
+      )
+    }
+    return
+  }
   await notifySocial(
     finished.organizationId,
     [finished.createdBy],
@@ -236,7 +271,7 @@ async function publishPost(postId: string) {
 
 // Publishes approved posts that are due. Only posts with an owner approval are ever picked up.
 export async function processDueSocialPosts(
-  opts: { postId?: string; organizationId?: string; limit?: number } = {},
+  opts: { postId?: string; organizationId?: string; kind?: 'planner' | 'social'; limit?: number } = {},
 ) {
   const now = new Date()
   const staleLock = new Date(now.getTime() - LOCK_TIMEOUT_MS)
@@ -245,6 +280,8 @@ export async function processDueSocialPosts(
     where: {
       ...(opts.postId ? { id: opts.postId } : {}),
       ...(opts.organizationId ? { organizationId: opts.organizationId } : {}),
+      ...(opts.kind === 'planner' ? { planItem: { isNot: null }, organization: { plan: { not: 'FREE' as const } } } : {}),
+      ...(opts.kind === 'social' ? { planItem: null } : {}),
       approvedAt: { not: null },
       approvedById: { not: null },
       // Planner posts can be approved before any account is connected
@@ -269,7 +306,8 @@ export async function processDueSocialPosts(
   })
 
   let processed = 0
-  for (const { id } of candidates) {
+  const startedAt = Date.now()
+  const publishNext = async (id: string) => {
     // Atomic claim so concurrent cron runs never publish the same post twice
     const claimed = await prisma.socialPost.updateMany({
       where: {
@@ -281,7 +319,7 @@ export async function processDueSocialPosts(
       },
       data: { status: 'PUBLISHING', lockedAt: now },
     })
-    if (claimed.count === 0) continue
+    if (claimed.count === 0) return
 
     try {
       await publishPost(id)
@@ -294,5 +332,10 @@ export async function processDueSocialPosts(
     }
     processed++
   }
+  await Promise.all(
+    Array.from({ length: PARALLEL_POSTS }, async () => {
+      while (candidates.length > 0 && Date.now() - startedAt < RUN_BUDGET_MS) await publishNext(candidates.shift()!.id)
+    }),
+  )
   return { processed }
 }

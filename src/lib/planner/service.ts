@@ -1,11 +1,11 @@
 import { Prisma, type BusinessProfile } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { composePostText, validateForPlatform } from '@/lib/social/platforms'
-import { planIdeas, readIdeas, writePosts, type BusinessDetails, type PlannedPost, type PostTexts } from '@/lib/planner/ai'
-import { CARD_LAYOUTS, type CardLayout, type CardSpec } from '@/lib/planner/card'
-import { mediaUrl } from '@/lib/planner/media'
+import { planIdeas, readIdeas, writePostsWithSlides, type BusinessDetails, type PlannedPost, type PostTexts } from '@/lib/planner/ai'
+import { CARD_LAYOUTS, type CardLayout, type CardSlide, type CardSpec } from '@/lib/planner/card'
+import { pictureUrls } from '@/lib/planner/media'
 import { isPlannerPlatform, PLANNER_LABELS, PLANNER_PLATFORMS, type PlannerPlatform } from '@/lib/planner/platforms'
-import { localDay, movedTime, nextFreeDay, planDays, zonedTime } from '@/lib/planner/schedule'
+import { carouselDays, localDay, movedTime, nextFreeDay, planDays, zonedTime } from '@/lib/planner/schedule'
 
 export class PlannerError extends Error {
   constructor(message: string, readonly status = 400) {
@@ -185,7 +185,7 @@ export async function generatePlan(organizationId: string, userId: string) {
     const [avoid, photos] = await Promise.all([recentHeadlines(organizationId), photoIds(organizationId)])
     const ideas = savedIdeas.length ? savedIdeas : await planIdeas(profile, days, avoid)
     const toWrite = paid ? ideas : ideas.slice(0, FREE_POSTS)
-    const posts = await writePosts(profile, toWrite, platforms)
+    const { posts, slides } = await writePostsWithSlides(profile, toWrite, platforms, paid ? carouselDays(toWrite) : [])
     if (ideas.length < days.length / 2 && !savedIdeas.length) throw new PlannerError('We could not write your posts just now. Please try again.', 502)
     if (posts.length === 0 || posts.length < toWrite.length / 2) throw new PlannerError('We could not write your posts just now. Please try again.', 502)
 
@@ -202,7 +202,7 @@ export async function generatePlan(organizationId: string, userId: string) {
         })
         for (let index = 0; index < posts.length; index++) {
           const post = posts[index]
-          await createItem(tx, { organizationId, userId, planId: plan.id, profile, platforms, post, spec: cardSpec(index, post, photos) })
+          await createItem(tx, { organizationId, userId, planId: plan.id, profile, platforms, post, spec: { ...cardSpec(index, post, photos), slides: slides.get(post.day) ?? null } })
         }
         await tx.contentPlan.update({
           where: { id: plan.id },
@@ -237,7 +237,7 @@ export async function createItem(
       createdById: o.userId,
       title: o.post.headline,
       content: mainText(o.platforms, o.post.texts),
-      mediaUrls: [mediaUrl(card.id)],
+      mediaUrls: pictureUrls(card.id, o.spec),
       aiGenerated: true,
       scheduledAt: zonedTime(o.post.day, o.profile.postTime, o.profile.timezone),
       events: { create: { action: 'CREATED', note: 'Social planner', userId: o.userId } },
@@ -355,6 +355,7 @@ export interface ItemEdit {
   subline?: string | null
   layout?: CardLayout
   photoId?: string | null
+  slides?: CardSlide[] | null // null goes back to one picture
   day?: string
   time?: string
 }
@@ -375,13 +376,14 @@ export async function editItem(organizationId: string, userId: string, itemId: s
     headline: edit.headline ?? before.headline,
     subline: edit.subline !== undefined ? edit.subline : before.subline ?? null,
     photoId: edit.photoId !== undefined ? edit.photoId : before.photoId ?? null,
+    slides: edit.slides !== undefined ? edit.slides : before.slides ?? null,
   }
   if (spec.photoId && !(await prisma.mediaAsset.count({ where: { id: spec.photoId, organizationId, kind: 'PHOTO' } }))) {
     throw new PlannerError('That photo was not found', 404)
   }
   if (spec.layout === 'photo' && !spec.photoId) throw new PlannerError('Choose a photo for this picture')
   const newPicture = !card || JSON.stringify(spec) !== JSON.stringify({
-    layout: before.layout, headline: before.headline, subline: before.subline ?? null, photoId: before.photoId ?? null,
+    layout: before.layout, headline: before.headline, subline: before.subline ?? null, photoId: before.photoId ?? null, slides: before.slides ?? null,
   })
 
   let scheduledAt = item.post.scheduledAt
@@ -396,7 +398,7 @@ export async function editItem(organizationId: string, userId: string, itemId: s
     const cardId = newPicture
       ? (await tx.mediaAsset.create({ data: cardData(organizationId, spec), select: { id: true } })).id
       : item.cardId!
-    const mediaUrls = [mediaUrl(cardId)]
+    const mediaUrls = pictureUrls(cardId, spec)
     const issues = textIssues({ platforms: item.platforms, texts, mediaUrls })
     if (issues.length) throw new PlannerError(issues.join('. '))
 
@@ -439,7 +441,11 @@ export async function swapItem(organizationId: string, userId: string, itemId: s
   const profile = await requireProfile(organizationId)
   const [avoid, photos] = await Promise.all([recentHeadlines(organizationId), photoIds(organizationId)])
   const ideas = await planIdeas(profile, [localDay(item.post.scheduledAt ?? new Date(), profile.timezone)], avoid)
-  const [post] = await writePosts(profile, ideas, platformsOf(item.platforms))
+  const card = item.cardId ? await prisma.mediaAsset.findFirst({ where: { id: item.cardId, organizationId }, select: { spec: true } }) : null
+  const hadSlides = !!(card?.spec as unknown as CardSpec | null)?.slides?.length
+  const { posts: [post], slides } = await writePostsWithSlides(
+    profile, ideas, platformsOf(item.platforms), hadSlides ? ideas.map((i) => i.day) : [],
+  )
   if (!post) throw new PlannerError('We could not write a new post just now. Please try again.', 502)
 
   const spec = cardSpec(Math.floor(Math.random() * 12), post, photos)
@@ -449,6 +455,7 @@ export async function swapItem(organizationId: string, userId: string, itemId: s
     subline: spec.subline,
     layout: spec.layout,
     photoId: spec.photoId ?? null,
+    slides: slides.get(post.day) ?? null,
   })
   await prisma.$transaction([
     prisma.planItem.update({ where: { id: itemId }, data: { theme: post.theme } }),
