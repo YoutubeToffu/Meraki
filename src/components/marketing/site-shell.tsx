@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { BUILD_POSTS } from '@/lib/planner/website-handover'
 import { SITE_EMAIL } from '@/lib/site'
 import { CountVisit } from './count-visit'
 import { marketingFonts } from './fonts'
@@ -8,7 +7,6 @@ import { SiteNav } from './site-nav'
 import { ThemeToggle } from './theme-toggle'
 
 const links = [
-  { label: 'Free Posts', href: BUILD_POSTS },
   { label: 'Solutions', href: '/#solutions' },
   { label: 'How It Works', href: '/#approach' },
   { label: 'Who We Help', href: '/#industries' },
@@ -64,7 +62,7 @@ export function SiteFooter() {
             </ul>
           </div>
         </div>
-        <div className={s.copyright}><span>&copy; {new Date().getFullYear()} GrowZen AI. All rights reserved.</span><Link href="/privacy">Privacy Policy</Link><span>Grow smarter. Grow faster.</span></div>
+        <div className={s.copyright}><span>&copy; {new Date().getFullYear()} GrowZen AI. All rights reserved.</span><span>Grow smarter. Grow faster.</span></div>
       </div>
     </footer>
   )
