@@ -202,8 +202,8 @@ function PublishPanel({ data, articleId, busy, onPublish, onSave, onError }: {
       <Card>
         <CardContent className="space-y-3 p-5">
           <p className="font-semibold text-gray-900">Put it on your website</p>
-          <p className="text-sm text-gray-600">With the paid plan, approved articles appear on your WordPress site or on a blog we host for you.</p>
-          <BuyButton open={data.checkoutOpen} onError={onError} label="Upgrade" />
+          <p className="text-sm text-gray-600">With Get found on Google, approved articles appear on your WordPress site or on a blog we host for you.</p>
+          <BuyButton product="search" open={data.checkoutOpen} onError={onError} label="Publish my articles" />
         </CardContent>
       </Card>
     )

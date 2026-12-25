@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   if (!code || !state || !expectedState || state !== expectedState) return redirect('error=invalid_state')
 
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('search')
     const user = session.user as { organizationId?: string; role?: string }
     if (!user.organizationId) return redirect('error=no_org')
     if (user.role !== 'OWNER' && user.role !== 'ADMIN') return redirect('error=forbidden')

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Images, Loader2, Lock, Pencil, Sparkles } from 'lucide-react'
 import { Header } from '@/components/layout/header'
@@ -38,6 +39,7 @@ export default function PlannerPage() {
   const [writing, setWriting] = useState(false)
   const [approving, setApproving] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
+  const router = useRouter()
 
   const query = useQuery({
     queryKey: ['planner'],
@@ -78,7 +80,10 @@ export default function PlannerPage() {
     window.history.replaceState(null, '', window.location.pathname)
     setWriting(true)
     sendJson('/api/billing/checkout', 'PUT', { session })
-      .then(() => toast({ title: 'Thank you. Your plan is on.' }))
+      .then(() => {
+        toast({ title: 'Thank you. Your plan is on.' })
+        router.refresh() // the menu is chosen on the server
+      })
       .then(() => writePlan())
       .catch((err) => {
         toast({ title: (err as Error).message, variant: 'destructive' })
@@ -231,7 +236,7 @@ function PlanView({ data, approving, onApproveAll, onOpen, onWrite, onChooseAcco
               <p className="font-semibold text-blue-900">Your first {data.items.length} posts are written. {data.topics.length} more are planned.</p>
               <p className="text-sm text-blue-800">Get every post written with its picture, connect your accounts and get a new plan each month.</p>
             </div>
-            <BuyButton open={data.checkoutOpen} onError={onError} />
+            <BuyButton product="social" open={data.checkoutOpen} onError={onError} label="Get all my posts" />
           </CardContent>
         </Card>
       )}

@@ -13,7 +13,7 @@ const schema = z.object({
 // POST /api/gsc/inspect — index status / canonical check for a single URL
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('search')
     const organizationId = (session.user as { organizationId?: string }).organizationId
     if (!organizationId) return NextResponse.json({ error: 'Organization not found' }, { status: 400 })
 

@@ -41,7 +41,7 @@ const answersSchema = z.object({
 // POST /api/onboarding/plan — Generate structured growth plan from collected answers
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('earlier')
     const orgId = (session.user as any).organizationId
 
     const body = await request.json()
@@ -153,7 +153,7 @@ ${rawTranscript ? `\nFull conversation transcript for additional context:\n${raw
 // GET /api/onboarding/plan — Load saved plan for this org
 export async function GET() {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('earlier')
     const orgId = (session.user as any).organizationId
 
     const saved = await prisma.onboardingSession.findUnique({

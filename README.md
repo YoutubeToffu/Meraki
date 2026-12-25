@@ -268,9 +268,20 @@ sign-ups for each promotion, counted from `?ref=` or `?utm_source=` in links, or
 `SITE_OWNER_EMAILS` (sign-in emails, separated by commas) lists who can open that page. The same people can make plans on
 `/build-my-posts` while signed in, without the visitor limits, to send to businesses. Add only emails that already have an account.
 
-New accounts see a short menu: Planner, Accounts, Billing and any tools they add on `/dashboard/tools`. The tools are listed in `src/lib/navigation.ts`.
+### Products and payment
 
-The $39 a month plan uses Stripe. The price is in `src/lib/planner/price.ts`.
+Three products are sold one by one, each a monthly Stripe subscription: Social Planner, "Get found on Google" and "Customers and email".
+Their names, prices and pages are in `src/lib/products.ts`. New accounts see Planner, Accounts and Billing, and each product adds its lines
+to the menu once it is paid for. `/dashboard/tools` is the shop. The pages and their APIs check what a workspace has bought (`src/lib/access.ts`).
+Accounts made before December 25, 2026 keep everything they had. A plan set by hand in the database (`Organization.plan`) includes every product.
+
+Only the planner is on sale. The others say "Coming soon" until they are listed here, followed by a redeploy:
+```env
+PRODUCTS_ON_SALE="search,crm"
+```
+Once "Get found on Google" is on sale, everyone can try one article and the checks for free.
+
+Payment uses Stripe. Nothing has to be set up there for each product.
 ```env
 STRIPE_SECRET_KEY="sk_test_..."
 STRIPE_WEBHOOK_SECRET="whsec_..."
@@ -311,7 +322,7 @@ For weekly checks by themselves, schedule `/api/visibility/process` in `vercel.j
 - **WordPress:** the customer approves access on their own site (WordPress "Application Passwords", version 5.6 or later, https only). No developer app is needed. WordPress itself publishes scheduled articles on time.
 - **Hosted blog:** `/blogs/<workspace slug>`, for any other website. A scheduled article appears once its time has come, so no scheduler is needed.
 
-One article is free; more articles and publishing need a paid plan. The limits are in `src/lib/articles/service.ts`. The picture model is in `src/lib/articles/ai.ts`; if it is not available, the article gets a picture with its title.
+One article is free; more articles and publishing need the "Get found on Google" product. The limits are in `src/lib/articles/service.ts`. The picture model is in `src/lib/articles/ai.ts`; if it is not available, the article gets a picture with its title.
 The table is in `prisma/sql/2026-12-25-articles.sql`.
 
 ### Social account connections (one-click Connect)

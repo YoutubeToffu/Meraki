@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { canCompose } from '@/lib/social/auth'
-import { plannerRoute } from '@/lib/planner/http'
+import { searchRoute } from '@/lib/planner/http'
 import { PlannerError } from '@/lib/planner/service'
 import { searchPlaces } from '@/lib/visibility/service'
 
@@ -11,7 +11,7 @@ const schema = z.object({ query: z.string().trim().min(3, 'Write your business n
 
 // POST /api/visibility/place - Find the business on Google Maps
 export async function POST(request: Request) {
-  return plannerRoute(async (ctx) => {
+  return searchRoute(async (ctx) => {
     if (!canCompose(ctx)) throw new PlannerError('You cannot run checks', 403)
     return searchPlaces(ctx.organizationId, schema.parse(await request.json()).query)
   })

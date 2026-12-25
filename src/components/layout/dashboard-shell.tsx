@@ -5,20 +5,24 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Menu, Sparkles, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { SimpleMenuContext } from '@/components/layout/simple-menu'
+import { AccessContext, type Workspace } from '@/components/layout/access'
+import { Locked } from '@/components/layout/locked'
+import { areaOf, canOpen } from '@/lib/products'
 import { Sidebar } from '@/components/layout/sidebar'
 
 /**
  * Signed-in app frame. On desktop the sidebar is always shown on the left.
  * On phones and small tablets it is hidden behind a menu button and slides in as a drawer.
  */
-export function DashboardShell({ simpleTools, children }: { simpleTools: string[] | null; children: React.ReactNode }) {
+export function DashboardShell({ workspace, children }: { workspace: Workspace; children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
   const router = useRouter()
 
   // The main dashboard is about leads and email, so the short menu starts at the planner
-  const leaving = simpleTools !== null && pathname === '/dashboard'
+  const leaving = workspace.menu !== null && pathname === '/dashboard'
+  const area = areaOf(pathname ?? '')
+  const locked = area && !canOpen(workspace, area) ? area : null
   useEffect(() => {
     if (leaving) router.replace('/dashboard/planner')
   }, [leaving, router])
@@ -42,7 +46,7 @@ export function DashboardShell({ simpleTools, children }: { simpleTools: string[
   }, [open])
 
   return (
-    <SimpleMenuContext.Provider value={simpleTools}>
+    <AccessContext.Provider value={workspace}>
     <div className="flex h-[100dvh] overflow-hidden">
       {/* Desktop sidebar */}
       <div className="hidden lg:flex lg:shrink-0">
@@ -97,9 +101,9 @@ export function DashboardShell({ simpleTools, children }: { simpleTools: string[
           </Link>
         </div>
 
-        <main className="min-w-0 flex-1 overflow-auto bg-gray-50">{leaving ? null : children}</main>
+        <main className="min-w-0 flex-1 overflow-auto bg-gray-50">{leaving ? null : locked ? <Locked area={locked} /> : children}</main>
       </div>
     </div>
-    </SimpleMenuContext.Provider>
+    </AccessContext.Provider>
   )
 }

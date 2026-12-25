@@ -3,15 +3,15 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
-import { findTabGroup, matchesPath, simpleNavItems } from '@/lib/navigation'
-import { useSimpleMenu } from '@/components/layout/simple-menu'
+import { findTabGroup, matchesPath, toolItems } from '@/lib/navigation'
+import { useAccess } from '@/components/layout/access'
 
 /** Tabs for pages that share one menu item (e.g. Sequences / Campaigns / Autopilot). */
 export function SectionTabs() {
   const pathname = usePathname() || ''
-  const tools = useSimpleMenu()
-  const group = tools ? findTabGroup(pathname, simpleNavItems(tools)) : findTabGroup(pathname)
-  if (!group?.tabs) return null
+  const workspace = useAccess()
+  const group = workspace.menu ? findTabGroup(pathname, toolItems(workspace)) : findTabGroup(pathname)
+  if (!group?.tabs || group.tabs.length < 2) return null
 
   return (
     <nav className="flex gap-1 overflow-x-auto whitespace-nowrap px-4 sm:px-6 -mb-px" aria-label={`${group.name} sections`}>

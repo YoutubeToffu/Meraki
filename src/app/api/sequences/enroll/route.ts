@@ -13,7 +13,7 @@ const enrollSchema = z.object({
 // POST /api/sequences/enroll — Enroll leads into a sequence
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const body = await request.json()
@@ -114,7 +114,7 @@ export async function POST(request: Request) {
 // GET /api/sequences/enroll?sequenceId=xxx — List enrollments for a sequence
 export async function GET(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const { searchParams } = new URL(request.url)
@@ -162,7 +162,7 @@ export async function GET(request: Request) {
 // PATCH /api/sequences/enroll — Pause/resume enrollment
 export async function PATCH(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const { enrollmentId, action } = await request.json()
@@ -221,7 +221,7 @@ export async function PATCH(request: Request) {
 // DELETE /api/sequences/enroll — Remove a lead from a sequence
 export async function DELETE(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const { searchParams } = new URL(request.url)

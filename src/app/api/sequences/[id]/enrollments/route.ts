@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const sequence = await prisma.sequence.findFirst({

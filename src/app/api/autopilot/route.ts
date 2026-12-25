@@ -23,7 +23,7 @@ const createSchema = z.object({
 // GET /api/autopilot — List AI campaigns
 export async function GET(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const campaigns = await prisma.aiCampaign.findMany({
@@ -74,7 +74,7 @@ export async function GET(request: Request) {
 // POST /api/autopilot — Create AI campaign + enroll leads
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const body = await request.json()
@@ -173,7 +173,7 @@ export async function POST(request: Request) {
 // PATCH /api/autopilot — Pause / Resume / Stop
 export async function PATCH(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const { id, status } = await request.json()
@@ -200,7 +200,7 @@ export async function PATCH(request: Request) {
 // DELETE /api/autopilot — Delete campaign
 export async function DELETE(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const { searchParams } = new URL(request.url)

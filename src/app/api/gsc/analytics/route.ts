@@ -25,7 +25,7 @@ const pick = (r: GscRow) => ({
 // GET /api/gsc/analytics?site=...&days=28
 export async function GET(request: NextRequest) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('search')
     const organizationId = (session.user as { organizationId?: string }).organizationId
     if (!organizationId) return NextResponse.json({ error: 'Organization not found' }, { status: 400 })
 

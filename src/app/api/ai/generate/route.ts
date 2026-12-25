@@ -56,7 +56,7 @@ const generateContentSchema = z.object({
 // POST /api/ai/generate - Generate AI content via GPT-4o
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const body = await request.json()
     const validatedData = generateContentSchema.parse(body)
 

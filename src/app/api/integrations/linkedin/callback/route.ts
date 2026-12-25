@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
   try {
     // We need the session — but OAuth redirects lose the session cookie in some setups.
     // We'll rely on the session cookie being present.
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('earlier')
     const orgId = (session.user as any).organizationId
 
     // Exchange code for token

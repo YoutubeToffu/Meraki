@@ -1,19 +1,31 @@
+import type { Workspace } from '@/components/layout/access'
 import { DashboardShell } from '@/components/layout/dashboard-shell'
+import { accessOf, accessSelect } from '@/lib/access'
 import { getSession } from '@/lib/auth-helpers'
+import { isCheckoutOpen } from '@/lib/billing'
+import { shortMenu } from '@/lib/navigation'
+import { PRODUCT_IDS } from '@/lib/products'
 import { prisma } from '@/lib/prisma'
 
-// The added tools for workspaces on the short menu, or null for the full menu.
-async function simpleMenuTools(): Promise<string[] | null> {
+const FULL: Workspace = { earlier: true, owned: [], onSale: [], menu: null, checkout: [] }
+
+// What this workspace may open, and what its menu shows.
+async function workspace(): Promise<Workspace> {
   const session = await getSession()
   const organizationId = (session?.user as { organizationId?: string } | undefined)?.organizationId
-  if (!organizationId) return null
+  if (!organizationId) return FULL
   try {
-    const account = await prisma.plannerAccount.findUnique({ where: { organizationId }, select: { simpleMenu: true, tools: true } })
-    return account?.simpleMenu ? account.tools : null
+    const row = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: accessSelect })
+    const access = accessOf(row)
+    return {
+      ...access,
+      menu: row.plannerAccount?.simpleMenu ? shortMenu(access, row.plannerAccount.tools) : null,
+      checkout: PRODUCT_IDS.filter(isCheckoutOpen),
+    }
   } catch (err) {
-    // The full menu is better than no app
-    console.error('Could not read the menu choice:', err)
-    return null
+    // The full menu is better than no app. The APIs behind it check for themselves.
+    console.error('Could not read what this workspace may open:', err)
+    return FULL
   }
 }
 
@@ -22,5 +34,5 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
-  return <DashboardShell simpleTools={await simpleMenuTools()}>{children}</DashboardShell>
+  return <DashboardShell workspace={await workspace()}>{children}</DashboardShell>
 }

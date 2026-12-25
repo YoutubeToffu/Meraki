@@ -24,7 +24,7 @@ const sendEmailSchema = z.object({
 // POST /api/emails/send - Send email to one or more leads
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
     const userId = (session.user as any).id
 

@@ -14,7 +14,7 @@ const schema = z.object({ tone: z.enum(TONES).default('professional') })
 export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     if (!canCompose(ctx)) return forbidden()
     const { tone } = schema.parse(await request.json().catch(() => ({})))
     const result = await draftFromIdea({

@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { SectionTabs } from '@/components/layout/section-tabs'
-import { useSimpleMenu } from '@/components/layout/simple-menu'
+import { useAccess } from '@/components/layout/access'
 
 interface HeaderProps {
   title: string
@@ -15,7 +15,7 @@ interface HeaderProps {
 export function Header({ title, description, action }: HeaderProps) {
   const router = useRouter()
   const pathname = usePathname()
-  const simple = useSimpleMenu() !== null
+  const simple = useAccess().menu !== null
 
   const searchLeads = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()

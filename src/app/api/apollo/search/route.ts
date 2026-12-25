@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 // Body: { jobTitles?, companies?, locations?, industries?, keywords?, page? }
 export async function POST(request: Request) {
   try {
-    await getRequiredSession()
+    await getRequiredSession('crm')
   } catch (e) {
     return handleAuthError(e)
   }

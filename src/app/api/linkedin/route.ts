@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 // Returns: stats, recent LinkedIn activities, leads with LinkedIn profiles
 export async function GET(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const { searchParams } = new URL(request.url)
@@ -115,7 +115,7 @@ export async function GET(request: Request) {
 // POST /api/linkedin — Log a LinkedIn activity manually
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
     const userId = (session.user as any).id
 

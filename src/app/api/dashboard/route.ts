@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 // GET /api/dashboard - The totals shown on the Dashboard
 export async function GET() {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('earlier')
     const organizationId = (session.user as any).organizationId as string
     const [emailsSent, meetings, templates, byStatus] = await Promise.all([
       prisma.email.count({ where: { lead: { organizationId }, sentAt: { not: null } } }),

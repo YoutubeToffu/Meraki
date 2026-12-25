@@ -174,7 +174,7 @@ function Articles({ data, searching, onFindIdeas, onChanged, onError }: {
                 {data.freeLeft > 0 ? 'Choose a topic below and we write it with a picture.' : 'Get more articles written, and publish them on your website.'}
               </p>
             </div>
-            {data.freeLeft === 0 && <BuyButton open={data.checkoutOpen} onError={(m) => onError(new Error(m))} label="Upgrade" />}
+            {data.freeLeft === 0 && <BuyButton product="search" open={data.checkoutOpen} onError={(m) => onError(new Error(m))} label="Get more articles" />}
           </CardContent>
         </Card>
       )}

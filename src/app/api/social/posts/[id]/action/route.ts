@@ -27,7 +27,7 @@ const bad = (message: string, details?: string[]) =>
 export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     if (!canCompose(ctx)) return forbidden('Viewers cannot change posts')
 
     const { action, note, expectedUpdatedAt } = actionSchema.parse(await request.json())

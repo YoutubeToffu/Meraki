@@ -1,7 +1,8 @@
 import type { GoogleBusinessConnection } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { emailFromIdToken, GoogleTokenError, googleTokenRequest, type GoogleTokens } from '@/lib/gmail'
-import { PlannerError, requirePaid } from '@/lib/planner/service'
+import { ownsProduct } from '@/lib/access'
+import { PlannerError } from '@/lib/planner/service'
 import { decryptSecret, encryptSecret } from '@/lib/secrets'
 
 // Connects a customer's Google Business Profile. Google approves each app for this by hand; see the README.
@@ -91,7 +92,9 @@ export async function requireLocation(organizationId: string) {
 }
 
 export const requireBusinessPlan = (organizationId: string) =>
-  requirePaid(organizationId, 'Google Business Profile is part of the paid plan.')
+  ownsProduct(organizationId, 'search').then((owned) => {
+    if (!owned) throw new PlannerError('Google Business Profile is part of "Get found on Google". See More tools.', 402)
+  })
 
 async function accessToken(row: GoogleBusinessConnection, forceRefresh = false): Promise<string> {
   if (!forceRefresh && row.expiresAt.getTime() - 60_000 > Date.now()) return decryptSecret(row.accessTokenEnc)

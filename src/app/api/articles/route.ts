@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { accessOf, accessSelect } from '@/lib/access'
 import { addOwnIdea, FREE_ARTICLES, isBusy, wordPressAccounts } from '@/lib/articles/service'
 import { blogPath } from '@/lib/articles/hosted'
 import { isCheckoutOpen } from '@/lib/billing'
-import { plannerRoute } from '@/lib/planner/http'
+import { searchRoute } from '@/lib/planner/http'
 import { PlannerError } from '@/lib/planner/service'
 import { canCompose } from '@/lib/social/auth'
 
@@ -11,9 +12,9 @@ export const dynamic = 'force-dynamic'
 
 // GET /api/articles - Everything the articles page shows
 export async function GET() {
-  return plannerRoute(async ({ organizationId, role }) => {
+  return searchRoute(async ({ organizationId, role }) => {
     const [organization, profile, articles, written, accounts, photos] = await Promise.all([
-      prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { name: true, slug: true, plan: true } }),
+      prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { ...accessSelect, name: true, slug: true } }),
       prisma.businessProfile.findUnique({ where: { organizationId } }),
       prisma.article.findMany({
         where: { organizationId, status: { not: 'REMOVED' } },
@@ -31,9 +32,9 @@ export async function GET() {
       role,
       organizationName: organization.name,
       profile,
-      paid: organization.plan !== 'FREE',
+      paid: accessOf(organization).owned.includes('search'),
       freeLeft: Math.max(0, FREE_ARTICLES - written),
-      checkoutOpen: isCheckoutOpen(),
+      checkoutOpen: isCheckoutOpen('search'),
       blogPath: blogPath(organization.slug),
       articles: articles.map(({ startedAt, ...a }) => ({
         ...a,
@@ -48,7 +49,7 @@ export async function GET() {
 
 // POST /api/articles - Add the customer's own topic
 export async function POST(request: Request) {
-  return plannerRoute(async (ctx) => {
+  return searchRoute(async (ctx) => {
     if (!canCompose(ctx)) throw new PlannerError('You cannot change this', 403)
     const { title } = z
       .object({ title: z.string().trim().min(5, 'Write a few words about the topic').max(110, 'Keep the topic under 110 characters') })

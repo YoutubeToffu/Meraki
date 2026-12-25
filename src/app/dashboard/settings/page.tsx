@@ -5,6 +5,8 @@ import type { ChangeEvent } from 'react'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from 'next-auth/react'
+import { canOpen } from '@/lib/products'
+import { useAccess } from '@/components/layout/access'
 import { Header } from '@/components/layout/header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -161,21 +163,6 @@ function getInitials(name: string | null | undefined) {
     .slice(0, 2)
 }
 
-function formatPlanName(plan: OrganizationSettings['plan']) {
-  switch (plan) {
-    case 'FREE':
-      return 'Free'
-    case 'STARTER':
-      return 'Starter'
-    case 'GROWTH':
-      return 'Growth'
-    case 'ENTERPRISE':
-      return 'Enterprise'
-    default:
-      return plan
-  }
-}
-
 function getInputValue(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
   return event.target.value
 }
@@ -185,6 +172,9 @@ export default function SettingsPage() {
   const { toast } = useToast()
   const { update: updateSession } = useSession()
   const [activeSection, setActiveSection] = useState('profile')
+  // Outreach email settings belong to Customers and email
+  const hasEmail = canOpen(useAccess(), 'crm')
+  const sections = settingsSections.filter((s) => s.id !== 'email' || hasEmail)
 
   const [gmailProblem, setGmailProblem] = useState<string | null>(null)
 
@@ -438,7 +428,7 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
-              {settingsSections.map((section) => {
+              {sections.map((section) => {
                 const isActive = activeSection === section.id
 
                 return (
@@ -715,7 +705,7 @@ export default function SettingsPage() {
                   </Card>
                 )}
 
-                {activeSection === 'email' && emailConfigQuery.data && (
+                {hasEmail && activeSection === 'email' && emailConfigQuery.data && (
                   <GmailCard
                     gmail={emailConfigQuery.data.gmail}
                     problem={gmailProblem}
@@ -725,7 +715,7 @@ export default function SettingsPage() {
                   />
                 )}
 
-                {activeSection === 'email' && !emailConfigQuery.data?.gmail.connected && (
+                {hasEmail && activeSection === 'email' && !emailConfigQuery.data?.gmail.connected && (
                   <Card>
                     <CardHeader>
                       <CardTitle>{emailConfigQuery.data?.gmail.available ? 'Or use Resend (advanced)' : 'Connect your email'}</CardTitle>
@@ -821,7 +811,7 @@ export default function SettingsPage() {
                   </Card>
                 )}
 
-                {activeSection === 'email' && (
+                {hasEmail && activeSection === 'email' && (
                   <Card>
                     <CardHeader>
                       <CardTitle>Email Preferences</CardTitle>
@@ -892,17 +882,17 @@ export default function SettingsPage() {
                   <div className="space-y-6">
                     <Card>
                       <CardHeader>
-                        <CardTitle>Current Plan</CardTitle>
+                        <CardTitle>Billing</CardTitle>
                         <CardDescription>
-                          This shows your current plan.
+                          What you pay for.
                         </CardDescription>
                       </CardHeader>
                       <CardContent>
                         <div className="flex flex-col gap-4 rounded-lg border p-4 md:flex-row md:items-center md:justify-between">
                           <div>
-                            <p className="text-lg font-semibold">{formatPlanName(organization.plan)} Plan</p>
+                            <p className="text-lg font-semibold">Plan and payments</p>
                             <p className="text-sm text-muted-foreground">
-                              Change your plan, card or invoices on the Billing page.
+                              See what you have, change your card or find invoices on the Billing page.
                             </p>
                           </div>
                           <Link href="/dashboard/billing">

@@ -54,7 +54,7 @@ export async function GET() {
       profile,
       paid,
       freePosts: FREE_POSTS,
-      checkoutOpen: isCheckoutOpen(),
+      checkoutOpen: isCheckoutOpen('social'),
       hasPlan: latestReady !== null,
       // Once paid, a topic whose day has passed can no longer be written
       topics: readIdeas(latestReady?.ideas).filter((i) => !paid || i.day > today).map(({ day, theme, headline }) => ({ day, theme, headline })),

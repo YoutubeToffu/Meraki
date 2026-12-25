@@ -7,7 +7,8 @@ import { createDraft, isGone, isRefused, loginOf, updatePost, uploadImage, type 
 import { dateRanges, getAccessToken, listSites, searchAnalytics } from '@/lib/gsc'
 import { getMedia } from '@/lib/planner/media'
 import { zonedTime } from '@/lib/planner/schedule'
-import { isPaid, PlannerError, requirePaid, requireProfile } from '@/lib/planner/service'
+import { ownsProduct } from '@/lib/access'
+import { PlannerError, requireProfile } from '@/lib/planner/service'
 import { generateSlug } from '@/lib/utils'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -19,7 +20,7 @@ const MAX_ARTICLES_PER_DAY = 5
 export const MAX_PICTURES = 5
 export const FREE_ARTICLES = 1
 
-const UPGRADE = 'This is part of the paid plan. Upgrade to get every article written and published.'
+const UPGRADE = 'More articles and publishing are part of "Get found on Google". See More tools.'
 
 export const isBusy = (a: Pick<Article, 'startedAt'>) => !!a.startedAt && Date.now() - a.startedAt.getTime() < BUSY_MS
 
@@ -61,9 +62,9 @@ export async function addIdeas(organizationId: string) {
   const [earlier, today, paid] = await Promise.all([
     prisma.article.findMany({ where: { organizationId }, select: { title: true }, orderBy: { createdAt: 'desc' }, take: 60 }),
     prisma.article.count({ where: { organizationId, createdAt: { gte: new Date(Date.now() - DAY_MS) } } }),
-    isPaid(organizationId),
+    ownsProduct(organizationId, 'search'),
   ])
-  if (!paid && earlier.length > 0) throw new PlannerError('More ideas are part of the paid plan.', 402)
+  if (!paid && earlier.length > 0) throw new PlannerError('More ideas are part of "Get found on Google". See More tools.', 402)
   if (today >= MAX_IDEAS_PER_DAY) throw new PlannerError('You have had many ideas today. Please try again tomorrow.', 429)
   const ideas = await suggestArticles(profile, IDEAS_AT_ONCE, earlier.map((a) => a.title), await googleSearches(organizationId, profile.website))
   if (ideas.length === 0) throw new PlannerError('We could not find ideas just now. Please try again.', 502)
@@ -97,7 +98,7 @@ async function freeSlug(organizationId: string, title: string, exceptId: string)
 
 export async function writeIdea(organizationId: string, id: string) {
   const profile = await requireProfile(organizationId)
-  const paid = await isPaid(organizationId)
+  const paid = await ownsProduct(organizationId, 'search')
   const startedAt = new Date()
   const idea = await prisma.$transaction(async (tx) => {
     // Locked, so clicking two ideas at once cannot pass the limits
@@ -266,7 +267,7 @@ export interface PublishOptions {
 }
 
 export async function publishArticle(organizationId: string, id: string, { site, when }: PublishOptions): Promise<{ warning: string | null }> {
-  await requirePaid(organizationId, UPGRADE)
+  if (!(await ownsProduct(organizationId, 'search'))) throw new PlannerError(UPGRADE, 402)
   const article = await requireArticle(organizationId, id)
   if (article.status !== 'DRAFT' || !article.body) throw new PlannerError('This article is already published', 409)
   const { timezone } = await requireProfile(organizationId)

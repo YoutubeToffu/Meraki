@@ -1,7 +1,8 @@
 import { Prisma, type VisibilityCheck, type VisibilityCheckKind } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { areWeeklyChecksOn } from '@/lib/cron-auth'
-import { isPaid, PlannerError, requireProfile } from '@/lib/planner/service'
+import { ownsProduct, ownsWhere } from '@/lib/access'
+import { PlannerError, requireProfile } from '@/lib/planner/service'
 import { checkAi } from '@/lib/visibility/ai-check'
 import { checkMaps, findPlaces, isMapsOn } from '@/lib/visibility/maps'
 import type { AiResult, CheckView, KindView, MapsResult, Place, VisibilityData, WebsiteResult } from '@/lib/visibility/types'
@@ -28,7 +29,7 @@ function nextTime(latest: Pick<VisibilityCheck, 'createdAt'> | null, paid: boole
 
 // Counts this check against the limits. The lock stops several requests at once from slipping past them.
 async function reserve(organizationId: string, kind: VisibilityCheckKind, target: string): Promise<string> {
-  const paid = await isPaid(organizationId)
+  const paid = await ownsProduct(organizationId, 'search')
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('visibility-check'))`
     const mine = { organizationId, kind }
@@ -122,7 +123,7 @@ async function kindView<T>(organizationId: string, kind: VisibilityCheckKind, pa
 }
 
 export async function getVisibility(organizationId: string, canRun: boolean): Promise<VisibilityData> {
-  const paid = await isPaid(organizationId)
+  const paid = await ownsProduct(organizationId, 'search')
   const [profile, website, ai, maps] = await Promise.all([
     prisma.businessProfile.findUnique({ where: { organizationId }, select: { name: true, website: true, industry: true, area: true } }),
     kindView<WebsiteResult>(organizationId, 'WEBSITE', paid),
@@ -139,7 +140,7 @@ export async function runWeeklyChecks(budgetMs: number): Promise<number> {
   const deadline = Date.now() + budgetMs
   const due = await prisma.visibilityCheck.groupBy({
     by: ['organizationId', 'kind'],
-    where: { kind: { in: ['WEBSITE', 'AI', 'MAPS'] }, organization: { plan: { not: 'FREE' } } },
+    where: { kind: { in: ['WEBSITE', 'AI', 'MAPS'] }, organization: ownsWhere('search') },
     _max: { createdAt: true },
     having: { createdAt: { _max: { lt: new Date(Date.now() - WEEK_DAYS * DAY_MS) } } },
     orderBy: { _max: { createdAt: 'asc' } },

@@ -17,7 +17,7 @@ const CONNECT_RESULTS: Record<string, string> = {
   denied: 'Google was not connected, because access was not allowed.',
   missing_permission: 'Please leave the box for managing your business ticked on Google’s page, and try again.',
   forbidden: 'Only the account owner or an admin can connect Google.',
-  unpaid: 'Google Business Profile is part of the paid plan.',
+  unpaid: 'Google Business Profile is part of Get found on Google.',
   unavailable: 'Connecting Google is not ready yet.',
   failed: 'Google was not connected. Please try again.',
 }
@@ -181,8 +181,8 @@ export default function GoogleBusinessPage() {
             <p className="text-sm text-gray-600">Connecting Google is not ready yet.</p>
           ) : !data.paid ? (
             <>
-              <p className="text-sm text-gray-600">This is part of the paid plan.</p>
-              <BuyButton open={data.checkoutOpen} onError={(title) => toast({ title, variant: 'destructive' })} />
+              <p className="text-sm text-gray-600">This is part of Get found on Google.</p>
+              <BuyButton product="search" open={data.checkoutOpen} onError={(title) => toast({ title, variant: 'destructive' })} />
             </>
           ) : data.canManage ? (
             <Button onClick={connect}>{data.expired ? 'Connect Google again' : 'Connect Google'}</Button>

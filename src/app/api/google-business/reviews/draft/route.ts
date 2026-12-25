@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { canCompose } from '@/lib/social/auth'
-import { plannerRoute } from '@/lib/planner/http'
+import { searchRoute } from '@/lib/planner/http'
 import { PlannerError } from '@/lib/planner/service'
 import { writeReply } from '@/lib/google-business/ai'
 import { getLocation, getReview } from '@/lib/google-business/api'
@@ -12,7 +12,7 @@ export const maxDuration = 60
 
 // POST /api/google-business/reviews/draft - Write a reply for the person to check. Nothing is sent to Google.
 export async function POST(request: Request) {
-  return plannerRoute(async (ctx) => {
+  return searchRoute(async (ctx) => {
     if (!canCompose(ctx)) throw new PlannerError('You cannot reply to reviews', 403)
     const { id } = z.object({ id: z.string().min(1).max(300) }).parse(await request.json())
     await requireBusinessPlan(ctx.organizationId)

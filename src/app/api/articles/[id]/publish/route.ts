@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { publishArticle, takeDown } from '@/lib/articles/service'
-import { plannerRoute } from '@/lib/planner/http'
+import { searchRoute } from '@/lib/planner/http'
 import { PlannerError } from '@/lib/planner/service'
 import { isOwner, type SocialContext } from '@/lib/social/auth'
 
@@ -21,7 +21,7 @@ function requireOwner(ctx: SocialContext) {
 // POST /api/articles/:id/publish - Approve an article and put it on the customer's blog, now or on a set day
 export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
-  return plannerRoute(async (ctx) => {
+  return searchRoute(async (ctx) => {
     requireOwner(ctx)
     return publishArticle(ctx.organizationId, params.id, schema.parse(await request.json()))
   })
@@ -30,7 +30,7 @@ export async function POST(request: Request, props: { params: Promise<{ id: stri
 // DELETE /api/articles/:id/publish - Take it off the website again
 export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
-  return plannerRoute(async (ctx) => {
+  return searchRoute(async (ctx) => {
     requireOwner(ctx)
     await takeDown(ctx.organizationId, params.id)
   })

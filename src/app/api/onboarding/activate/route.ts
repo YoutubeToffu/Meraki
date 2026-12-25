@@ -16,7 +16,7 @@ const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 // AI-written email copy. Idempotent — returns 409 if already activated.
 export async function POST(_request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('earlier')
     const orgId = (session.user as any).organizationId
 
     // ── Load saved plan ───────────────────────────────────────────────────────
@@ -266,7 +266,7 @@ ${plan.slice(0, 3500)}`,
 // GET /api/onboarding/activate — Check activation status
 export async function GET(_request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('earlier')
     const orgId = (session.user as any).organizationId
 
     const onboarding = await prisma.onboardingSession.findUnique({

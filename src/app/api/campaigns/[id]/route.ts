@@ -11,7 +11,7 @@ export const maxDuration = 300
 export async function PUT(request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const user = session.user as any
     const input = campaignSchema.parse(await request.json())
     return NextResponse.json(await updateDraft(params.id, user.organizationId, user.id, input))
@@ -30,7 +30,7 @@ export async function PUT(request: Request, props: { params: Promise<{ id: strin
 export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const { count } = await prisma.campaign.deleteMany({
       where: { id: params.id, organizationId: (session.user as any).organizationId, status: 'DRAFT' },
     })

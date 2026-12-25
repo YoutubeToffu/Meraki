@@ -51,7 +51,7 @@ const updateSchema = createSchema.partial().extend({ id: z.string() })
 // GET /api/forms — list all forms for org
 export async function GET(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const forms = await prisma.leadForm.findMany({
@@ -69,7 +69,7 @@ export async function GET(request: Request) {
 // POST /api/forms — create form
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const body = await request.json()
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
 // PATCH /api/forms — update form
 export async function PATCH(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const body = await request.json()
@@ -142,7 +142,7 @@ export async function PATCH(request: Request) {
 // DELETE /api/forms
 export async function DELETE(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const { searchParams } = new URL(request.url)

@@ -48,7 +48,7 @@ const createLeadSchema = z.object({
 // GET /api/leads - Get all leads with filtering
 export async function GET(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const { searchParams } = new URL(request.url)
@@ -134,7 +134,7 @@ export async function GET(request: Request) {
 // POST /api/leads - Create a new lead
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
     const userId = (session.user as any).id
 

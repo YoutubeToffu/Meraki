@@ -14,7 +14,7 @@ const LOCKED_STATUSES = ['PUBLISHING', 'PUBLISHED', 'PARTIALLY_PUBLISHED']
 export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     const post = await prisma.socialPost.findFirst({
       where: { id: params.id, organizationId: ctx.organizationId },
       include: {
@@ -38,7 +38,7 @@ export async function GET(_request: Request, props: { params: Promise<{ id: stri
 export async function PUT(request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     if (!canCompose(ctx)) return forbidden('Viewers cannot edit posts')
 
     const existing = await prisma.socialPost.findFirst({
@@ -116,7 +116,7 @@ export async function PUT(request: Request, props: { params: Promise<{ id: strin
 export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     if (!canCompose(ctx)) return forbidden()
 
     const existing = await prisma.socialPost.findFirst({

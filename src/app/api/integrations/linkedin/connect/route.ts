@@ -10,7 +10,7 @@ const REDIRECT_URI = `${process.env.NEXT_PUBLIC_APP_URL}/api/integrations/linked
 // GET /api/integrations/linkedin/connect — Initiate LinkedIn OAuth
 export async function GET(request: Request) {
   try {
-    await getRequiredSession()
+    await getRequiredSession('earlier')
 
     if (!LINKEDIN_CLIENT_ID) {
       console.error('LinkedIn connect is not configured: LINKEDIN_CLIENT_ID is missing')

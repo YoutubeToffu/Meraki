@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { canCompose } from '@/lib/social/auth'
-import { plannerRoute } from '@/lib/planner/http'
+import { searchRoute } from '@/lib/planner/http'
 import { mediaUrl } from '@/lib/planner/media'
 import { PlannerError } from '@/lib/planner/service'
 import { listUpdates, publishUpdate } from '@/lib/google-business/api'
@@ -13,7 +13,7 @@ export const maxDuration = 60
 
 // GET /api/google-business/updates - The latest updates on the profile
 export async function GET() {
-  return plannerRoute(async (ctx) => {
+  return searchRoute(async (ctx) => {
     const { row, location } = await requireLocation(ctx.organizationId)
     return listUpdates(row, location)
   })
@@ -28,7 +28,7 @@ const updateSchema = z.object({
 
 // POST /api/google-business/updates - Publish an update the person has read and approved
 export async function POST(request: Request) {
-  return plannerRoute(async (ctx) => {
+  return searchRoute(async (ctx) => {
     if (!canCompose(ctx)) throw new PlannerError('You cannot publish updates', 403)
     const { photoId, ...update } = updateSchema.parse(await request.json())
     await requireBusinessPlan(ctx.organizationId)

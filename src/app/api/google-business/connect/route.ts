@@ -2,7 +2,7 @@ import crypto from 'crypto'
 import { NextResponse } from 'next/server'
 import { AuthError } from '@/lib/auth-helpers'
 import { canManageAccounts, getSocialContext } from '@/lib/social/auth'
-import { isPaid } from '@/lib/planner/service'
+import { ownsProduct } from '@/lib/access'
 import { businessAuthUrl, businessRedirectUri, isBusinessAvailable } from '@/lib/google-business/connection'
 
 export const dynamic = 'force-dynamic'
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     const ctx = await getSocialContext()
     if (!canManageAccounts(ctx)) return back('forbidden')
     if (!isBusinessAvailable()) return back('unavailable')
-    if (!(await isPaid(ctx.organizationId))) return back('unpaid')
+    if (!(await ownsProduct(ctx.organizationId, 'search'))) return back('unpaid')
 
     const state = crypto.randomBytes(16).toString('hex')
     const response = NextResponse.redirect(businessAuthUrl(state, businessRedirectUri(request.url)))

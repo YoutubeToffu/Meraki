@@ -62,7 +62,7 @@ Learn how they like to reach people: email, social media, Google, referrals or a
 // POST /api/onboarding/chat — Single-turn conversational question flow
 export async function POST(request: Request) {
   try {
-    await getRequiredSession()
+    await getRequiredSession('earlier')
 
     const body = await request.json()
     const { stage, userMessage, conversationHistory } = chatSchema.parse(body)

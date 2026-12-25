@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { canCompose } from '@/lib/social/auth'
-import { plannerRoute } from '@/lib/planner/http'
+import { searchRoute } from '@/lib/planner/http'
 import { websiteAddress } from '@/lib/planner/scan'
 import { PlannerError } from '@/lib/planner/service'
 import { getVisibility, runAiCheck, runMapsCheck, runWebsiteCheck } from '@/lib/visibility/service'
@@ -20,12 +20,12 @@ const schema = z.discriminatedUnion('kind', [
 
 // GET /api/visibility - The latest checks, and the ones before them to compare with
 export async function GET() {
-  return plannerRoute((ctx) => getVisibility(ctx.organizationId, canCompose(ctx)))
+  return searchRoute((ctx) => getVisibility(ctx.organizationId, canCompose(ctx)))
 }
 
 // POST /api/visibility - Run one check now
 export async function POST(request: Request) {
-  return plannerRoute(async (ctx) => {
+  return searchRoute(async (ctx) => {
     if (!canCompose(ctx)) throw new PlannerError('You cannot run checks', 403)
     const input = schema.parse(await request.json())
     if (input.kind === 'WEBSITE') await runWebsiteCheck(ctx.organizationId, input.url)

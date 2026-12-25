@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { canManageAccounts, getSocialContext } from '@/lib/social/auth'
-import { isPaid } from '@/lib/planner/service'
+import { ownsProduct } from '@/lib/access'
 import { listLocations } from '@/lib/google-business/api'
 import { BUSINESS_SCOPE, businessRedirectUri, exchangeBusinessCode, requireConnection, saveConnection } from '@/lib/google-business/connection'
 
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
   try {
     const ctx = await getSocialContext()
     if (!canManageAccounts(ctx)) return back('forbidden')
-    if (!(await isPaid(ctx.organizationId))) return back('unpaid')
+    if (!(await ownsProduct(ctx.organizationId, 'search'))) return back('unpaid')
 
     const tokens = await exchangeBusinessCode(code, businessRedirectUri(request.url))
     // Google lets people untick the permission on its screen

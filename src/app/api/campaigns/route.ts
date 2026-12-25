@@ -10,7 +10,7 @@ export const maxDuration = 300
 // GET /api/campaigns - List campaigns
 export async function GET() {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const campaigns = await prisma.campaign.findMany({
@@ -43,7 +43,7 @@ export async function GET() {
 // POST /api/campaigns - Create and optionally send a campaign
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const user = session.user as any
     const input = campaignSchema.parse(await request.json())
     const { campaign, message } = await createCampaign(user.organizationId, user.id, input)

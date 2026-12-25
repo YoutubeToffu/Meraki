@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { canCompose } from '@/lib/social/auth'
-import { plannerRoute } from '@/lib/planner/http'
+import { searchRoute } from '@/lib/planner/http'
 import { PlannerError } from '@/lib/planner/service'
 import { deleteReply, getReview, listReviews, sendReply } from '@/lib/google-business/api'
 import { requireBusinessPlan, requireLocation } from '@/lib/google-business/connection'
@@ -13,7 +13,7 @@ const id = z.string().min(1).max(300)
 
 // GET /api/google-business/reviews?page= - Newest first
 export async function GET(request: Request) {
-  return plannerRoute(async (ctx) => {
+  return searchRoute(async (ctx) => {
     const { row, location } = await requireLocation(ctx.organizationId)
     return listReviews(row, location, new URL(request.url).searchParams.get('page') || undefined)
   })
@@ -28,7 +28,7 @@ const replySchema = z.object({
 
 // PUT /api/google-business/reviews - Send a reply the person has read and approved
 export async function PUT(request: Request) {
-  return plannerRoute(async (ctx) => {
+  return searchRoute(async (ctx) => {
     if (!canCompose(ctx)) throw new PlannerError('You cannot reply to reviews', 403)
     const input = replySchema.parse(await request.json())
     await requireBusinessPlan(ctx.organizationId)
@@ -45,7 +45,7 @@ export async function PUT(request: Request) {
 
 // DELETE /api/google-business/reviews?id= - Remove our reply; the review itself stays
 export async function DELETE(request: Request) {
-  return plannerRoute(async (ctx) => {
+  return searchRoute(async (ctx) => {
     if (!canCompose(ctx)) throw new PlannerError('You cannot change replies', 403)
     const reviewId = id.parse(new URL(request.url).searchParams.get('id'))
     const { row, location } = await requireLocation(ctx.organizationId)

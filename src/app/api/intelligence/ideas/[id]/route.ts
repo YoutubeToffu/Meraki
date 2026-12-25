@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     if (!canCompose(ctx)) return forbidden()
     const result = await prisma.contentIdea.updateMany({
       where: { id: params.id, organizationId: ctx.organizationId, status: 'NEW' },

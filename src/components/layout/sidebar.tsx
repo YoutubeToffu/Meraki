@@ -6,7 +6,7 @@ import { useSession, signOut } from 'next-auth/react'
 import { cn } from '@/lib/utils'
 import { LogOut, Sparkles } from 'lucide-react'
 import { navSections, bottomNavItems, moreToolsItem, simpleNavItems, isItemActive, type NavItem } from '@/lib/navigation'
-import { useSimpleMenu } from '@/components/layout/simple-menu'
+import { useAccess } from '@/components/layout/access'
 
 function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const isActive = isItemActive(pathname, item)
@@ -29,7 +29,8 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
 export function Sidebar() {
   const pathname = usePathname() || ''
   const { data: session } = useSession()
-  const tools = useSimpleMenu()
+  const workspace = useAccess()
+  const short = workspace.menu !== null
 
   const userName = session?.user?.name || 'User'
   const orgName = (session?.user as any)?.organizationName || 'Organization'
@@ -55,7 +56,7 @@ export function Sidebar() {
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-        {(tools ? [{ title: undefined, items: simpleNavItems(tools) }] : navSections).map((section, i) => (
+        {(short ? [{ title: undefined, items: simpleNavItems(workspace, workspace.menu ?? []) }] : navSections).map((section, i) => (
           <div key={section.title ?? i} className="space-y-1">
             {section.title && (
               <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
@@ -69,9 +70,9 @@ export function Sidebar() {
         ))}
       </nav>
 
-      {(!tools || canChangeMenu) && (
+      {(!short || canChangeMenu) && (
         <div className="space-y-1 border-t border-gray-800 px-3 py-3">
-          {(tools ? [moreToolsItem] : bottomNavItems).map((item) => (
+          {(short ? [moreToolsItem] : bottomNavItems).map((item) => (
             <NavLink key={item.href} item={item} pathname={pathname} />
           ))}
         </div>

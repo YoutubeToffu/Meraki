@@ -12,7 +12,7 @@ export const maxDuration = 120
 // GET /api/intelligence/ideas?status= - List content ideas
 export async function GET(request: Request) {
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     const status = new URL(request.url).searchParams.get('status')
     const ideas = await prisma.contentIdea.findMany({
       where: {
@@ -36,7 +36,7 @@ const generateSchema = z.object({ category: z.string().trim().max(60).optional()
 // POST /api/intelligence/ideas - Run the strategy engine over new trend items
 export async function POST(request: Request) {
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     if (!canCompose(ctx)) return forbidden()
     const { category } = generateSchema.parse(await request.json().catch(() => ({})))
     const created = await generateIdeas(ctx.organizationId, { category: category || undefined })

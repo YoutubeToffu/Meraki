@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import { areaOf, canOpen, type Access, type ProductId } from '@/lib/products'
 import {
   LayoutDashboard,
   Users,
@@ -113,27 +114,19 @@ export const navSections: NavSection[] = [
 export const TOOL_IDS = ['google', 'customers', 'email', 'results'] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
-export interface Tool extends NavItem {
+interface Tool extends NavItem {
   id: ToolId
-  title: string
-  description: string
+  /** The product that adds this line, or null when it comes with any of them */
+  product: ProductId | null
+  tabs: NavTab[]
 }
 
-/** What people on the short menu can add. Each one is a single menu line, with its pages as tabs. */
+/** The lines products add to the short menu, with their pages as tabs. */
 export const TOOLS: Tool[] = [
-  {
-    id: 'google',
-    title: 'Get found on Google',
-    description: 'Publish helpful articles, see what to fix on your website, and check if ChatGPT recommends you.',
-    name: 'Get found',
-    href: '/dashboard/articles',
-    icon: Globe,
-    tabs: GET_FOUND_TABS,
-  },
+  { id: 'google', product: 'search', name: 'Get found', href: '/dashboard/articles', icon: Globe, tabs: GET_FOUND_TABS },
   {
     id: 'customers',
-    title: 'Find and track customers',
-    description: 'Keep a list of possible customers, collect new ones with a form, and book meetings.',
+    product: 'crm',
     name: 'Customers',
     href: '/dashboard/leads',
     icon: Users,
@@ -145,8 +138,7 @@ export const TOOLS: Tool[] = [
   },
   {
     id: 'email',
-    title: 'Email customers',
-    description: 'Send emails and follow-ups, and save the ones you use often.',
+    product: 'crm',
     name: 'Email',
     href: '/dashboard/sequences',
     icon: Mail,
@@ -159,24 +151,43 @@ export const TOOLS: Tool[] = [
   },
   {
     id: 'results',
-    title: "See what's working",
-    description: 'See how your leads and emails are doing, and how people find you on Google.',
+    product: null,
     name: 'Results',
-    href: '/dashboard/analytics',
+    href: '/dashboard/results',
     icon: BarChart3,
     tabs: [
-      { name: 'Analytics', href: '/dashboard/analytics' },
+      { name: 'Social posts', href: '/dashboard/results' },
+      { name: 'Leads and emails', href: '/dashboard/analytics' },
       { name: 'Google search', href: '/dashboard/search-console' },
     ],
   },
 ]
 
-/** The menu for people who came for social media, plus the tools they added. */
-export function simpleNavItems(tools: readonly string[]): NavItem[] {
+/** Which lines the short menu shows. Accounts made earlier also choose some of the pages they already had. */
+export function shortMenu(access: Access, chosen: readonly string[]): ToolId[] {
+  return TOOLS.filter((t) => {
+    if (access.earlier && chosen.includes(t.id)) return true
+    return t.product ? access.owned.includes(t.product) : access.owned.length > 0
+  }).map((t) => t.id)
+}
+
+/** The tools with only the tabs this workspace may open. */
+export function toolItems(access: Access): Tool[] {
+  return TOOLS.flatMap((tool) => {
+    const tabs = tool.tabs.filter(({ href }) => {
+      const area = areaOf(href)
+      return !area || canOpen(access, area)
+    })
+    return tabs.length ? [{ ...tool, tabs, href: tabs[0].href }] : []
+  })
+}
+
+/** The menu for people who came for social media, plus what they bought. */
+export function simpleNavItems(access: Access, lines: readonly ToolId[]): NavItem[] {
   return [
     { name: 'Planner', href: '/dashboard/planner', icon: CalendarDays },
     { name: 'Accounts', href: '/dashboard/accounts', icon: Share2 },
-    ...TOOLS.filter((t) => tools.includes(t.id)),
+    ...toolItems(access).filter((t) => lines.includes(t.id)),
     { name: 'Billing', href: '/dashboard/billing', icon: CreditCard },
   ]
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getRequiredSession } from '@/lib/auth-helpers'
+import type { Area } from '@/lib/products'
 
 export interface SocialContext {
   userId: string
@@ -7,8 +8,8 @@ export interface SocialContext {
   role: 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER'
 }
 
-export async function getSocialContext(): Promise<SocialContext> {
-  const session = await getRequiredSession()
+export async function getSocialContext(area?: Area): Promise<SocialContext> {
+  const session = await getRequiredSession(area)
   const user = session.user as any
   return {
     userId: user.id,

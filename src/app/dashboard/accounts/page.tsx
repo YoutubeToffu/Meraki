@@ -57,7 +57,7 @@ export default function AccountsPage() {
               <h2 className="font-semibold text-gray-900">Connecting accounts is part of the paid plan</h2>
               <p className="mt-1 text-sm text-gray-600">You sign in on the network itself, and we never see your password.</p>
             </div>
-            <BuyButton open={data.checkoutOpen} onError={failed} />
+            <BuyButton product="social" open={data.checkoutOpen} onError={failed} label="Get all my posts" />
           </CardContent>
         </Card>
       )

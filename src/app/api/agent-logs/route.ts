@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 // Returns: recent agent actions, upcoming scheduled actions, sequence next steps
 export async function GET(_request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
     const now = new Date()
 

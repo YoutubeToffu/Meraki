@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 // GET /api/analytics — Real-time analytics from database
 export async function GET() {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
     const now = new Date()
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)

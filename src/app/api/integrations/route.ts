@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 // GET /api/integrations — list all integrations for the org
 export async function GET(_request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('earlier')
     const orgId = (session.user as any).organizationId
 
     const integrations = await prisma.integration.findMany({
@@ -60,7 +60,7 @@ export async function GET(_request: Request) {
 // DELETE /api/integrations — disconnect an integration
 export async function DELETE(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('earlier')
     const orgId = (session.user as any).organizationId
 
     const { searchParams } = new URL(request.url)

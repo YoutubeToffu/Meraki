@@ -29,7 +29,7 @@ const scanSchema = z.object({
 // POST /api/onboarding/scan — Fetch a URL and extract product information
 export async function POST(request: Request) {
   try {
-    await getRequiredSession()
+    await getRequiredSession('earlier')
 
     const body = await request.json()
     const { url } = scanSchema.parse(body)

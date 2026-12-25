@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 // GET /api/gsc/connect — start Google OAuth for Search Console
 export async function GET(request: Request) {
   try {
-    await getRequiredSession()
+    await getRequiredSession('search')
 
     if (!isGscConfigured()) {
       console.error('Search Console connect is not configured: GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is missing')

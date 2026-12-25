@@ -64,7 +64,7 @@ const createSequenceSchema = z.object({
 // GET /api/sequences
 export async function GET(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const { searchParams } = new URL(request.url)
@@ -115,7 +115,7 @@ export async function GET(request: Request) {
 // POST /api/sequences
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const body = await request.json()
@@ -221,7 +221,7 @@ const editSequenceSchema = z.object({
 // PATCH /api/sequences - Update sequence status
 export async function PATCH(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const body = await request.json()
@@ -291,7 +291,7 @@ export async function PATCH(request: Request) {
 // PUT /api/sequences - Edit sequence details and steps
 export async function PUT(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const body = await request.json()
@@ -377,7 +377,7 @@ export async function PUT(request: Request) {
 // DELETE /api/sequences - Delete/archive a sequence
 export async function DELETE(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const { searchParams } = new URL(request.url)

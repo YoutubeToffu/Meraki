@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { editArticle, isBusy, MAX_PICTURES, removeArticle, requireArticle } from '@/lib/articles/service'
 import { markdownToHtml } from '@/lib/articles/markdown'
-import { plannerRoute } from '@/lib/planner/http'
+import { searchRoute } from '@/lib/planner/http'
 import { PlannerError } from '@/lib/planner/service'
 import { canCompose, isOwner, type SocialContext } from '@/lib/social/auth'
 
@@ -26,7 +26,7 @@ async function requireEditor(ctx: SocialContext, id: string) {
 // GET /api/articles/:id - One article with its text
 export async function GET(_request: Request, props: Params) {
   const params = await props.params
-  return plannerRoute(async ({ organizationId }) => {
+  return searchRoute(async ({ organizationId }) => {
     const { id, body, pictures, startedAt } = await requireArticle(organizationId, params.id)
     return { id, body, html: markdownToHtml(body || ''), picturesLeft: Math.max(0, MAX_PICTURES - pictures), busy: isBusy({ startedAt }) }
   })
@@ -35,7 +35,7 @@ export async function GET(_request: Request, props: Params) {
 // PATCH /api/articles/:id - Save changes, also on the website when it is published
 export async function PATCH(request: Request, props: Params) {
   const params = await props.params
-  return plannerRoute(async (ctx) => {
+  return searchRoute(async (ctx) => {
     await requireEditor(ctx, params.id)
     await editArticle(ctx.organizationId, params.id, schema.parse(await request.json()))
   })
@@ -44,7 +44,7 @@ export async function PATCH(request: Request, props: Params) {
 // DELETE /api/articles/:id - Drop an idea or a draft
 export async function DELETE(_request: Request, props: Params) {
   const params = await props.params
-  return plannerRoute(async (ctx) => {
+  return searchRoute(async (ctx) => {
     await requireEditor(ctx, params.id)
     await removeArticle(ctx.organizationId, params.id)
   })

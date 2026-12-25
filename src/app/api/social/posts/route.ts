@@ -16,7 +16,7 @@ const STATUSES = [
 // GET /api/social/posts?status=&from=&to= - List posts (optionally for a calendar range)
 export async function GET(request: Request) {
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     const { searchParams } = new URL(request.url)
     const status = searchParams.get('status')
     const from = searchParams.get('from')
@@ -50,7 +50,7 @@ export async function GET(request: Request) {
 // POST /api/social/posts - Create a draft
 export async function POST(request: Request) {
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     if (!canCompose(ctx)) return forbidden('Viewers cannot create posts')
 
     const data = postInputSchema.parse(await request.json())

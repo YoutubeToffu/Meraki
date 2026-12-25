@@ -19,7 +19,7 @@ const patchSchema = z.object({
 export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     if (!canCompose(ctx)) return forbidden()
     const data = patchSchema.parse(await request.json())
 
@@ -43,7 +43,7 @@ export async function PATCH(request: Request, props: { params: Promise<{ id: str
 export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
   try {
-    const ctx = await getSocialContext()
+    const ctx = await getSocialContext('earlier')
     if (!canCompose(ctx)) return forbidden()
     const result = await prisma.contentSource.deleteMany({
       where: { id: params.id, organizationId: ctx.organizationId },

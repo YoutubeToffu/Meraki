@@ -28,7 +28,7 @@ function extractEmail(value: string): string {
 // POST /api/emails/sync-resend - import emails already sent through Resend into the system
 export async function POST() {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const config = await prisma.emailConfig.findUnique({ where: { organizationId: orgId } })

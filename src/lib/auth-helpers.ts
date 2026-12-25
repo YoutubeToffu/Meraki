@@ -2,6 +2,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { LockedError, requireArea } from '@/lib/access'
+import type { Area } from '@/lib/products'
 
 export async function getSession() {
   const session = await getServerSession(authOptions)
@@ -14,11 +16,13 @@ export async function getSession() {
   return session
 }
 
-export async function getRequiredSession() {
+// Pass the area an API belongs to, so only people who may open its pages can use it.
+export async function getRequiredSession(area?: Area) {
   const session = await getSession()
   if (!session?.user) {
     throw new AuthError('Unauthorized')
   }
+  if (area) await requireArea((session.user as { organizationId: string }).organizationId, area)
   return session
 }
 
@@ -32,6 +36,9 @@ export class AuthError extends Error {
 export function handleAuthError(error: unknown) {
   if (error instanceof AuthError) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  if (error instanceof LockedError) {
+    return NextResponse.json({ error: error.message }, { status: 402 })
   }
   throw error
 }

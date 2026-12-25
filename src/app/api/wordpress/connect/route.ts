@@ -2,7 +2,7 @@ import crypto from 'crypto'
 import { cookies } from 'next/headers'
 import { z } from 'zod'
 import { findWordPress, WORDPRESS_COOKIE, type WordPressHandover } from '@/lib/articles/wordpress'
-import { plannerRoute } from '@/lib/planner/http'
+import { searchRoute } from '@/lib/planner/http'
 import { websiteAddress } from '@/lib/planner/scan'
 import { PlannerError } from '@/lib/planner/service'
 import { encryptSecret } from '@/lib/secrets'
@@ -16,7 +16,7 @@ const schema = z.object({ address: websiteAddress, articleId: z.string().max(40)
 
 // POST /api/wordpress/connect - Find the customer's WordPress and return the address of its "allow this app" page
 export async function POST(request: Request) {
-  return plannerRoute(async (ctx) => {
+  return searchRoute(async (ctx) => {
     if (!canManageAccounts(ctx)) throw new PlannerError('Only owners and admins can connect a website', 403)
     const { address, articleId } = schema.parse(await request.json())
     const { site, api, authorize } = await findWordPress(address)

@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 // GET /api/templates/playbooks — list available playbooks with install status
 export async function GET() {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     // Check which playbook templates have already been installed (by name prefix)
@@ -35,7 +35,7 @@ export async function GET() {
 // POST /api/templates/playbooks — install a playbook's templates
 export async function POST(request: Request) {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     const { playbookId } = await request.json()

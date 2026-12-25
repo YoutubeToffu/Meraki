@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 // GET /api/analytics/best-time — Analyze email engagement data to find optimal send times
 export async function GET() {
   try {
-    const session = await getRequiredSession()
+    const session = await getRequiredSession('crm')
     const orgId = (session.user as any).organizationId
 
     // Get all sent emails with open/click/reply data for this org (last 90 days)
